@@ -1,0 +1,93 @@
+// Vectores de oro para las versiones NATIVAS: lo que contesta el núcleo de la PWA (que va
+// delante, CONVENCIONES §16.1) para un juego fijo de entradas. Las pruebas de Android (JVM) e
+// iOS (XCTest) leen el mismo archivo y tienen que dar lo mismo.
+//
+//   node scripts/native-vectors.mjs
+import { writeFileSync } from 'node:fs'
+import { parseChord, transposeChord, chordIntervals, formatChord } from '../src/lib/chords.js'
+import { parseSong, transposer, displayKey, isChordLine } from '../src/lib/song.js'
+import { voicingsFor, INSTRUMENT_IDS } from '../src/lib/voicing.js'
+import { parseText, splitName, parseGrips } from '../src/lib/importers.js'
+
+export const TARGETS = ['../test-vectors/vectors.json', '../android/app/src/test/resources/vectors.json', '../ios/SongbookTests/vectors.json']
+
+const CHORDS = [
+  'C', 'Cm', 'C7', 'Cmaj7', 'CM7', 'C7M', 'C7+', 'Cm7', 'Cdim', 'Cdim7', 'C°', 'Cø', 'Cm7b5', 'Cm7(5-)', 'Caug', 'C+',
+  'Csus', 'Csus2', 'Csus4', 'C4', 'C2', 'Cm2', 'Cadd9', 'C(9)', 'C9', 'Cm9', 'C11', 'C13', 'C6', 'C6/9', 'Cm6', 'C5',
+  'C7(9-)', 'C7#9', 'C7(4)', 'C/E', 'C/G', 'Am/G', 'F#m7b5/E', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'F#', 'G#m', 'A#',
+  'Do', 'Rem', 'Mi7', 'Fa#m', 'Sol', 'Lam', 'Sib', 'Solm', 'Amaj', 'F4', 'B5', 'E7(9)', 'D7/F#', 'Gm7(11)',
+  'Amor', 'Dame', 'E------', 'C(', 'H', '', 'x2', '|', 'Am7(9)', 'Bbmaj7', 'A7/9', 'Cmaj9', 'Em7', 'Bm', 'F', 'G', 'D', 'A', 'E',
+]
+
+const VOICE = [
+  'C', 'D', 'E', 'F', 'G', 'A', 'B', 'Cm', 'Dm', 'Em', 'Fm', 'Gm', 'Am', 'Bm', 'C7', 'D7', 'E7', 'G7', 'A7', 'B7',
+  'Cmaj7', 'Fmaj7', 'Am7', 'Dm7', 'Em7', 'Bm7b5', 'Bb', 'Eb', 'F#m', 'C#m', 'Gsus4', 'Dsus2', 'Cadd9', 'E5', 'B5',
+  'D/F#', 'G/B', 'C/E', 'Bdim', 'Caug', 'A7(9)', 'C6', 'Am6', 'G9', 'Ab', 'Db', 'F#', 'Do', 'Lam', 'Sol7',
+]
+
+const SONGS = [
+  'C       G\nHola mundo que tal\n\nAm   F\nOtra línea aquí',
+  '[Intro]\nC G Am F\n\n[Verse 1]\nC              G\nLetra de prueba con acordes\n[Chorus] C G\n{c: Coro}\n{soc}\nLa [C]vida es [G]bella y [Am]ya\n{eoc}',
+  'e|-----0-----|\nB|---1---1---|\nG|-0-------0-|\nSolo letra sin acordes\n   Am  (x2)  |  G\n',
+  'Do    Sol   Lam\nUna canción en latino\r\nFa    Do\u0085con NEL\tytab',
+  '  Bb    F/A    Gm7\n   palabras   desplazadas\nC  D  E\n[Bridge]\nN.C.\nx3',
+  '',
+]
+
+const TEXTS = [
+  { text: '{x_sccrd_n:Artista - Título}\n{x_sccrd_tr:14}\n{x_sccrd_ss:0.1}\n{x_sccrd_t:x§y§67;60;64;69}\n{x_sccrd_g:9;m;9§2;0;0;0€0;7+;0§0;0;0;2}\n{key:Am}\n{x_sccrd_zoom:1.2}\n\nAm      C\nletra uno\n{c: Coro}\n\n', name: 'archivo.sccrd' },
+  { text: '{title: Canción}\n{artist: Grupo}\n{key: X}\n[ch]C[/ch] [ch]G[/ch]\nletra\n{source: https://example.com/a}', name: '' },
+  { text: '\n\n  C   G\nprimera línea de la letra que es bastante larga para cortarla\n', name: '' },
+  { text: '{x_sccrd_tr:-7}\n{x_sccrd_ss:0.9}\nG\nletra', name: 'Grupo – Tema (2).cho' },
+]
+
+const NAMES = ['Artista - Título', 'Solo título.txt', 'A – B (3).sccrd', 'Uno-Dos', 'Uno -Dos', 'Uno- Dos', 'Grupo - Tema - Remix']
+
+const LINES = ['C G Am', 'Hola mundo', 'Am (x2) | G', 'N.C.', 'Dame amor', 'C  riff  x3', 'E------', '']
+
+function chordJson (c) { return c && { root: c.root, quality: c.quality, bass: c.bass, latin: c.latin, flat: c.flat } }
+
+export function build () {
+  const chords = CHORDS.map((name) => {
+    const c = parseChord(name)
+    return {
+      name,
+      chord: chordJson(c),
+      format: c ? formatChord(c) : null,
+      up2: transposeChord(name, 2),
+      down3: transposeChord(name, -3),
+      up1flat: transposeChord(name, 1, { flat: true }),
+      up1sharp: transposeChord(name, 1, { flat: false }),
+      intervals: c ? { core: [...chordIntervals(c.quality).core].sort((a, b) => a - b), optional: [...chordIntervals(c.quality).optional].sort((a, b) => a - b) } : null,
+    }
+  })
+  const voicings = []
+  for (const inst of INSTRUMENT_IDS) for (const name of VOICE) voicings.push({ name, instrument: inst, voicings: voicingsFor(name, inst) })
+  const songs = SONGS.map((body) => {
+    const p = parseSong(body)
+    const tr = {}
+    for (const s of [-5, -1, 1, 2, 6]) tr[s] = p.chords.map(transposer(p.chords, s))
+    const keys = {}
+    for (const s of [0, 1, 3, -2]) keys[s] = displayKey(undefined, p.chords, s)
+    return { body, parsed: p, transposed: tr, keys }
+  })
+  const texts = TEXTS.map(({ text, name }) => ({ text, name, draft: JSON.parse(JSON.stringify(parseText(text, name))) }))
+  const names = NAMES.map((n) => ({ name: n, split: splitName(n) }))
+  const lines = LINES.map((l) => ({ line: l, chordLine: isChordLine(l) }))
+  const grips = { value: '9;m;9§2;0;0;0€0;7+;0§0;0;0;2€bad€2;;§-1;0;2;2;2;0', grips: parseGrips('9;m;9§2;0;0;0€0;7+;0§0;0;0;2€bad€2;;§-1;0;2;2;2;0') }
+  const display = [
+    { key: 'Am', chords: ['Am', 'G'], semis: 2, out: displayKey('Am', ['Am', 'G'], 2) },
+    { key: 'F', chords: ['F', 'C'], semis: 1, out: displayKey('F', ['F', 'C'], 1) },
+    { key: '', chords: [], semis: 3, out: displayKey('', [], 3) },
+    { key: 'Dm', chords: [], semis: -2, out: displayKey('Dm', [], -2) },
+  ]
+  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display }, null, 1) + '\n'
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const text = build()
+  for (const t of TARGETS) {
+    try { writeFileSync(new URL(t, import.meta.url), text) } catch (e) { if (e.code !== 'ENOENT') throw e; console.warn(`skip ${t} (no folder yet)`) }
+  }
+  console.log(`vectors.json → ${TARGETS.join(', ')}`)
+}

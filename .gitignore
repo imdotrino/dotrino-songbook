@@ -7,3 +7,12 @@ dist/
 .env
 extension/dist/
 public/extension/
+android/.gradle
+android/.kotlin
+android/local.properties
+android/app/build
+android/build
+ios/build
+ios/Songbook/Info.plist
+ios/Songbook/Songbook.entitlements
+ios/Songbook.xcodeproj

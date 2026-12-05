@@ -84,6 +84,14 @@ export const messages = {
     share: {
       onlyUrl: 'Desde el teléfono no se puede leer esa página: copia la canción y pégala aquí.',
     },
+    native: {
+      noProfile: 'Este teléfono todavía no tiene un perfil de Dotrino. Créalo aquí mismo o adopta uno que ya tengas.',
+      noIdentityApp: 'Tu perfil de Dotrino vive en la app «Identidad Dotrino». Instálala y vuelve aquí.',
+      createProfile: 'Crear perfil',
+      adoptProfile: 'Adoptar un perfil',
+      back: 'Volver a tus canciones',
+      searchHint: 'Busca a la vez en Cifra Club, Ultimate Guitar y LaCuerda. La canción la descarga este teléfono, sin pasar por Dotrino.',
+    },
     errors: {
       'identity-unreachable': 'No se pudo abrir tu identidad. Revisa tu conexión y reintenta.',
       'store-unreachable': 'No se pudo abrir tu almacén. Revisa tu conexión y reintenta.',
@@ -178,6 +186,14 @@ export const messages = {
     },
     share: {
       onlyUrl: 'That page cannot be read from the phone: copy the song and paste it here.',
+    },
+    native: {
+      noProfile: 'This phone has no Dotrino profile yet. Create it right here, or adopt one you already have.',
+      noIdentityApp: 'Your Dotrino profile lives in the «Dotrino Identity» app. Install it and come back here.',
+      createProfile: 'Create profile',
+      adoptProfile: 'Adopt a profile',
+      back: 'Back to your songs',
+      searchHint: 'Searches Cifra Club, Ultimate Guitar and LaCuerda at once. This phone downloads the song, without going through Dotrino.',
     },
     errors: {
       'identity-unreachable': 'Could not open your identity. Check your connection and retry.',
