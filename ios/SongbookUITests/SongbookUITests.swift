@@ -19,6 +19,7 @@ final class SongbookUITests: XCTestCase {
         item.tap()
         let reset = app.buttons["transpose-reset"]
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        reset.tap()   // the demo store keeps the last run's transposition: back to the original key
         XCTAssertEqual(reset.value as? String, "C")
         app.buttons["transpose-up"].tap()
         app.buttons["transpose-up"].tap()
