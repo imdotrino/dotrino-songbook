@@ -2,6 +2,8 @@
 
 > **Parte del ecosistema [Dotrino](https://dotrino.com).** Dotrino es un ecosistema de aplicaciones centradas en la privacidad de los datos: tu información es tuya, y las decisiones sobre ella también — qué compartes, con quién, cuándo y por qué. Sin anuncios, sin cookies, sin rastreo de datos, sin vender tu identidad a nadie.
 
+Uso: [wiki.dotrino.com/apps/cancionero](https://wiki.dotrino.com/apps/cancionero/).
+
 Cancionero en `https://songbook.dotrino.com/`: acordes sobre la letra, transposición, diagramas
 para guitarra, ukelele y cuatro venezolano, desplazamiento automático (con la pantalla
 encendida), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
