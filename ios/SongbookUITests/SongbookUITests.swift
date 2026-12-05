@@ -73,10 +73,15 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(hit.waitForExistence(timeout: 40), "no results")
         hit.tap()
         let bring = app.buttons["bring-page"]
-        XCTAssertTrue(bring.waitForExistence(timeout: 40), "the page did not open in the app")
-        sleep(8)   // let the page load
-        bring.tap()
         let body = app.textViews["editor-body"]
+        // The site may refuse (the page opens in the app) or answer (the song goes straight to the editor).
+        let deadline = Date().addingTimeInterval(40)
+        while !bring.exists && !body.exists && Date() < deadline { sleep(1) }
+        if !body.exists {
+            XCTAssertTrue(bring.exists, "neither the page nor the editor opened; toast: \(app.staticTexts["toast"].exists ? app.staticTexts["toast"].label : "-")")
+            sleep(8)   // let the page load
+            bring.tap()
+        }
         XCTAssertTrue(body.waitForExistence(timeout: 20), "the song did not reach the editor")
         XCTAssertTrue((body.value as? String ?? "").contains("Em"), "the body has no chords")
     }
