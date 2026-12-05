@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://songbook.dotrino.com/sitemap.xml

@@ -1,0 +1,82 @@
+/* Colores y fuentes del ecosistema (@dotrino/theme, CONVENCIONES §5): tokens --dt-*.
+   Claro u oscuro lo decide el tema (sol/luna del topbar o el sistema). */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--dt-bg);
+  color: var(--dt-text);
+  font-family: var(--dt-font);
+  font-size: 16px;
+}
+
+h1, h2, h3 { font-family: var(--dt-font-brand); margin: 0 0 .5rem; }
+h2 { font-size: 1.15rem; }
+p { margin: .25rem 0; }
+a { color: var(--dt-accent); }
+
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom));
+}
+
+.center { text-align: center; }
+.muted { color: var(--dt-text-dim); }
+.small { font-size: .85rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.card {
+  background: var(--dt-surface);
+  border-radius: var(--dt-radius);
+  box-shadow: var(--dt-shadow);
+  padding: 1rem;
+}
+.error-card { border-left: 4px solid var(--dt-error); }
+
+input, textarea {
+  font: inherit;
+  color: var(--dt-text);
+  background: var(--dt-surface-2);
+  border: 1px solid var(--dt-line);
+  border-radius: 12px;
+  padding: .6rem .75rem;
+  min-width: 0;
+  width: 100%;
+}
+input[type=checkbox] { width: auto; }
+
+.btn {
+  font: inherit;
+  font-weight: 700;
+  border: 1px solid var(--dt-line);
+  background: var(--dt-surface);
+  color: var(--dt-accent);
+  border-radius: 999px;
+  padding: .6rem 1.1rem;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.primary { background: var(--dt-accent); color: var(--dt-accent-ink); border-color: var(--dt-accent); }
+.btn.danger { color: var(--dt-error); border-color: var(--dt-error); }
+
+.row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+
+.modal-back {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgb(0 0 0 / .4);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.modal { max-width: 26rem; width: 100%; display: flex; flex-direction: column; gap: .75rem; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  z-index: 50; max-width: min(32rem, calc(100vw - 2rem));
+  background: var(--dt-text); color: var(--dt-bg);
+  padding: .65rem 1rem; border-radius: 14px; box-shadow: var(--dt-shadow);
+}
+.toast.error { background: var(--dt-error-soft); color: var(--dt-error-ink, var(--dt-text)); }

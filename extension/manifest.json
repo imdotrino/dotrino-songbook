@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "description": "__MSG_description__",
+  "version": "0.1.0",
+  "default_locale": "es",
+  "icons": { "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": { "default_popup": "popup.html", "default_icon": { "48": "icons/icon-48.png" } },
+  "background": { "service_worker": "bg.js", "scripts": ["bg.js"] },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://songbook.dotrino.com/*",
+    "https://www.cifraclub.com/*",
+    "https://www.cifraclub.com.br/*",
+    "https://solr.sscdn.co/*",
+    "https://www.ultimate-guitar.com/*",
+    "https://tabs.ultimate-guitar.com/*",
+    "https://acordes.lacuerda.net/*",
+    "https://lacuerda.net/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://songbook.dotrino.com/*", "https://localhost/*", "http://localhost/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "songbook@dotrino.com",
+      "strict_min_version": "121.0",
+      "data_collection_permissions": { "required": ["none"] }
+    },
+    "gecko_android": { "strict_min_version": "121.0" }
+  }
+}

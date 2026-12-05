@@ -1,0 +1,9 @@
+{
+  "name": { "message": "Songbook — find songs" },
+  "description": { "message": "Search for songs with chords on Cifra Club, Ultimate Guitar and LaCuerda from Songbook, or send the page you are looking at to your songbook." },
+  "send": { "message": "Send this page to Songbook" },
+  "sending": { "message": "Sending…" },
+  "sent": { "message": "Done: check it in Songbook." },
+  "failed": { "message": "Could not read this page." },
+  "open": { "message": "Open Songbook" }
+}
