@@ -231,6 +231,9 @@ struct WebSearchView: View {
     struct Group: Identifiable { let id: String; let name: String; var busy = true; var hits: [Hit] = []; var error = "" }
     @State private var groups: [Group] = []
     @State private var opening = ""
+    /// A site that refused the download (Cifra Club does): the page can still be opened in the browser.
+    @State private var refused: String?
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ScrollView {
@@ -264,6 +267,14 @@ struct WebSearchView: View {
             }.padding(14)
         }
         .task { if !m.webQuery.jsTrim.isEmpty && groups.isEmpty { await search() } }
+        .confirmationDialog(t("errors.http"), isPresented: Binding(get: { refused != nil }, set: { if !$0 { refused = nil } }),
+                            titleVisibility: .visible, presenting: refused) { url in
+            Button(t("native.openInBrowser")) { if let u = URL(string: url) { openURL(u) } }.accessibilityIdentifier("open-in-browser")
+            Button(t("native.pasteNew")) { var d = AppModel.Draft(); d.source = url; m.startEdit(d) }
+            Button(t("song.cancel"), role: .cancel) {}
+        } message: { url in
+            Text(t("native.siteRefused", ["source": Sources.source(forUrl: url)?.name ?? (URL(string: url)?.host ?? url)]))
+        }
     }
 
     private func search() async {
@@ -300,6 +311,9 @@ struct WebSearchView: View {
             d.artist = song.artist.isEmpty ? hit.artist : song.artist
             d.key = song.key; d.body = song.body; d.source = page.url
             m.review(d)
+        } catch let e as Sources.FetchError where e.code == "http" {
+            print("songbook: open \(hit.url):", e)
+            refused = hit.url
         } catch { m.say(errorText(error)) }
     }
 }

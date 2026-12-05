@@ -182,4 +182,18 @@ final class SongbookTests: XCTestCase {
         XCTAssertEqual(cc, [Hit(source: "cifraclub", title: "Tema", artist: "Grupo", url: "https://www.cifraclub.com/grupo/tema/")])
         XCTAssertEqual(Sources.lcSlug("Canción de Él"), "cancion_de_el")
     }
+
+    /// What the real sites do: Ultimate Guitar sends to es.ultimate-guitar.com, LaCuerda writes ids without quotes.
+    func testRealSiteShapes() {
+        XCTAssertEqual(Sources.source(forUrl: "https://es.ultimate-guitar.com/tab/a/b-chords-1")?.id, "ug")
+        XCTAssertNil(Sources.source(forUrl: "https://ultimate-guitar.com.evil.example/x"))
+        XCTAssertNil(Sources.source(forUrl: "https://notultimate-guitar.com/x"))
+        let lc = "<table id=s_main onclick='chOpen(event)'><tr><td>\n<a href=\"/bon_jovi/\">Bon Jovi</A></TD><td><ul class=b_main><li id='r002' lcd='R-1'><a href=\"javascript:\">Hotel California</a></li></ul></td></tr></table>"
+        XCTAssertEqual(Sources.laCuerda.parseSearch(lc), [Hit(source: "lacuerda", title: "Hotel California", artist: "Bon Jovi", url: "https://acordes.lacuerda.net/bon_jovi/hotel_california.shtml")])
+        let song = "<div id=tH1><h1><a class=r href='x'>Tema</a></h1><h2><a href=./>Grupo</a></h2></div><pre id='tCode'></pre><div id=t_body><PRE>intro\n<A>G</A>     <A>D</A>\nletra aqui</PRE></div>"
+        let r = Sources.laCuerda.parseSong(song, "u")
+        XCTAssertEqual(r?.title, "Tema")
+        XCTAssertEqual(r?.artist, "Grupo")
+        XCTAssertEqual(r?.body, "intro\nG     D\nletra aqui")
+    }
 }

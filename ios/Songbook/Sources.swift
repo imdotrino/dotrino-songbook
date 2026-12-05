@@ -25,7 +25,8 @@ struct Fetched: Equatable {
 struct Source {
     let id: String
     let name: String
-    let hosts: [String]
+    /// The site and its subdomains (Ultimate Guitar sends to es., de., …).
+    let domains: [String]
     let searchUrl: (String) -> String
     let parseSearch: (String) -> [Hit]
     let parseSong: (String, String) -> Fetched?
@@ -105,8 +106,9 @@ enum Html {
         return nil
     }
 
-    static func cls(_ c: String) -> String { "class\\s*=\\s*[\"'][^\"']*\\b\(c)\\b" }
-    static func id(_ i: String) -> String { "id\\s*=\\s*[\"']\(i)[\"']" }
+    static func cls(_ c: String) -> String { "class\\s*=\\s*[\"']?[^\"'>]*\\b\(c)\\b" }
+    /// `id=x` with or without quotes: LaCuerda writes `id=s_main`.
+    static func id(_ i: String) -> String { "\\bid\\s*=\\s*[\"']?\(i)(?=[\"'\\s>/])" }
 }
 
 enum Sources {
@@ -137,7 +139,7 @@ enum Sources {
     }
 
     static let ultimateGuitar = Source(
-        id: "ug", name: "Ultimate Guitar", hosts: ["www.ultimate-guitar.com", "tabs.ultimate-guitar.com"],
+        id: "ug", name: "Ultimate Guitar", domains: ["ultimate-guitar.com"],
         searchUrl: { "https://www.ultimate-guitar.com/search.php?search_type=title&value=\(enc($0))" },
         parseSearch: { html in
             let results = dict(ugStore(html), "store", "page", "data", "results") as? [[String: Any]] ?? []
@@ -169,7 +171,7 @@ enum Sources {
     }
 
     static let cifraClub = Source(
-        id: "cifraclub", name: "Cifra Club", hosts: ["www.cifraclub.com", "www.cifraclub.com.br", "solr.sscdn.co"],
+        id: "cifraclub", name: "Cifra Club", domains: ["cifraclub.com", "cifraclub.com.br", "solr.sscdn.co"],
         searchUrl: { "https://solr.sscdn.co/cc/h2/?q=\(enc($0))&limit=20" },
         parseSearch: { text in
             let docs = dict(unwrapJsonp(text), "response", "docs") as? [[String: Any]] ?? []
@@ -198,7 +200,7 @@ enum Sources {
     }
 
     static let laCuerda = Source(
-        id: "lacuerda", name: "LaCuerda", hosts: ["acordes.lacuerda.net", "lacuerda.net"],
+        id: "lacuerda", name: "LaCuerda", domains: ["lacuerda.net"],
         searchUrl: { "https://acordes.lacuerda.net/busca.php?exp=\(enc($0))" },
         parseSearch: { html in
             guard let main = Html.after(html, attr: Html.id("s_main")) else { return [] }
@@ -238,7 +240,7 @@ enum Sources {
 
     static func source(forUrl url: String) -> Source? {
         guard let host = URL(string: url)?.host else { return nil }
-        return all.first { $0.hosts.contains(host) }
+        return all.first { src in src.domains.contains { host == $0 || host.hasSuffix("." + $0) } }
     }
 
     /// Any page: the block with the most chord lines. First the <pre>s; else the page's text.
@@ -273,6 +275,9 @@ enum Sources {
         guard let u = URL(string: url), u.scheme == "https" || u.scheme == "http" else { throw FetchError(description: "bad url \(url)", code: "network") }
         var req = URLRequest(url: u, timeoutInterval: 20)
         req.httpShouldHandleCookies = false
+        // The desktop page: Ultimate Guitar only puts its data in it, and it is the one the PWA reads.
+        req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
+        req.setValue("es,en;q=0.8", forHTTPHeaderField: "Accept-Language")
         req.setValue("text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8", forHTTPHeaderField: "Accept")
         let data: Data, resp: URLResponse
         do { (data, resp) = try await session.data(for: req) }
