@@ -75,10 +75,22 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Songbook.app/Songbook"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
+  # The app driven by taps (debug build, `-demo`). The search reaches the real sites.
+  SongbookUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SongbookUITests]
+    dependencies:
+      - target: Songbook
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Songbook
+
 schemes:
   Songbook:
     build:
       targets:
         Songbook: all
     test:
-      targets: [SongbookTests]
+      targets: [SongbookTests, SongbookUITests]
