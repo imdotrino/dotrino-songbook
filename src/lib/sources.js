@@ -128,14 +128,35 @@ const cifraClub = {
     const d = doc(html)
     const pre = d.querySelector('.cifra_cnt pre, .cifra pre, pre')
     if (!pre) return null
+    // La página nueva (2026) dice canción y artista en su JSON-LD; la vieja, en h1.t1 y h2.t3.
+    const rec = ccRecording(d)
     return {
-      title: d.querySelector('h1.t1, h1')?.textContent?.trim() || '',
-      artist: d.querySelector('h2.t3 a, h2.t3, h2')?.textContent?.trim() || '',
-      key: d.querySelector('#cifra_tom a')?.textContent?.trim() || undefined,
+      title: rec?.title || d.querySelector('h1.t1')?.textContent?.trim() || '',
+      artist: rec?.artist || d.querySelector('h2.t3 a, h2.t3')?.textContent?.trim() || '',
+      key: (d.querySelector('[data-anchor="--chord-tone"]') || d.querySelector('#cifra_tom a'))?.textContent?.trim() || undefined,
       body: preText(pre),
       url,
     }
   },
+}
+
+/**
+ * Canción y artista del JSON-LD MusicRecording de Cifra Club («Artista - Canción» en name).
+ * @param {Document} d
+ * @returns {{ title: string, artist: string } | null}
+ */
+function ccRecording (d) {
+  for (const s of d.querySelectorAll('script[type="application/ld+json"]')) {
+    let data
+    try { data = JSON.parse(s.textContent || '') } catch { continue }
+    const type = [].concat(data?.['@type'] || [])
+    if (!type.includes('MusicRecording')) continue
+    const artist = String(data.byArtist?.name || '').trim()
+    let title = String(data.name || '').trim()
+    if (artist && title.startsWith(artist + ' - ')) title = title.slice(artist.length + 3).trim()
+    if (title) return { title, artist }
+  }
+  return null
 }
 
 /**

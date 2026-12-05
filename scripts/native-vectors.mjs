@@ -38,6 +38,7 @@ const TEXTS = [
   { text: '{x_sccrd_n:Artista - Título}\n{x_sccrd_tr:14}\n{x_sccrd_ss:0.1}\n{x_sccrd_t:x§y§67;60;64;69}\n{x_sccrd_g:9;m;9§2;0;0;0€0;7+;0§0;0;0;2}\n{key:Am}\n{x_sccrd_zoom:1.2}\n\nAm      C\nletra uno\n{c: Coro}\n\n', name: 'archivo.sccrd' },
   { text: '{title: Canción}\n{artist: Grupo}\n{key: X}\n[ch]C[/ch] [ch]G[/ch]\nletra\n{source: https://example.com/a}', name: '' },
   { text: '\n\n  C   G\nprimera línea de la letra que es bastante larga para cortarla\n', name: '' },
+  { text: '\u200b   Em      B7\n\u200bletra\u200c con\ufeff cosas invisibles\u200d', name: '' },
   { text: '{x_sccrd_tr:-7}\n{x_sccrd_ss:0.9}\nG\nletra', name: 'Grupo – Tema (2).cho' },
 ]
 

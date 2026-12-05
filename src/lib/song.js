@@ -196,6 +196,8 @@ export function normalize (s) {
     .replace(/\r\n?|\u0085|\u2028/g, '\n')
     .replace(/\t/g, '    ')
     .replace(/ /g, ' ')
+    // Caracteres invisibles: Cifra Club empieza cada línea con un espacio de ancho cero.
+    .replace(/[\u200b\u200c\u200d\ufeff]/g, '')
 }
 
 /**

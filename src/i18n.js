@@ -91,9 +91,8 @@ export const messages = {
       adoptProfile: 'Adoptar un perfil',
       back: 'Volver a tus canciones',
       searchHint: 'Busca a la vez en Cifra Club, Ultimate Guitar y LaCuerda. La canción la descarga este teléfono, sin pasar por Dotrino.',
-      siteRefused: '{source} no deja que la app descargue esta canción. Ábrela en el navegador, cópiala y pégala en una nueva.',
-      openInBrowser: 'Abrir en el navegador',
-      pasteNew: 'Pegar una canción',
+      pageHint: '{source} no deja que la app descargue la canción. Aquí tienes su página: cuando cargue, pulsa «Traer esta canción».',
+      bringPage: 'Traer esta canción',
     },
     errors: {
       'identity-unreachable': 'No se pudo abrir tu identidad. Revisa tu conexión y reintenta.',
@@ -197,9 +196,8 @@ export const messages = {
       adoptProfile: 'Adopt a profile',
       back: 'Back to your songs',
       searchHint: 'Searches Cifra Club, Ultimate Guitar and LaCuerda at once. This phone downloads the song, without going through Dotrino.',
-      siteRefused: '{source} does not let the app download this song. Open it in the browser, copy it and paste it into a new one.',
-      openInBrowser: 'Open in the browser',
-      pasteNew: 'Paste a song',
+      pageHint: '{source} does not let the app download the song. Here is its page: when it loads, tap “Bring this song”.',
+      bringPage: 'Bring this song',
     },
     errors: {
       'identity-unreachable': 'Could not open your identity. Check your connection and retry.',

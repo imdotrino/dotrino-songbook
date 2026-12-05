@@ -39,8 +39,8 @@ android {
         applicationId = "com.dotrino.songbook"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     // La MISMA llave que la app de identidad (Play App Signing «misma llave que otra app»): su

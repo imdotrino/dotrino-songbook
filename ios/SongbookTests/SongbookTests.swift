@@ -183,6 +183,16 @@ final class SongbookTests: XCTestCase {
         XCTAssertEqual(Sources.lcSlug("Canción de Él"), "cancion_de_el")
     }
 
+    /// Cifra Club's 2026 page, as the in-app browser sees it: JSON-LD, the key in a button, zero-width spaces.
+    func testCifraClubNewPage() {
+        let html = "<html><head><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":[\"MusicRecording\",\"Article\"],\"name\":\"Grupo - Tema\",\"byArtist\":{\"@type\":\"MusicGroup\",\"name\":\"Grupo\"}}</script></head><body>"
+            + "<h2 class=\"u-srOnly\">Menú principal</h2><h1><span>Tema</span><span>(Cifra verificada)</span></h1>"
+            + "<div><span>Tono<!-- -->: </span> <button type=\"button\" class=\"eVroG\" data-anchor=\"--chord-tone\">Em</button></div>"
+            + "<pre class=\"_crVx\">[Intro]\n\u{200B}   <b>Em</b>   <b>B7</b>\n\u{200B}letra</pre></body></html>"
+        let r = Sources.cifraClub.parseSong(html, "https://www.cifraclub.com/grupo/tema/")
+        XCTAssertEqual(r, Fetched(title: "Tema", artist: "Grupo", body: "[Intro]\n   Em   B7\nletra", key: "Em", url: "https://www.cifraclub.com/grupo/tema/"))
+    }
+
     /// What the real sites do: Ultimate Guitar sends to es.ultimate-guitar.com, LaCuerda writes ids without quotes.
     func testRealSiteShapes() {
         XCTAssertEqual(Sources.source(forUrl: "https://es.ultimate-guitar.com/tab/a/b-chords-1")?.id, "ug")

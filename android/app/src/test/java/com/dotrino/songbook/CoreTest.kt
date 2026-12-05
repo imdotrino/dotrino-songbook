@@ -159,4 +159,14 @@ canción &amp; letra</pre></div>"""
         val any = """<html><head><title>Grupo - Tema | Sitio</title></head><body><script>var C = 1</script><div><p>C   G</p><p>la letra</p><p>Am  F</p><p>otra</p></div></body></html>"""
         assertEquals(Fetched("Tema", "Grupo", "C   G\nla letra\nAm  F\notra", null, "https://example.com/x"), Sources.parseAnyPage(any, "https://example.com/x"))
     }
+
+    /** Cifra Club's 2026 page, as the in-app browser sees it: JSON-LD, the key in a button, zero-width spaces. */
+    @Test fun cifraClubNewPage() {
+        val html = """<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":["MusicRecording","Article"],"name":"Grupo - Tema","byArtist":{"@type":"MusicGroup","name":"Grupo"}}</script></head><body>""" +
+            """<h2 class="u-srOnly">Menú principal</h2><h1><span>Tema</span><span>(Cifra verificada)</span></h1>""" +
+            """<div><span>Tono<!-- -->: </span> <button type="button" class="eVroG" data-anchor="--chord-tone">Em</button></div>""" +
+            "<pre class=\"_crVx\">[Intro]\n\u200B   <b>Em</b>   <b>B7</b>\n\u200Bletra</pre></body></html>"
+        val r = Sources.cifraClub.parseSong(html, "https://www.cifraclub.com/grupo/tema/")
+        assertEquals(Fetched("Tema", "Grupo", "[Intro]\n   Em   B7\nletra", "Em", "https://www.cifraclub.com/grupo/tema/"), r)
+    }
 }

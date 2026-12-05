@@ -158,16 +158,37 @@ object Sources {
         { html, url ->
             val cnt = Html.inner(html, Html.openTag("div", Html.cls("cifra_cnt")))?.first
             val pre = (cnt?.let { Html.inner(it, Html.openTag("pre")) } ?: Html.inner(html, Html.openTag("pre")))?.first
+            // The new page (2026) gives song and artist in its JSON-LD; the old one, in h1.t1 and h2.t3.
+            val rec = ccRecording(html)
             if (pre == null) null
             else Fetched(
-                Html.firstText(html, Html.openTag("h1", Html.cls("t1")), Html.openTag("h1")),
-                Html.firstText(html, Html.openTag("h2", Html.cls("t3")), Html.openTag("h2")),
+                rec?.first ?: Html.firstText(html, Html.openTag("h1", Html.cls("t1"))),
+                rec?.second ?: Html.firstText(html, Html.openTag("h2", Html.cls("t3"))),
                 preText(pre),
-                Html.inner(html, Html.openTag("[a-z]+", Html.id("cifra_tom")))?.first?.let { Html.firstText(it, Html.openTag("a")) }?.ifEmpty { null },
+                (Html.inner(html, Html.openTag("button", CHORD_TONE))?.first?.let { Html.text(it).trim() }?.ifEmpty { null }
+                    ?: Html.inner(html, Html.openTag("[a-z]+", Html.id("cifra_tom")))?.first?.let { Html.firstText(it, Html.openTag("a")) }?.ifEmpty { null }),
                 url,
             )
         },
     )
+
+    private const val CHORD_TONE = "data-anchor\\s*=\\s*[\"']--chord-tone[\"']"
+    private val LD_JSON = Regex("<script[^>]*type\\s*=\\s*[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+
+    /** Song and artist from Cifra Club's MusicRecording JSON-LD («Artist - Song» in name). */
+    fun ccRecording(html: String): Pair<String, String>? {
+        for (m in LD_JSON.findAll(html)) {
+            val data = obj(try { json.parseToJsonElement(m.groupValues[1]) } catch (e: Exception) { null }) ?: continue
+            val type = data["@type"]
+            val types = (type as? JsonArray)?.map { str(it) } ?: listOf(str(type))
+            if ("MusicRecording" !in types) continue
+            val artist = str(path(data, "byArtist", "name")).trim()
+            var title = str(data["name"]).trim()
+            if (artist.isNotEmpty() && title.startsWith("$artist - ")) title = title.substring(artist.length + 3).trim()
+            if (title.isNotEmpty()) return title to artist
+        }
+        return null
+    }
 
     /** Song name → how LaCuerda writes it in the URL («Hotel California» → hotel_california). */
     fun lcSlug(s: String): String =

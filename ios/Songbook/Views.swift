@@ -231,9 +231,8 @@ struct WebSearchView: View {
     struct Group: Identifiable { let id: String; let name: String; var busy = true; var hits: [Hit] = []; var error = "" }
     @State private var groups: [Group] = []
     @State private var opening = ""
-    /// A site that refused the download (Cifra Club does): the page can still be opened in the browser.
-    @State private var refused: String?
-    @Environment(\.openURL) private var openURL
+    /// A site that refused the download (Cifra Club does): its page opens inside the app.
+    @State private var refused: Hit?
 
     var body: some View {
         ScrollView {
@@ -267,13 +266,15 @@ struct WebSearchView: View {
             }.padding(14)
         }
         .task { if !m.webQuery.jsTrim.isEmpty && groups.isEmpty { await search() } }
-        .confirmationDialog(t("errors.http"), isPresented: Binding(get: { refused != nil }, set: { if !$0 { refused = nil } }),
-                            titleVisibility: .visible, presenting: refused) { url in
-            Button(t("native.openInBrowser")) { if let u = URL(string: url) { openURL(u) } }.accessibilityIdentifier("open-in-browser")
-            Button(t("native.pasteNew")) { var d = AppModel.Draft(); d.source = url; m.startEdit(d) }
-            Button(t("song.cancel"), role: .cancel) {}
-        } message: { url in
-            Text(t("native.siteRefused", ["source": Sources.source(forUrl: url)?.name ?? (URL(string: url)?.host ?? url)]))
+        .fullScreenCover(item: $refused) { hit in
+            SitePage(hit: hit, onClose: { refused = nil }) { song in
+                refused = nil
+                var d = SongDraft()
+                d.title = song.title.isEmpty ? hit.title : song.title
+                d.artist = song.artist.isEmpty ? hit.artist : song.artist
+                d.key = song.key; d.body = song.body; d.source = song.url
+                m.review(d)
+            }
         }
     }
 
@@ -313,7 +314,63 @@ struct WebSearchView: View {
             m.review(d)
         } catch let e as Sources.FetchError where e.code == "http" {
             print("songbook: open \(hit.url):", e)
-            refused = hit.url
+            refused = hit
         } catch { m.say(errorText(error)) }
     }
+}
+
+import WebKit
+
+/// The page of a site that refused the download, as a browser shows it. Only content that is web and
+/// lives on another site goes in a WebView (§16). «Bring this song» reads the page the user is looking
+/// at, like the PWA extension's button: nothing is downloaded behind their back.
+struct SitePage: View {
+    let hit: Hit
+    let onClose: () -> Void
+    let onSong: (Fetched) -> Void
+    @State private var web = WKWebView()
+    @State private var failed = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button(t("song.cancel")) { onClose() }.buttonStyle(Pill()).accessibilityIdentifier("page-close")
+                Spacer()
+            }.padding(.horizontal, 14).padding(.top, 10)
+            Text(t("native.pageHint", ["source": Sources.source(forUrl: hit.url)?.name ?? (URL(string: hit.url)?.host ?? hit.url)]))
+                .font(.footnote).foregroundColor(Palette.text)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Palette.accentSoft))
+                .padding(.horizontal, 14).padding(.vertical, 8)
+            WebBox(web: web, url: hit.url)
+            HStack {
+                if failed { Text(t("web.cantRead")).font(.footnote).foregroundColor(Palette.muted) }
+                Spacer()
+                Button(t("native.bringPage")) { bring() }.buttonStyle(Pill(filled: true)).accessibilityIdentifier("bring-page")
+            }.padding(14)
+        }.background(Palette.bg.ignoresSafeArea())
+    }
+
+    private func bring() {
+        web.evaluateJavaScript("document.documentElement.outerHTML") { result, _ in
+            let html = result as? String ?? ""
+            let at = web.url?.absoluteString ?? hit.url
+            guard !html.isEmpty, let song = Sources.parseAnyPage(html, at) else {
+                print("songbook: no song in page \(at) (\(html.count) chars)")
+                failed = true
+                return
+            }
+            onSong(song)
+        }
+    }
+}
+
+private struct WebBox: UIViewRepresentable {
+    let web: WKWebView
+    let url: String
+    func makeUIView(context: Context) -> WKWebView {
+        if let u = URL(string: url) { web.load(URLRequest(url: u)) }
+        return web
+    }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
 }

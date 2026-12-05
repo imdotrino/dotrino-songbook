@@ -185,11 +185,30 @@ enum Sources {
         parseSong: { html, url in
             let region = Html.after(html, attr: Html.cls("cifra_cnt")) ?? Html.after(html, attr: Html.cls("cifra")) ?? html
             guard let pre = Html.elements(region, "pre").first ?? Html.elements(html, "pre").first else { return nil }
-            let title = (Html.elements(html, "h1", attr: Html.cls("t1")).first ?? Html.elements(html, "h1").first).map { Html.text($0).jsTrim } ?? ""
-            let artist = (Html.elements(html, "h2", attr: Html.cls("t3")).first ?? Html.elements(html, "h2").first).map { Html.text($0).jsTrim } ?? ""
-            let key = Html.after(html, attr: Html.id("cifra_tom")).flatMap { Html.elements($0, "a").first }.map { Html.text($0).jsTrim }
+            // The new page (2026) gives song and artist in its JSON-LD; the old one, in h1.t1 and h2.t3.
+            let rec = ccRecording(html)
+            let title = rec?.title ?? Html.elements(html, "h1", attr: Html.cls("t1")).first.map { Html.text($0).jsTrim } ?? ""
+            let artist = rec?.artist ?? Html.elements(html, "h2", attr: Html.cls("t3")).first.map { Html.text($0).jsTrim } ?? ""
+            let key = Html.elements(html, "button", attr: "data-anchor\\s*=\\s*[\"']--chord-tone[\"']").first.map { Html.text($0).jsTrim }
+                ?? Html.after(html, attr: Html.id("cifra_tom")).flatMap { Html.elements($0, "a").first }.map { Html.text($0).jsTrim }
             return Fetched(title: title, artist: artist, body: preText(pre), key: key?.isEmpty == false ? key : nil, url: url)
         })
+
+    /// Song and artist from Cifra Club's MusicRecording JSON-LD («Artist - Song» in name).
+    static func ccRecording(_ html: String) -> (title: String, artist: String)? {
+        let re = Re("<script[^>]*type\\s*=\\s*[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>", [.caseInsensitive, .dotMatchesLineSeparators])
+        let ns = html as NSString
+        for m in re.matches(html) {
+            guard let raw = re.groups(m, ns)[1], let data = json(raw) as? [String: Any] else { continue }
+            let types = (data["@type"] as? [Any])?.map { str($0) } ?? [str(data["@type"])]
+            if !types.contains("MusicRecording") { continue }
+            let artist = str(dict(data, "byArtist", "name")).jsTrim
+            var title = str(data["name"]).jsTrim
+            if !artist.isEmpty && title.hasPrefix(artist + " - ") { title = String(title.dropFirst(artist.count + 3)).jsTrim }
+            if !title.isEmpty { return (title, artist) }
+        }
+        return nil
+    }
 
     /// Song name → how LaCuerda writes it in the URL («Hotel California» → hotel_california).
     static func lcSlug(_ s: String) -> String {

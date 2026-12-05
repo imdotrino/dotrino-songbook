@@ -149,7 +149,9 @@ object SongText {
 
     private val BREAKS = Regex("\\r\\n?|\\u0085|\\u2028")
 
-    fun normalize(s: String): String = s.replace(BREAKS, "\n").replace("\t", "    ").replace(' ', ' ')
+    /** Invisible characters: Cifra Club starts every line with a zero-width space. */
+    private val INVISIBLE = Regex("[\u200B\u200C\u200D\uFEFF]")
+    fun normalize(s: String): String = s.replace(BREAKS, "\n").replace("\t", "    ").replace(' ', ' ').replace(INVISIBLE, "")
 
     /** How a transposed chord is written in this song: flats or sharps by the destination key. */
     fun transposer(chords: List<String>, semitones: Int): (String) -> String {

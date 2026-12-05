@@ -167,6 +167,8 @@ enum SongText {
         breaks.replace(s, "\n")
             .replacingOccurrences(of: "\t", with: "    ")
             .replacingOccurrences(of: "\u{00A0}", with: " ")
+            // Invisible characters: Cifra Club starts every line with a zero-width space.
+            .replacingOccurrences(of: "[\u{200B}\u{200C}\u{200D}\u{FEFF}]", with: "", options: .regularExpression)
     }
 
     /// How a transposed chord is written in this song: flats or sharps by the target key.

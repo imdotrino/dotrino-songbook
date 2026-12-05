@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
  * search. Plain native views (CONVENCIONES §16.2).
  */
 class MainActivity : Activity() {
-    private enum class View_ { LIBRARY, SONG, EDIT, WEB }
+    private enum class View_ { LIBRARY, SONG, EDIT, WEB, PAGE }
 
     /** What the editor holds. [extra] = what an import brings and is not edited (speed, grips…). */
     private class Draft(val id: String?, var title: String, var artist: String, var key: String, var body: String, val source: String?, val extra: SongDraft? = null)
@@ -107,6 +107,7 @@ class MainActivity : Activity() {
         when (view) {
             View_.LIBRARY -> return false
             View_.EDIT -> { val id = draft?.id; draft = null; if (id != null) openSong(id) else show(View_.LIBRARY) }
+            View_.PAGE -> { pageUrl = null; show(View_.WEB) }
             else -> show(View_.LIBRARY)
         }
         return true
@@ -182,6 +183,7 @@ class MainActivity : Activity() {
 
     private fun show(v: View_) {
         if (v != View_.SONG) stopScroll()
+        if (v != View_.PAGE) page?.let { it.stopLoading(); it.destroy(); page = null }
         view = v
         popup = null
         val c = content ?: return
@@ -192,6 +194,7 @@ class MainActivity : Activity() {
             View_.SONG -> songView()?.let { c.addView(it, full()) } ?: run { view = View_.LIBRARY; c.addView(libraryView(), full()) }
             View_.EDIT -> c.addView(editorView(), full())
             View_.WEB -> c.addView(webView(), full())
+            View_.PAGE -> c.addView(pageView(), full())
         }
         syncBack()
     }
@@ -327,24 +330,61 @@ class MainActivity : Activity() {
                 reviewDraft(SongDraft(title = song.title.ifEmpty { fallbackTitle }, artist = song.artist.ifEmpty { fallbackArtist }, key = song.key, body = song.body, source = finalUrl))
             } catch (e: Sources.HttpError) {
                 android.util.Log.w("songbook", "open $url", e)
-                refused(url)
+                refused(url, fallbackTitle, fallbackArtist)
             } catch (e: Exception) { android.util.Log.w("songbook", "open $url", e); toast(errorText(e)) }
             finally { opening = null; if (view == View_.WEB) renderGroups() }
         }
     }
 
-    /** The site refused the download (Cifra Club does): the song can still be opened in the browser and pasted. */
-    private fun refused(url: String) {
+    /** The page of a site that refused the download (Cifra Club does), open inside the app. */
+    private var pageUrl: String? = null
+    private var page: android.webkit.WebView? = null
+    /** What the search hit said, for when the page does not. */
+    private var pageHint = "" to ""
+
+    /** The site refused the download: its page opens here, and the user brings the song they are looking at. */
+    private fun refused(url: String, title: String = "", artist: String = "") { pageUrl = url; pageHint = title to artist; show(View_.PAGE) }
+
+    /**
+     * A web page of another site, as a browser shows it. Only content that is web and lives on
+     * another site goes in a WebView (§16). «Bring this song» reads the page the user is looking at,
+     * like the PWA extension's button: nothing is downloaded behind their back.
+     */
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun pageView(): View {
+        val url = pageUrl ?: return View(this)
         val name = Sources.forUrl(url)?.name ?: (try { java.net.URI(url).host } catch (e: Exception) { null } ?: url)
-        val (dialog, body) = sheet(t("errors.http"))
-        body.add(label(t("native.siteRefused", "source" to name), 15f, col(R.color.n_muted)))
-        body.add(LinearLayout(this).apply {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "page" }
+        col.addView(label(t("native.pageHint", "source" to name), 13f).apply {
+            background = rounded(col(R.color.n_accent_soft), px(12)); setPadding(px(12), px(8), px(12), px(8))
+        }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(px(14), px(10), px(14), px(8)) })
+        val web = android.webkit.WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            webViewClient = android.webkit.WebViewClient()
+            loadUrl(url)
+        }
+        page = web
+        col.addView(web, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        col.addView(LinearLayout(this).apply {
             gravity = Gravity.END
-            addView(pill(t("native.pasteNew")) { dialog.dismiss(); startEdit(Draft(null, "", "", "", "", url)) })
-            addView(pill(t("native.openInBrowser"), filled = true) { dialog.dismiss(); startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.apply { tag = "open-in-browser" },
-                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(10) })
-        }, top = 20)
-        dialog.show()
+            setPadding(px(14), px(10), px(14), px(14))
+            addView(pill(t("native.bringPage"), filled = true) { bringPage(web, name) }.apply { tag = "bring-page" })
+        }, LinearLayout.LayoutParams(MATCH, WRAP))
+        return col
+    }
+
+    private fun bringPage(web: android.webkit.WebView, name: String) {
+        web.evaluateJavascript("document.documentElement.outerHTML") { json ->
+            val html = try { org.json.JSONArray("[$json]").getString(0) } catch (e: Exception) { "" }
+            val at = web.url ?: pageUrl ?: ""
+            scope.launch {
+                val song = withContext(Dispatchers.Default) { if (html.isEmpty()) null else Sources.parseAnyPage(html, at) }
+                if (song == null) { android.util.Log.w("songbook", "no song in page $at (${html.length} chars)"); toast(t("web.cantRead")); return@launch }
+                pageUrl = null
+                reviewDraft(SongDraft(title = song.title.ifEmpty { pageHint.first }, artist = song.artist.ifEmpty { pageHint.second }, key = song.key, body = song.body, source = at))
+            }
+        }
     }
 
     private fun errorText(e: Exception): String = when (e) {
