@@ -29,7 +29,9 @@ export function build () {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const text = build()
-  for (const t of TARGETS) writeFileSync(new URL(t, import.meta.url), text)
+  for (const t of TARGETS) {
+    try { writeFileSync(new URL(t, import.meta.url), text) } catch (e) { if (e.code !== 'ENOENT') throw e; console.warn(`skip ${t} (no folder yet)`) }
+  }
   console.log(`i18n.json → ${TARGETS.join(', ')}`)
 }
 

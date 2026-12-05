@@ -4,11 +4,9 @@
 const NS = 'dotrino-songbook'
 const api = globalThis.browser ?? globalThis.chrome
 const APP = 'https://songbook.dotrino.com/'
-const ALLOWED = new Set([
-  'www.cifraclub.com', 'www.cifraclub.com.br', 'solr.sscdn.co',
-  'www.ultimate-guitar.com', 'tabs.ultimate-guitar.com',
-  'acordes.lacuerda.net', 'lacuerda.net',
-])
+// Los sitios y sus subdominios (Ultimate Guitar manda a es.ultimate-guitar.com, de., …).
+const ALLOWED = ['cifraclub.com', 'cifraclub.com.br', 'solr.sscdn.co', 'ultimate-guitar.com', 'lacuerda.net']
+const allowed = (host) => ALLOWED.some((d) => host === d || host.endsWith('.' + d))
 const APP_ORIGINS = new Set(['https://songbook.dotrino.com', 'https://localhost', 'http://localhost'])
 const MAX_BYTES = 3 * 1024 * 1024
 
@@ -22,14 +20,14 @@ function fromApp (sender) {
 async function fetchPage (url) {
   let u
   try { u = new URL(url) } catch { return { ok: false, code: 'bad-url' } }
-  if (u.protocol !== 'https:' || !ALLOWED.has(u.hostname)) return { ok: false, code: 'host-not-allowed' }
+  if (u.protocol !== 'https:' || !allowed(u.hostname)) return { ok: false, code: 'host-not-allowed' }
   let res
   try {
     res = await fetch(u.href, { credentials: 'omit', redirect: 'follow' })
   } catch { return { ok: false, code: 'network' } }
   if (!res.ok) return { ok: false, code: 'http', status: res.status }
   const final = new URL(res.url)
-  if (!ALLOWED.has(final.hostname)) return { ok: false, code: 'host-not-allowed' }
+  if (!allowed(final.hostname)) return { ok: false, code: 'host-not-allowed' }
   const text = await res.text()
   if (text.length > MAX_BYTES) return { ok: false, code: 'too-large' }
   return { ok: true, result: { text, url: res.url } }

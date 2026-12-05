@@ -1,0 +1,162 @@
+package com.dotrino.songbook
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/**
+ * The core has to answer EXACTLY what the PWA's core answers: test-vectors/vectors.json is
+ * written by the PWA (`node scripts/native-vectors.mjs`) and read here and in the iOS tests.
+ */
+class CoreTest {
+    private val v: JsonObject = Json.parseToJsonElement(
+        javaClass.classLoader!!.getResource("vectors.json")!!.readText()
+    ).jsonObject
+
+    private fun s(e: JsonElement?): String? = (e as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+    private fun ints(e: JsonElement?): List<Int> = e!!.jsonArray.map { it.jsonPrimitive.int }
+
+    @Test fun chords() {
+        for (c in v["chords"]!!.jsonArray.map { it.jsonObject }) {
+            val name = s(c["name"])!!
+            val want = c["chord"] as? JsonObject
+            val got = Chords.parse(name)
+            if (want == null) { assertNull(name, got) } else {
+                assertEquals(name, want["root"]!!.jsonPrimitive.int, got!!.root)
+                assertEquals(name, s(want["quality"]), got.quality)
+                assertEquals(name, s(want["bass"])?.toInt(), got.bass)
+                assertEquals(name, want["latin"]!!.jsonPrimitive.booleanOrNull, got.latin)
+                assertEquals(name, want["flat"]!!.jsonPrimitive.booleanOrNull, got.flat)
+                assertEquals(name, s(c["format"]), Chords.format(got))
+                val iv = Chords.intervals(got.quality)
+                assertEquals("$name core", ints(c["intervals"]!!.jsonObject["core"]), iv.core.sorted())
+                assertEquals("$name optional", ints(c["intervals"]!!.jsonObject["optional"]), iv.optional.sorted())
+            }
+            assertEquals("$name +2", s(c["up2"]), Chords.transpose(name, 2))
+            assertEquals("$name -3", s(c["down3"]), Chords.transpose(name, -3))
+            assertEquals("$name +1b", s(c["up1flat"]), Chords.transpose(name, 1, true))
+            assertEquals("$name +1#", s(c["up1sharp"]), Chords.transpose(name, 1, false))
+        }
+    }
+
+    @Test fun voicings() {
+        for (c in v["voicings"]!!.jsonArray.map { it.jsonObject }) {
+            val name = s(c["name"])!!
+            val inst = s(c["instrument"])!!
+            val want = c["voicings"]!!.jsonArray.map { o ->
+                val x = o.jsonObject
+                Voicing(x["frets"]!!.jsonArray.map { s(it)?.toInt() }, x["base"]!!.jsonPrimitive.int, s(x["barre"])?.toInt())
+            }
+            assertEquals("$inst $name", want, Voicings.forChord(name, inst))
+        }
+    }
+
+    private fun lineJson(l: Line): JsonElement {
+        fun segs(list: List<Segment>) = JsonArray(list.map { g ->
+            JsonObject(mapOf("chord" to (g.chord?.let { JsonPrimitive(it) } ?: JsonNull), "text" to JsonPrimitive(g.text), "ann" to JsonPrimitive(g.ann)))
+        })
+        return when (l) {
+            is Line.Section -> JsonObject(mapOf("kind" to JsonPrimitive("section"), "label" to JsonPrimitive(l.label)))
+            is Line.Pair -> JsonObject(mapOf("kind" to JsonPrimitive("pair"), "segments" to segs(l.segments)))
+            is Line.Chords -> JsonObject(mapOf("kind" to JsonPrimitive("chords"), "segments" to segs(l.segments)))
+            is Line.Lyric -> JsonObject(mapOf("kind" to JsonPrimitive("lyric"), "text" to JsonPrimitive(l.text)))
+            is Line.Tab -> JsonObject(mapOf("kind" to JsonPrimitive("tab"), "text" to JsonPrimitive(l.text)))
+            Line.Blank -> JsonObject(mapOf("kind" to JsonPrimitive("blank")))
+        }
+    }
+
+    /** The PWA leaves `ann` out of ChordPro segments: absent = false. */
+    private fun withAnn(e: JsonElement): JsonElement {
+        val o = e.jsonObject
+        val segs = o["segments"] ?: return o
+        return JsonObject(o + ("segments" to JsonArray(segs.jsonArray.map { g ->
+            val x = g.jsonObject
+            JsonObject(mapOf("chord" to (x["chord"] ?: JsonNull), "text" to x["text"]!!, "ann" to (x["ann"] ?: JsonPrimitive(false))))
+        })))
+    }
+
+    @Test fun songs() {
+        for (c in v["songs"]!!.jsonArray.map { it.jsonObject }) {
+            val body = s(c["body"])!!
+            val p = SongText.parse(body)
+            val parsed = c["parsed"]!!.jsonObject
+            assertEquals(body, parsed["lines"]!!.jsonArray.map(::withAnn), p.lines.map(::lineJson))
+            val chords = parsed["chords"]!!.jsonArray.map { s(it)!! }
+            assertEquals(body, chords, p.chords)
+            for ((k, list) in c["transposed"]!!.jsonObject) {
+                val tr = SongText.transposer(p.chords, k.toInt())
+                assertEquals("$body $k", list.jsonArray.map { s(it)!! }, p.chords.map(tr))
+            }
+            for ((k, key) in c["keys"]!!.jsonObject) assertEquals("$body key $k", s(key), SongText.displayKey(null, p.chords, k.toInt()))
+        }
+    }
+
+    @Test fun texts() {
+        for (c in v["texts"]!!.jsonArray.map { it.jsonObject }) {
+            val d = Importers.parseText(s(c["text"])!!, s(c["name"])!!)
+            val w = c["draft"]!!.jsonObject
+            val label = s(c["text"])!!
+            assertEquals(label, s(w["title"]), d.title)
+            assertEquals(label, s(w["artist"]), d.artist)
+            assertEquals(label, s(w["body"]), d.body)
+            assertEquals(label, s(w["key"]), d.key)
+            assertEquals(label, s(w["transpose"])?.toInt(), d.transpose)
+            assertEquals(label, s(w["speed"])?.toInt(), d.speed)
+            assertEquals(label, s(w["instrument"]), d.instrument)
+            assertEquals(label, s(w["source"]), d.source)
+            assertEquals(label, w["grips"]?.jsonArray?.map(::grip), d.grips)
+        }
+    }
+
+    private fun grip(e: JsonElement): Grip {
+        val o = e.jsonObject
+        return Grip(o["root"]!!.jsonPrimitive.int, s(o["quality"])!!, o["bass"]!!.jsonPrimitive.int, ints(o["frets"]))
+    }
+
+    @Test fun namesLinesGripsDisplay() {
+        for (c in v["names"]!!.jsonArray.map { it.jsonObject }) {
+            val sp = c["split"]!!.jsonObject
+            assertEquals(s(c["name"]), s(sp["artist"])!! to s(sp["title"])!!, Importers.splitName(s(c["name"])!!))
+        }
+        for (c in v["lines"]!!.jsonArray.map { it.jsonObject }) {
+            assertEquals(s(c["line"]), c["chordLine"]!!.jsonPrimitive.booleanOrNull, SongText.isChordLine(s(c["line"])!!))
+        }
+        val g = v["grips"]!!.jsonObject
+        assertEquals(g["grips"]!!.jsonArray.map(::grip), Importers.parseGrips(s(g["value"])!!))
+        for (c in v["display"]!!.jsonArray.map { it.jsonObject }) {
+            assertEquals(s(c["out"]), SongText.displayKey(s(c["key"]), c["chords"]!!.jsonArray.map { s(it)!! }, c["semis"]!!.jsonPrimitive.int))
+        }
+    }
+
+    @Test fun sources() {
+        val ug = """<div class="js-store" data-content="{&quot;store&quot;:{&quot;page&quot;:{&quot;data&quot;:{&quot;results&quot;:[{&quot;type&quot;:&quot;Chords&quot;,&quot;tab_url&quot;:&quot;https://tabs.ultimate-guitar.com/tab/a/b-chords-1&quot;,&quot;song_name&quot;:&quot;Canción&quot;,&quot;artist_name&quot;:&quot;Grupo&quot;,&quot;version&quot;:2,&quot;rating&quot;:4.84,&quot;votes&quot;:12},{&quot;type&quot;:&quot;Tab&quot;,&quot;tab_url&quot;:&quot;x/tab/y&quot;}]}}}}"></div>"""
+        val hits = Sources.ultimateGuitar.parseSearch(ug)
+        assertEquals(listOf(Hit("ug", "Canción", "Grupo", "https://tabs.ultimate-guitar.com/tab/a/b-chords-1", "Chords · v2 · 4.8 ★ · 12")), hits)
+        val ugSong = """<div class="js-store" data-content="{&quot;store&quot;:{&quot;page&quot;:{&quot;data&quot;:{&quot;tab&quot;:{&quot;song_name&quot;:&quot;S&quot;,&quot;artist_name&quot;:&quot;A&quot;,&quot;tonality_name&quot;:&quot;G&quot;},&quot;tab_view&quot;:{&quot;wiki_tab&quot;:{&quot;content&quot;:&quot;[ch]G[/ch]  [ch]C[/ch]\r\nletra&quot;}}}}}}"></div>"""
+        assertEquals(Fetched("S", "A", "G  C\nletra", "G", "u"), Sources.ultimateGuitar.parseSong(ugSong, "u"))
+        val cc = """suggest_callback({"response":{"docs":[{"t":"1","d":"x"},{"t":2,"d":"grupo","u":"tema","m":"Tema","a":"Grupo"}]}})"""
+        assertEquals(listOf(Hit("cifraclub", "Tema", "Grupo", "https://www.cifraclub.com/grupo/tema/")), Sources.cifraClub.parseSearch(cc))
+        val ccSong = """<h1 class="t1">Tema</h1><h2 class="t3"><a href="/g/">Grupo</a></h2><span id="cifra_tom">Tom: <a>Am</a></span><div class="cifra_cnt g-fix"><pre>[Intro] <b>Am</b>  <b>G</b><br>
+<b>Am</b>      <b>G</b>
+canción &amp; letra</pre></div>"""
+        assertEquals(Fetched("Tema", "Grupo", "[Intro] Am  G\n\nAm      G\ncanción & letra", "Am", "u"), Sources.cifraClub.parseSong(ccSong, "u"))
+        val lc = """<div id="s_main"><table><tr><td><a href="/grupo/">Grupo</a></td><td><ul><li>Hotel Califórnia</li><li><a href="#">Otra</a></li></ul></td></tr></table></div>"""
+        assertEquals(listOf(
+            Hit("lacuerda", "Hotel Califórnia", "Grupo", "https://acordes.lacuerda.net/grupo/hotel_california.shtml"),
+            Hit("lacuerda", "Otra", "Grupo", "https://acordes.lacuerda.net/grupo/otra.shtml"),
+        ), Sources.laCuerda.parseSearch(lc))
+        val any = """<html><head><title>Grupo - Tema | Sitio</title></head><body><script>var C = 1</script><div><p>C   G</p><p>la letra</p><p>Am  F</p><p>otra</p></div></body></html>"""
+        assertEquals(Fetched("Tema", "Grupo", "C   G\nla letra\nAm  F\notra", null, "https://example.com/x"), Sources.parseAnyPage(any, "https://example.com/x"))
+    }
+}

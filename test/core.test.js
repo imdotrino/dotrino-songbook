@@ -87,3 +87,13 @@ test('file names', () => {
 test('zip reader rejects garbage', async () => {
   await assert.rejects(readZip(new Uint8Array(40)), /zip/)
 })
+
+test('los sitios se reconocen también por sus subdominios', async () => {
+  const { sourceForUrl } = await import('../src/lib/sources.js')
+  assert.equal(sourceForUrl('https://es.ultimate-guitar.com/tab/a/b-chords-1')?.id, 'ug')
+  assert.equal(sourceForUrl('https://tabs.ultimate-guitar.com/tab/a')?.id, 'ug')
+  assert.equal(sourceForUrl('https://acordes.lacuerda.net/a/b.shtml')?.id, 'lacuerda')
+  assert.equal(sourceForUrl('https://www.cifraclub.com.br/a/b/')?.id, 'cifraclub')
+  assert.equal(sourceForUrl('https://ultimate-guitar.com.evil.example/x'), null)
+  assert.equal(sourceForUrl('https://notultimate-guitar.com/x'), null)
+})

@@ -30,7 +30,7 @@ import { stripUgTags, splitName } from './importers.js'
  * @typedef {object} Source
  * @property {string} id
  * @property {string} name
- * @property {string[]} hosts
+ * @property {string[]} domains  el sitio y sus subdominios (Ultimate Guitar manda a es., de., …)
  * @property {(q: string) => string} searchUrl
  * @property {(html: string, q: string) => Hit[]} parseSearch
  * @property {(html: string, url: string) => Fetched | null} parseSong
@@ -63,7 +63,7 @@ function ugStore (d) {
 const ultimateGuitar = {
   id: 'ug',
   name: 'Ultimate Guitar',
-  hosts: ['www.ultimate-guitar.com', 'tabs.ultimate-guitar.com'],
+  domains: ['ultimate-guitar.com'],
   searchUrl: (q) => `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}`,
   parseSearch (html) {
     const data = ugStore(doc(html))?.store?.page?.data
@@ -108,7 +108,7 @@ function unwrapJsonp (text) {
 const cifraClub = {
   id: 'cifraclub',
   name: 'Cifra Club',
-  hosts: ['www.cifraclub.com', 'www.cifraclub.com.br', 'solr.sscdn.co'],
+  domains: ['cifraclub.com', 'cifraclub.com.br', 'solr.sscdn.co'],
   searchUrl: (q) => `https://solr.sscdn.co/cc/h2/?q=${encodeURIComponent(q)}&limit=20`,
   parseSearch (text) {
     const data = unwrapJsonp(text)
@@ -151,7 +151,7 @@ function lcSlug (s) {
 const laCuerda = {
   id: 'lacuerda',
   name: 'LaCuerda',
-  hosts: ['acordes.lacuerda.net', 'lacuerda.net'],
+  domains: ['lacuerda.net'],
   searchUrl: (q) => `https://acordes.lacuerda.net/busca.php?exp=${encodeURIComponent(q)}`,
   parseSearch (html) {
     const d = doc(html)
@@ -186,15 +186,20 @@ const laCuerda = {
 
 export const SOURCES = [cifraClub, ultimateGuitar, laCuerda]
 
+/**
+ * ¿El host es el dominio o uno de sus subdominios?
+ * @param {string} host @param {string} domain
+ */
+export function hostIn (host, domain) {
+  return host === domain || host.endsWith('.' + domain)
+}
+
 /** @param {string} url */
 export function sourceForUrl (url) {
   let host = ''
   try { host = new URL(url).hostname } catch { return null }
-  return SOURCES.find((s) => s.hosts.includes(host)) || null
+  return SOURCES.find((s) => s.domains.some((d) => hostIn(host, d))) || null
 }
-
-/** Todos los sitios que la app puede pedir a la extensión. */
-export const ALLOWED_HOSTS = SOURCES.flatMap((s) => s.hosts)
 
 /**
  * Texto de un <pre>: los acordes vienen en <b>, <a>, <span>; los saltos, en <br> o \n.
