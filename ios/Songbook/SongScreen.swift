@@ -100,7 +100,8 @@ struct SongBody: View {
                     }.padding(.vertical, 2)
                 }.accessibilityIdentifier("chord-strip")
             }
-            Sheet(lines: parsed.lines, tr: tr, scale: scale, onChord: onChord).accessibilityIdentifier("song-sheet")
+            Sheet(lines: parsed.lines, tr: tr, scale: scale, onChord: onChord)
+                .accessibilityElement(children: .contain).accessibilityIdentifier("song-sheet")   // contain: the chords keep their own id
             if let src = song.source, let url = URL(string: src) {
                 Link(destination: url) { Text("\(t("song.source")): \(src)").font(.footnote).foregroundColor(Palette.muted).multilineTextAlignment(.leading) }
                     .padding(.top, 20)
