@@ -1,0 +1,305 @@
+import DotrinoNative
+import DotrinoNativeUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The app, the same screens as the PWA: the library, a song, the editor and the web search.
+/// SwiftUI, no WebView (CONVENCIONES §16.2).
+struct RootView: View {
+    @StateObject private var m = AppModel()
+    @ObservedObject private var lang = DotrinoLang.shared
+    @Environment(\.scenePhase) private var scene
+    /// Creating or adopting the first profile, inside the app (DotrinoWebSheet).
+    @State private var profileWeb: URL?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DotrinoTopbar(repo: "imdotrino/dotrino-songbook", brand: .init(name: t("app"), image: Image("Brand")),
+                          profile: m.topbarProfile, onProfileChanged: { Task { await m.reboot() } }) { EmptyView() }
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Palette.bg.ignoresSafeArea())
+        .task { await m.boot() }
+        .onChange(of: scene) { phase in if phase == .active { m.syncSoon(0) } }
+        .fullScreenCover(isPresented: Binding(get: { profileWeb != nil }, set: { if !$0 { profileWeb = nil } })) {
+            if let u = profileWeb { DotrinoWebSheet(url: u) { profileWeb = nil; Task { await m.reboot() } } }
+        }
+        .overlay(alignment: .top) {
+            if let msg = m.toast {
+                Text(msg).font(.subheadline).foregroundColor(.white).multilineTextAlignment(.center)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .background(Capsule().fill(Palette.text.opacity(0.92))).padding(.top, 64).padding(.horizontal, 16)
+                    .accessibilityIdentifier("toast")
+                    .task(id: msg) { try? await Task.sleep(nanoseconds: 3_500_000_000); if m.toast == msg { m.toast = nil } }
+            }
+        }
+        .id(lang.code)
+    }
+
+    @ViewBuilder private var content: some View {
+        if let p = m.problem {
+            VStack(spacing: 18) {
+                Text(p).foregroundColor(Palette.muted).multilineTextAlignment(.center).accessibilityIdentifier("boot-error")
+                if m.noProfile {
+                    Button(t("native.createProfile")) { profileWeb = DotrinoTopbarURLs.create }.buttonStyle(Pill(filled: true))
+                    Button(t("native.adoptProfile")) { profileWeb = DotrinoTopbarURLs.adopt }.buttonStyle(Pill())
+                }
+                Button(t("boot.retry")) { Task { await m.reboot() } }.buttonStyle(Pill(filled: !m.noProfile)).accessibilityIdentifier("boot-retry")
+            }.padding(32)
+        } else if !m.booted {
+            VStack(spacing: 12) { ProgressView(); Text(t("boot.loading")).foregroundColor(Palette.muted) }
+        } else {
+            switch m.screen {
+            case .library: LibraryView(m: m)
+            case .song: if m.current != nil { SongScreen(m: m).id(m.currentId) } else { LibraryView(m: m) }
+            case .edit: EditorView(m: m)
+            case .web: WebSearchView(m: m)
+            }
+        }
+    }
+}
+
+/// A pill: the «Cool & Cozy» button. `filled` = the main action.
+struct Pill: ButtonStyle {
+    var filled = false
+    var color = Palette.accent
+    var small = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(small ? .subheadline.weight(.bold) : .body.weight(.bold))
+            .foregroundColor(filled ? Palette.onAccent : Palette.text)
+            .padding(.horizontal, small ? 14 : 18).padding(.vertical, small ? 8 : 11)
+            .background(Capsule().fill(filled ? color : Palette.card))
+            .overlay(Capsule().stroke(filled ? Color.clear : Palette.line2))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+/// A round icon button (−, +, A−…).
+struct RoundButton: View {
+    let label: String
+    let help: String
+    let id: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(label).font(.body.weight(.bold)).foregroundColor(Palette.accent)
+                .frame(minWidth: 40, minHeight: 40).padding(.horizontal, label.count > 1 ? 4 : 0)
+                .background(Capsule().fill(Palette.card)).overlay(Capsule().stroke(Palette.line))
+        }
+        .buttonStyle(.plain).accessibilityLabel(help).accessibilityIdentifier(id)
+    }
+}
+
+/// The screen's own back row: «‹ Back to your songs».
+struct BackRow: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text("‹").font(.system(size: 28)).padding(.bottom, 3)
+                Text(t("native.back")).font(.subheadline.weight(.semibold))
+            }.foregroundColor(Palette.accent)
+        }.buttonStyle(.plain).accessibilityIdentifier("back")
+    }
+}
+
+func field(_ title: String, _ text: Binding<String>, id: String) -> some View {
+    TextField(title, text: text).textFieldStyle(.plain).autocorrectionDisabled()
+        .padding(12).background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line2)).accessibilityIdentifier(id)
+}
+
+// MARK: - Library
+
+struct LibraryView: View {
+    @ObservedObject var m: AppModel
+    @State private var picking = false
+
+    private static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil) }
+
+    private var list: [Song] {
+        let q = Self.fold(m.filter.jsTrim)
+        let rows = q.isEmpty ? m.songs : m.songs.filter { Self.fold("\($0.title) \($0.artist)").contains(q) || Self.fold($0.body).contains(q) }
+        let key: (Song) -> String = m.sortByArtist ? { Self.fold("\($0.artist.isEmpty ? "~" : $0.artist) \($0.title)") } : { Self.fold($0.title) }
+        return rows.sorted { key($0).localizedCompare(key($1)) == .orderedAscending }
+    }
+
+    var body: some View {
+        let rows = list
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                field(t("library.filter"), $m.filter, id: "library-filter")
+                HStack(spacing: 8) {
+                    Button(t("library.new")) { m.startEdit() }.buttonStyle(Pill(filled: true, small: true)).accessibilityIdentifier("song-new")
+                    Button(t("library.import")) { picking = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-import")
+                    Button(t("library.web")) { m.webQuery = m.filter.jsTrim; m.screen = .web }.buttonStyle(Pill(small: true)).accessibilityIdentifier("web-search")
+                }
+                if !m.songs.isEmpty {
+                    HStack {
+                        Text(t("library.count", ["count": rows.count])).font(.footnote).foregroundColor(Palette.muted)
+                        Spacer()
+                        sortChip(t("library.byTitle"), on: !m.sortByArtist) { m.sortByArtist = false }
+                        sortChip(t("library.byArtist"), on: m.sortByArtist) { m.sortByArtist = true }
+                    }.padding(.top, 6)
+                }
+                if m.songs.isEmpty {
+                    Text(t("library.empty")).foregroundColor(Palette.muted).multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity).padding(.top, 40).padding(.horizontal, 16).accessibilityIdentifier("library-empty")
+                } else if rows.isEmpty {
+                    Text(t("library.none")).foregroundColor(Palette.muted).frame(maxWidth: .infinity).padding(.top, 40)
+                }
+                ForEach(rows) { s in
+                    Button { m.open(s.id) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.title).font(.body.bold()).foregroundColor(Palette.text).lineLimit(1)
+                            Text(s.artist.isEmpty ? t("library.noArtist") : s.artist).font(.subheadline).foregroundColor(Palette.muted).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 10)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityIdentifier("song-item")
+                }
+            }.padding(14)
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.zip, .text, .data], allowsMultipleSelection: true) { r in
+            switch r {
+            case .success(let urls): if !urls.isEmpty { m.importFiles(urls) }
+            case .failure(let e): m.say(t("importer.failed", ["message": "\(e.localizedDescription)"]))
+            }
+        }
+    }
+
+    private func sortChip(_ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(.footnote).foregroundColor(on ? Palette.accent : Palette.muted)
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(on ? Palette.accentSoft : Color.clear))
+                .overlay(Capsule().stroke(on ? Palette.accent : Palette.line))
+        }.buttonStyle(.plain)
+    }
+}
+
+// MARK: - Editor
+
+struct EditorView: View {
+    @ObservedObject var m: AppModel
+
+    var body: some View {
+        if m.draft != nil {
+            let d = Binding(get: { m.draft ?? AppModel.Draft() }, set: { m.draft = $0 })
+            VStack(alignment: .leading, spacing: 10) {
+                BackRow { m.back() }
+                if let src = m.draft?.source, m.draft?.id == nil {
+                    let name = Sources.source(forUrl: src)?.name ?? URL(string: src)?.host ?? ""
+                    if !name.isEmpty {
+                        Text(t("editor.fromSource", ["source": name])).font(.footnote).foregroundColor(Palette.text)
+                            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.accentSoft))
+                    }
+                }
+                field(t("editor.title"), d.title, id: "editor-title")
+                HStack(spacing: 8) {
+                    field(t("editor.artist"), d.artist, id: "editor-artist")
+                    field(t("editor.key"), d.key, id: "editor-key").frame(width: 130)
+                }
+                ZStack(alignment: .topLeading) {
+                    if m.draft?.body.isEmpty != false {
+                        Text(t("editor.placeholder")).font(.system(size: 14)).foregroundColor(Palette.muted).padding(.horizontal, 17).padding(.vertical, 20)
+                    }
+                    TextEditor(text: d.body).font(.system(size: 14, design: .monospaced)).foregroundColor(Palette.text)
+                        .autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .scrollContentBackground(.hidden).padding(10)
+                        .accessibilityLabel(t("editor.body")).accessibilityIdentifier("editor-body")
+                }
+                .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line2))
+                HStack {
+                    Spacer()
+                    Button(t("editor.cancel")) { m.back() }.buttonStyle(Pill())
+                    Button(t("editor.save")) { m.saveDraft() }.buttonStyle(Pill(filled: true)).accessibilityIdentifier("editor-save")
+                }
+            }.padding(14)
+        }
+    }
+}
+
+// MARK: - Web search
+
+struct WebSearchView: View {
+    @ObservedObject var m: AppModel
+    struct Group: Identifiable { let id: String; let name: String; var busy = true; var hits: [Hit] = []; var error = "" }
+    @State private var groups: [Group] = []
+    @State private var opening = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                BackRow { m.back() }
+                HStack(spacing: 8) {
+                    field(t("web.placeholder"), $m.webQuery, id: "web-query").submitLabel(.search).onSubmit { Task { await search() } }
+                    Button(t("web.search")) { Task { await search() } }.buttonStyle(Pill(filled: true)).accessibilityIdentifier("web-go")
+                }
+                Text(t("native.searchHint")).font(.footnote).foregroundColor(Palette.muted)
+                ForEach(groups) { g in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(g.name).font(.headline).foregroundColor(Palette.accent).padding(.top, 8)
+                        if g.busy { Text(t("web.searching")).font(.footnote).foregroundColor(Palette.muted) }
+                        else if !g.error.isEmpty { Text(g.error).font(.footnote).foregroundColor(Palette.muted) }
+                        else if g.hits.isEmpty { Text(t("web.none")).font(.footnote).foregroundColor(Palette.muted) }
+                        ForEach(g.hits) { h in
+                            Button { Task { await open(h) } } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(h.title).font(.body.bold()).foregroundColor(Palette.text)
+                                    Text(h.artist + (h.detail.isEmpty ? "" : " · " + h.detail)).font(.footnote).foregroundColor(Palette.muted)
+                                    if opening == h.url { Text(t("web.opening")).font(.footnote).foregroundColor(Palette.accent) }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(Palette.card))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
+                            }.buttonStyle(.plain).disabled(!opening.isEmpty).accessibilityIdentifier("web-hit")
+                        }
+                    }
+                }
+            }.padding(14)
+        }
+        .task { if !m.webQuery.jsTrim.isEmpty && groups.isEmpty { await search() } }
+    }
+
+    private func search() async {
+        let q = m.webQuery.jsTrim
+        if q.isEmpty { return }
+        groups = Sources.all.map { Group(id: $0.id, name: $0.name) }
+        await withTaskGroup(of: (Int, [Hit], String).self) { tg in
+            for (i, s) in Sources.all.enumerated() {
+                tg.addTask {
+                    do {
+                        let page = try await Sources.fetch(s.searchUrl(q))
+                        return (i, Array(s.parseSearch(page.text).prefix(15)), "")
+                    } catch {
+                        print("songbook: search \(s.id):", error)
+                        let code = (error as? Sources.FetchError).map { $0.status.map(String.init) ?? $0.code } ?? "?"
+                        return (i, [], code)
+                    }
+                }
+            }
+            for await (i, hits, code) in tg where i < groups.count {
+                groups[i].hits = hits; groups[i].error = code.isEmpty ? "" : t("web.failed", ["code": code]); groups[i].busy = false
+            }
+        }
+    }
+
+    private func open(_ hit: Hit) async {
+        opening = hit.url
+        defer { opening = "" }
+        do {
+            let page = try await Sources.fetch(hit.url)
+            guard let song = Sources.parseAnyPage(page.text, page.url) else { m.say(t("web.cantRead")); return }
+            var d = SongDraft()
+            d.title = song.title.isEmpty ? hit.title : song.title
+            d.artist = song.artist.isEmpty ? hit.artist : song.artist
+            d.key = song.key; d.body = song.body; d.source = page.url
+            m.review(d)
+        } catch { m.say(errorText(error)) }
+    }
+}
