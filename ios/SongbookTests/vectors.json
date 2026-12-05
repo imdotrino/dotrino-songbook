@@ -1,0 +1,13004 @@
+{
+ "chords": [
+  {
+   "name": "C",
+   "chord": {
+    "root": 0,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C",
+   "up2": "D",
+   "down3": "A",
+   "up1flat": "Db",
+   "up1sharp": "C#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cm",
+   "chord": {
+    "root": 0,
+    "quality": "m",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cm",
+   "up2": "Dm",
+   "down3": "Am",
+   "up1flat": "Dbm",
+   "up1sharp": "C#m",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C7",
+   "chord": {
+    "root": 0,
+    "quality": "7",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C7",
+   "up2": "D7",
+   "down3": "A7",
+   "up1flat": "Db7",
+   "up1sharp": "C#7",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cmaj7",
+   "chord": {
+    "root": 0,
+    "quality": "maj7",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cmaj7",
+   "up2": "Dmaj7",
+   "down3": "Amaj7",
+   "up1flat": "Dbmaj7",
+   "up1sharp": "C#maj7",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     11
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "CM7",
+   "chord": {
+    "root": 0,
+    "quality": "M7",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "CM7",
+   "up2": "DM7",
+   "down3": "AM7",
+   "up1flat": "DbM7",
+   "up1sharp": "C#M7",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     11
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C7M",
+   "chord": {
+    "root": 0,
+    "quality": "7M",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C7M",
+   "up2": "D7M",
+   "down3": "A7M",
+   "up1flat": "Db7M",
+   "up1sharp": "C#7M",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     11
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C7+",
+   "chord": {
+    "root": 0,
+    "quality": "7+",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C7+",
+   "up2": "D7+",
+   "down3": "A7+",
+   "up1flat": "Db7+",
+   "up1sharp": "C#7+",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     11
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cm7",
+   "chord": {
+    "root": 0,
+    "quality": "m7",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cm7",
+   "up2": "Dm7",
+   "down3": "Am7",
+   "up1flat": "Dbm7",
+   "up1sharp": "C#m7",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cdim",
+   "chord": {
+    "root": 0,
+    "quality": "dim",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cdim",
+   "up2": "Ddim",
+   "down3": "Adim",
+   "up1flat": "Dbdim",
+   "up1sharp": "C#dim",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     6
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "Cdim7",
+   "chord": {
+    "root": 0,
+    "quality": "dim7",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cdim7",
+   "up2": "Ddim7",
+   "down3": "Adim7",
+   "up1flat": "Dbdim7",
+   "up1sharp": "C#dim7",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     6,
+     9
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "C°",
+   "chord": {
+    "root": 0,
+    "quality": "°",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C°",
+   "up2": "D°",
+   "down3": "A°",
+   "up1flat": "Db°",
+   "up1sharp": "C#°",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     6
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "Cø",
+   "chord": {
+    "root": 0,
+    "quality": "ø",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cø",
+   "up2": "Dø",
+   "down3": "Aø",
+   "up1flat": "Dbø",
+   "up1sharp": "C#ø",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     6,
+     10
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "Cm7b5",
+   "chord": {
+    "root": 0,
+    "quality": "m7b5",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cm7b5",
+   "up2": "Dm7b5",
+   "down3": "Am7b5",
+   "up1flat": "Dbm7b5",
+   "up1sharp": "C#m7b5",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     6,
+     10
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "Cm7(5-)",
+   "chord": {
+    "root": 0,
+    "quality": "m7(5-)",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cm7(5-)",
+   "up2": "Dm7(5-)",
+   "down3": "Am7(5-)",
+   "up1flat": "Dbm7(5-)",
+   "up1sharp": "C#m7(5-)",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     6,
+     10
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "Caug",
+   "chord": {
+    "root": 0,
+    "quality": "aug",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Caug",
+   "up2": "Daug",
+   "down3": "Aaug",
+   "up1flat": "Dbaug",
+   "up1sharp": "C#aug",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     8
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "C+",
+   "chord": {
+    "root": 0,
+    "quality": "+",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C+",
+   "up2": "D+",
+   "down3": "A+",
+   "up1flat": "Db+",
+   "up1sharp": "C#+",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     8
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "Csus",
+   "chord": {
+    "root": 0,
+    "quality": "sus",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Csus",
+   "up2": "Dsus",
+   "down3": "Asus",
+   "up1flat": "Dbsus",
+   "up1sharp": "C#sus",
+   "intervals": {
+    "core": [
+     0,
+     5
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Csus2",
+   "chord": {
+    "root": 0,
+    "quality": "sus2",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Csus2",
+   "up2": "Dsus2",
+   "down3": "Asus2",
+   "up1flat": "Dbsus2",
+   "up1sharp": "C#sus2",
+   "intervals": {
+    "core": [
+     0,
+     2
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Csus4",
+   "chord": {
+    "root": 0,
+    "quality": "sus4",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Csus4",
+   "up2": "Dsus4",
+   "down3": "Asus4",
+   "up1flat": "Dbsus4",
+   "up1sharp": "C#sus4",
+   "intervals": {
+    "core": [
+     0,
+     5
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C4",
+   "chord": {
+    "root": 0,
+    "quality": "4",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C4",
+   "up2": "D4",
+   "down3": "A4",
+   "up1flat": "Db4",
+   "up1sharp": "C#4",
+   "intervals": {
+    "core": [
+     0,
+     5
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C2",
+   "chord": {
+    "root": 0,
+    "quality": "2",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C2",
+   "up2": "D2",
+   "down3": "A2",
+   "up1flat": "Db2",
+   "up1sharp": "C#2",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cm2",
+   "chord": {
+    "root": 0,
+    "quality": "m2",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cm2",
+   "up2": "Dm2",
+   "down3": "Am2",
+   "up1flat": "Dbm2",
+   "up1sharp": "C#m2",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cadd9",
+   "chord": {
+    "root": 0,
+    "quality": "add9",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cadd9",
+   "up2": "Dadd9",
+   "down3": "Aadd9",
+   "up1flat": "Dbadd9",
+   "up1sharp": "C#add9",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C(9)",
+   "chord": {
+    "root": 0,
+    "quality": "(9)",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C(9)",
+   "up2": "D(9)",
+   "down3": "A(9)",
+   "up1flat": "Db(9)",
+   "up1sharp": "C#(9)",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C9",
+   "chord": {
+    "root": 0,
+    "quality": "9",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C9",
+   "up2": "D9",
+   "down3": "A9",
+   "up1flat": "Db9",
+   "up1sharp": "C#9",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     10
+    ],
+    "optional": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cm9",
+   "chord": {
+    "root": 0,
+    "quality": "m9",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cm9",
+   "up2": "Dm9",
+   "down3": "Am9",
+   "up1flat": "Dbm9",
+   "up1sharp": "C#m9",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     10
+    ],
+    "optional": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "name": "C11",
+   "chord": {
+    "root": 0,
+    "quality": "11",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C11",
+   "up2": "D11",
+   "down3": "A11",
+   "up1flat": "Db11",
+   "up1sharp": "C#11",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     5,
+     10
+    ],
+    "optional": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "name": "C13",
+   "chord": {
+    "root": 0,
+    "quality": "13",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C13",
+   "up2": "D13",
+   "down3": "A13",
+   "up1flat": "Db13",
+   "up1sharp": "C#13",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     9,
+     10
+    ],
+    "optional": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "name": "C6",
+   "chord": {
+    "root": 0,
+    "quality": "6",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C6",
+   "up2": "D6",
+   "down3": "A6",
+   "up1flat": "Db6",
+   "up1sharp": "C#6",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     9
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C6/9",
+   "chord": {
+    "root": 0,
+    "quality": "6/9",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C6/9",
+   "up2": "D6/9",
+   "down3": "A6/9",
+   "up1flat": "Db6/9",
+   "up1sharp": "C#6/9",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     4,
+     9
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cm6",
+   "chord": {
+    "root": 0,
+    "quality": "m6",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cm6",
+   "up2": "Dm6",
+   "down3": "Am6",
+   "up1flat": "Dbm6",
+   "up1sharp": "C#m6",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     9
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C5",
+   "chord": {
+    "root": 0,
+    "quality": "5",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C5",
+   "up2": "D5",
+   "down3": "A5",
+   "up1flat": "Db5",
+   "up1sharp": "C#5",
+   "intervals": {
+    "core": [
+     0,
+     7
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "C7(9-)",
+   "chord": {
+    "root": 0,
+    "quality": "7(9-)",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C7(9-)",
+   "up2": "D7(9-)",
+   "down3": "A7(9-)",
+   "up1flat": "Db7(9-)",
+   "up1sharp": "C#7(9-)",
+   "intervals": {
+    "core": [
+     0,
+     1,
+     4,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C7#9",
+   "chord": {
+    "root": 0,
+    "quality": "7#9",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C7#9",
+   "up2": "D7#9",
+   "down3": "A7#9",
+   "up1flat": "Db7#9",
+   "up1sharp": "C#7#9",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     4,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C7(4)",
+   "chord": {
+    "root": 0,
+    "quality": "7(4)",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C7(4)",
+   "up2": "D7(4)",
+   "down3": "A7(4)",
+   "up1flat": "Db7(4)",
+   "up1sharp": "C#7(4)",
+   "intervals": {
+    "core": [
+     0,
+     5,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C/E",
+   "chord": {
+    "root": 0,
+    "quality": "",
+    "bass": 4,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C/E",
+   "up2": "D/F#",
+   "down3": "A/C#",
+   "up1flat": "Db/F",
+   "up1sharp": "C#/F",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "C/G",
+   "chord": {
+    "root": 0,
+    "quality": "",
+    "bass": 7,
+    "latin": false,
+    "flat": false
+   },
+   "format": "C/G",
+   "up2": "D/A",
+   "down3": "A/E",
+   "up1flat": "Db/Ab",
+   "up1sharp": "C#/G#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Am/G",
+   "chord": {
+    "root": 9,
+    "quality": "m",
+    "bass": 7,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Am/G",
+   "up2": "Bm/A",
+   "down3": "F#m/E",
+   "up1flat": "Bbm/Ab",
+   "up1sharp": "A#m/G#",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "F#m7b5/E",
+   "chord": {
+    "root": 6,
+    "quality": "m7b5",
+    "bass": 4,
+    "latin": false,
+    "flat": false
+   },
+   "format": "F#m7b5/E",
+   "up2": "G#m7b5/F#",
+   "down3": "D#m7b5/C#",
+   "up1flat": "Gm7b5/F",
+   "up1sharp": "Gm7b5/F",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     6,
+     10
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "Bb",
+   "chord": {
+    "root": 10,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": true
+   },
+   "format": "Bb",
+   "up2": "C",
+   "down3": "G",
+   "up1flat": "B",
+   "up1sharp": "B",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Eb",
+   "chord": {
+    "root": 3,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": true
+   },
+   "format": "Eb",
+   "up2": "F",
+   "down3": "C",
+   "up1flat": "E",
+   "up1sharp": "E",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Ab",
+   "chord": {
+    "root": 8,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": true
+   },
+   "format": "Ab",
+   "up2": "Bb",
+   "down3": "F",
+   "up1flat": "A",
+   "up1sharp": "A",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Db",
+   "chord": {
+    "root": 1,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": true
+   },
+   "format": "Db",
+   "up2": "Eb",
+   "down3": "Bb",
+   "up1flat": "D",
+   "up1sharp": "D",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Gb",
+   "chord": {
+    "root": 6,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": true
+   },
+   "format": "Gb",
+   "up2": "Ab",
+   "down3": "Eb",
+   "up1flat": "G",
+   "up1sharp": "G",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "F#",
+   "chord": {
+    "root": 6,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "F#",
+   "up2": "G#",
+   "down3": "D#",
+   "up1flat": "G",
+   "up1sharp": "G",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "G#m",
+   "chord": {
+    "root": 8,
+    "quality": "m",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "G#m",
+   "up2": "A#m",
+   "down3": "Fm",
+   "up1flat": "Am",
+   "up1sharp": "Am",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "A#",
+   "chord": {
+    "root": 10,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "A#",
+   "up2": "C",
+   "down3": "G",
+   "up1flat": "B",
+   "up1sharp": "B",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Do",
+   "chord": {
+    "root": 0,
+    "quality": "",
+    "bass": null,
+    "latin": true,
+    "flat": false
+   },
+   "format": "Do",
+   "up2": "Re",
+   "down3": "La",
+   "up1flat": "Reb",
+   "up1sharp": "Do#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Rem",
+   "chord": {
+    "root": 2,
+    "quality": "m",
+    "bass": null,
+    "latin": true,
+    "flat": false
+   },
+   "format": "Rem",
+   "up2": "Mim",
+   "down3": "Sim",
+   "up1flat": "Mibm",
+   "up1sharp": "Re#m",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Mi7",
+   "chord": {
+    "root": 4,
+    "quality": "7",
+    "bass": null,
+    "latin": true,
+    "flat": false
+   },
+   "format": "Mi7",
+   "up2": "Fa#7",
+   "down3": "Do#7",
+   "up1flat": "Fa7",
+   "up1sharp": "Fa7",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Fa#m",
+   "chord": {
+    "root": 6,
+    "quality": "m",
+    "bass": null,
+    "latin": true,
+    "flat": false
+   },
+   "format": "Fa#m",
+   "up2": "Sol#m",
+   "down3": "Re#m",
+   "up1flat": "Solm",
+   "up1sharp": "Solm",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Sol",
+   "chord": {
+    "root": 7,
+    "quality": "",
+    "bass": null,
+    "latin": true,
+    "flat": false
+   },
+   "format": "Sol",
+   "up2": "La",
+   "down3": "Mi",
+   "up1flat": "Lab",
+   "up1sharp": "Sol#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Lam",
+   "chord": {
+    "root": 9,
+    "quality": "m",
+    "bass": null,
+    "latin": true,
+    "flat": false
+   },
+   "format": "Lam",
+   "up2": "Sim",
+   "down3": "Fa#m",
+   "up1flat": "Sibm",
+   "up1sharp": "La#m",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Sib",
+   "chord": {
+    "root": 10,
+    "quality": "",
+    "bass": null,
+    "latin": true,
+    "flat": true
+   },
+   "format": "Sib",
+   "up2": "Do",
+   "down3": "Sol",
+   "up1flat": "Si",
+   "up1sharp": "Si",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Solm",
+   "chord": {
+    "root": 7,
+    "quality": "m",
+    "bass": null,
+    "latin": true,
+    "flat": false
+   },
+   "format": "Solm",
+   "up2": "Lam",
+   "down3": "Mim",
+   "up1flat": "Labm",
+   "up1sharp": "Sol#m",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Amaj",
+   "chord": {
+    "root": 9,
+    "quality": "maj",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Amaj",
+   "up2": "Bmaj",
+   "down3": "F#maj",
+   "up1flat": "Bbmaj",
+   "up1sharp": "A#maj",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "F4",
+   "chord": {
+    "root": 5,
+    "quality": "4",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "F4",
+   "up2": "G4",
+   "down3": "D4",
+   "up1flat": "Gb4",
+   "up1sharp": "F#4",
+   "intervals": {
+    "core": [
+     0,
+     5
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "B5",
+   "chord": {
+    "root": 11,
+    "quality": "5",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "B5",
+   "up2": "C#5",
+   "down3": "G#5",
+   "up1flat": "C5",
+   "up1sharp": "C5",
+   "intervals": {
+    "core": [
+     0,
+     7
+    ],
+    "optional": []
+   }
+  },
+  {
+   "name": "E7(9)",
+   "chord": {
+    "root": 4,
+    "quality": "7(9)",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "E7(9)",
+   "up2": "F#7(9)",
+   "down3": "C#7(9)",
+   "up1flat": "F7(9)",
+   "up1sharp": "F7(9)",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     4,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "D7/F#",
+   "chord": {
+    "root": 2,
+    "quality": "7",
+    "bass": 6,
+    "latin": false,
+    "flat": false
+   },
+   "format": "D7/F#",
+   "up2": "E7/G#",
+   "down3": "B7/D#",
+   "up1flat": "Eb7/G",
+   "up1sharp": "D#7/G",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Gm7(11)",
+   "chord": {
+    "root": 7,
+    "quality": "m7(11)",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Gm7(11)",
+   "up2": "Am7(11)",
+   "down3": "Em7(11)",
+   "up1flat": "Abm7(11)",
+   "up1sharp": "G#m7(11)",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     5,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Amor",
+   "chord": null,
+   "format": null,
+   "up2": "Amor",
+   "down3": "Amor",
+   "up1flat": "Amor",
+   "up1sharp": "Amor",
+   "intervals": null
+  },
+  {
+   "name": "Dame",
+   "chord": null,
+   "format": null,
+   "up2": "Dame",
+   "down3": "Dame",
+   "up1flat": "Dame",
+   "up1sharp": "Dame",
+   "intervals": null
+  },
+  {
+   "name": "E------",
+   "chord": null,
+   "format": null,
+   "up2": "E------",
+   "down3": "E------",
+   "up1flat": "E------",
+   "up1sharp": "E------",
+   "intervals": null
+  },
+  {
+   "name": "C(",
+   "chord": null,
+   "format": null,
+   "up2": "C(",
+   "down3": "C(",
+   "up1flat": "C(",
+   "up1sharp": "C(",
+   "intervals": null
+  },
+  {
+   "name": "H",
+   "chord": null,
+   "format": null,
+   "up2": "H",
+   "down3": "H",
+   "up1flat": "H",
+   "up1sharp": "H",
+   "intervals": null
+  },
+  {
+   "name": "",
+   "chord": null,
+   "format": null,
+   "up2": "",
+   "down3": "",
+   "up1flat": "",
+   "up1sharp": "",
+   "intervals": null
+  },
+  {
+   "name": "x2",
+   "chord": null,
+   "format": null,
+   "up2": "x2",
+   "down3": "x2",
+   "up1flat": "x2",
+   "up1sharp": "x2",
+   "intervals": null
+  },
+  {
+   "name": "|",
+   "chord": null,
+   "format": null,
+   "up2": "|",
+   "down3": "|",
+   "up1flat": "|",
+   "up1sharp": "|",
+   "intervals": null
+  },
+  {
+   "name": "Am7(9)",
+   "chord": {
+    "root": 9,
+    "quality": "m7(9)",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Am7(9)",
+   "up2": "Bm7(9)",
+   "down3": "F#m7(9)",
+   "up1flat": "Bbm7(9)",
+   "up1sharp": "A#m7(9)",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     3,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Bbmaj7",
+   "chord": {
+    "root": 10,
+    "quality": "maj7",
+    "bass": null,
+    "latin": false,
+    "flat": true
+   },
+   "format": "Bbmaj7",
+   "up2": "Cmaj7",
+   "down3": "Gmaj7",
+   "up1flat": "Bmaj7",
+   "up1sharp": "Bmaj7",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     11
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "A7/9",
+   "chord": {
+    "root": 9,
+    "quality": "7/9",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "A7/9",
+   "up2": "B7/9",
+   "down3": "F#7/9",
+   "up1flat": "Bb7/9",
+   "up1sharp": "A#7/9",
+   "intervals": {
+    "core": [
+     0,
+     2,
+     4,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Cmaj9",
+   "chord": {
+    "root": 0,
+    "quality": "maj9",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Cmaj9",
+   "up2": "Dmaj9",
+   "down3": "Amaj9",
+   "up1flat": "Dbmaj9",
+   "up1sharp": "C#maj9",
+   "intervals": {
+    "core": [
+     0,
+     4,
+     11
+    ],
+    "optional": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "name": "Em7",
+   "chord": {
+    "root": 4,
+    "quality": "m7",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Em7",
+   "up2": "F#m7",
+   "down3": "C#m7",
+   "up1flat": "Fm7",
+   "up1sharp": "Fm7",
+   "intervals": {
+    "core": [
+     0,
+     3,
+     10
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "Bm",
+   "chord": {
+    "root": 11,
+    "quality": "m",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "Bm",
+   "up2": "C#m",
+   "down3": "G#m",
+   "up1flat": "Cm",
+   "up1sharp": "Cm",
+   "intervals": {
+    "core": [
+     0,
+     3
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "F",
+   "chord": {
+    "root": 5,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "F",
+   "up2": "G",
+   "down3": "D",
+   "up1flat": "Gb",
+   "up1sharp": "F#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "G",
+   "chord": {
+    "root": 7,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "G",
+   "up2": "A",
+   "down3": "E",
+   "up1flat": "Ab",
+   "up1sharp": "G#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "D",
+   "chord": {
+    "root": 2,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "D",
+   "up2": "E",
+   "down3": "B",
+   "up1flat": "Eb",
+   "up1sharp": "D#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "A",
+   "chord": {
+    "root": 9,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "A",
+   "up2": "B",
+   "down3": "F#",
+   "up1flat": "Bb",
+   "up1sharp": "A#",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "E",
+   "chord": {
+    "root": 4,
+    "quality": "",
+    "bass": null,
+    "latin": false,
+    "flat": false
+   },
+   "format": "E",
+   "up2": "F#",
+   "down3": "C#",
+   "up1flat": "F",
+   "up1sharp": "F",
+   "intervals": {
+    "core": [
+     0,
+     4
+    ],
+    "optional": [
+     7
+    ]
+   }
+  }
+ ],
+ "voicings": [
+  {
+   "name": "C",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      5,
+      5,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      0,
+      2,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      4,
+      2,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": 2
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      4,
+      2,
+      3,
+      null
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      7,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      1,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      2,
+      1,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      1,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      1,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      4,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      6,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      3,
+      3,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      1,
+      0,
+      3,
+      2,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      3,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      3,
+      3,
+      2,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      null,
+      null,
+      3,
+      2,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      0,
+      3,
+      2,
+      null,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      0,
+      0,
+      0,
+      null
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      2,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      2,
+      2,
+      2,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      2,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": 2
+    }
+   ]
+  },
+  {
+   "name": "B",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      2,
+      1,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      4,
+      4,
+      2
+     ],
+     "base": 1,
+     "barre": 2
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      4,
+      4,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      1,
+      4,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      4,
+      4,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      4,
+      4,
+      4,
+      7
+     ],
+     "base": 4,
+     "barre": 4
+    }
+   ]
+  },
+  {
+   "name": "Cm",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      1,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      1,
+      0,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      1,
+      0,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      0,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      5,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": 3
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      5,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dm",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      0,
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      3,
+      2,
+      3,
+      null
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      0,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Em",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      5,
+      0,
+      0,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      0,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      5,
+      4,
+      0,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Fm",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      3,
+      3,
+      1,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      1,
+      3,
+      3,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      null,
+      null,
+      3,
+      1,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      3,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      3,
+      3,
+      1,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      null,
+      null,
+      3,
+      1,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Gm",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      1,
+      0,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      1,
+      0,
+      0,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      1,
+      0,
+      3,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      5,
+      3,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": 3
+    },
+    {
+     "frets": [
+      3,
+      5,
+      5,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": 3
+    },
+    {
+     "frets": [
+      3,
+      1,
+      0,
+      0,
+      null,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      5,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bm",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      4,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      4,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": 2
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      4,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      4,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      4,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      3,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      3,
+      5,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      3,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      1,
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      3,
+      5,
+      3
+     ],
+     "base": 3,
+     "barre": 3
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      3,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      0,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      0,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      5,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      1,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      1,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      1,
+      3,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      6,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      0,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      0,
+      2,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      2,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      0,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      5,
+      2,
+      2,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      5,
+      2,
+      2,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      2,
+      1,
+      2,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      1,
+      2,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      2,
+      4,
+      2
+     ],
+     "base": 1,
+     "barre": 2
+    },
+    {
+     "frets": [
+      2,
+      0,
+      1,
+      2,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      2,
+      4,
+      5
+     ],
+     "base": 2,
+     "barre": 2
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      2,
+      4,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cmaj7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      4,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      0,
+      0,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      4,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      4,
+      0,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Fmaj7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      0,
+      2,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      0,
+      3,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      3,
+      2,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      1,
+      0,
+      2,
+      2,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      3,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      3,
+      2,
+      2,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": 1
+    }
+   ]
+  },
+  {
+   "name": "Am7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      0,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      2,
+      0,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      5,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dm7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      0,
+      0,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      3,
+      5,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": 3
+    },
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      0,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      0,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Em7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      0,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      0,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bm7b5",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      2,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      0,
+      0,
+      2,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      2,
+      0,
+      2,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      3,
+      2,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      3,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": 2
+    }
+   ]
+  },
+  {
+   "name": "Bb",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      1,
+      0,
+      3,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      1,
+      3,
+      3,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      3,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      1,
+      0,
+      3,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      1,
+      3,
+      3,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      5,
+      3,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": 3
+    }
+   ]
+  },
+  {
+   "name": "Eb",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      null,
+      1,
+      3,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      1,
+      0,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      6,
+      5,
+      3,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": 3
+    },
+    {
+     "frets": [
+      null,
+      6,
+      5,
+      0,
+      4,
+      6
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      6,
+      5,
+      0,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      6,
+      5,
+      3,
+      4,
+      null
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F#m",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      4,
+      4,
+      2,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": 2
+    },
+    {
+     "frets": [
+      2,
+      4,
+      4,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": 2
+    },
+    {
+     "frets": [
+      null,
+      null,
+      4,
+      2,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      4,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      4,
+      2,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      4,
+      2,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": 2
+    }
+   ]
+  },
+  {
+   "name": "C#m",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      4,
+      2,
+      1,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      4,
+      6,
+      6,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      4,
+      2,
+      1,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      4,
+      6,
+      6,
+      5,
+      4
+     ],
+     "base": 4,
+     "barre": 4
+    },
+    {
+     "frets": [
+      0,
+      4,
+      2,
+      1,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      6,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Gsus4",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      3,
+      0,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      0,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      0,
+      0,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      0,
+      0,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      5,
+      5,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": 3
+    },
+    {
+     "frets": [
+      3,
+      5,
+      5,
+      5,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": 3
+    }
+   ]
+  },
+  {
+   "name": "Dsus2",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      2,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      2,
+      2,
+      3,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      2,
+      2,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      0,
+      2,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      0,
+      2,
+      3,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      5,
+      0,
+      2,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cadd9",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      0,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      0,
+      0,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      5,
+      3,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      5,
+      3,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E5",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      4,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      4,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      2,
+      4,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      4,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      2,
+      4,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      2,
+      4,
+      5,
+      null
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B5",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      4,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      4,
+      7,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      4,
+      4,
+      null,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      2,
+      4,
+      4,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D/F#",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      2,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      4,
+      2,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": 2
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      2,
+      null,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      4,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G/B",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      0,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      0,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C/E",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      3,
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      2,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      5,
+      5,
+      5,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      2,
+      0,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bdim",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      4,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      0,
+      4,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      2,
+      3,
+      4,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      8,
+      0,
+      7,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      0,
+      4,
+      6,
+      null
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      0,
+      7,
+      6,
+      null
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Caug",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      1,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      null,
+      3,
+      6,
+      5,
+      5,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      1,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      2,
+      1,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      6,
+      5,
+      5,
+      null
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A7(9)",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      5,
+      4,
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      5,
+      0,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      5,
+      2,
+      0,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      5,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      4,
+      2,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      5,
+      6,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C6",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      2,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      2,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      2,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am6",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      4,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      4,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      4,
+      5,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      4,
+      5,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      5,
+      5,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G9",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      0,
+      0,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      0,
+      2,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      3,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      3,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      2,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Ab",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      3,
+      1,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      4,
+      6,
+      6,
+      5,
+      4,
+      4
+     ],
+     "base": 4,
+     "barre": 4
+    },
+    {
+     "frets": [
+      4,
+      3,
+      1,
+      1,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      4,
+      3,
+      1,
+      1,
+      4,
+      null
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      6,
+      5,
+      4,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Db",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      4,
+      3,
+      1,
+      2,
+      1
+     ],
+     "base": 1,
+     "barre": 1
+    },
+    {
+     "frets": [
+      null,
+      4,
+      3,
+      1,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      4,
+      6,
+      6,
+      6,
+      4
+     ],
+     "base": 4,
+     "barre": 4
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      6,
+      6,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      4,
+      6,
+      6,
+      6,
+      null
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      8,
+      6,
+      6,
+      6,
+      9
+     ],
+     "base": 6,
+     "barre": 6
+    }
+   ]
+  },
+  {
+   "name": "F#",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      4,
+      4,
+      3,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": 2
+    },
+    {
+     "frets": [
+      null,
+      null,
+      4,
+      3,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      4,
+      3,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": 2
+    },
+    {
+     "frets": [
+      null,
+      null,
+      4,
+      3,
+      2,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      4,
+      6,
+      7,
+      6
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      4,
+      3,
+      null,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Do",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      5,
+      5,
+      5,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      3,
+      2,
+      0,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Lam",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      null,
+      null,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      2,
+      1,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      null,
+      0,
+      2,
+      5,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Sol7",
+   "instrument": "guitar",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      0,
+      0,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      0,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      0,
+      3,
+      null
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      9,
+      10,
+      9
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      9,
+      10,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      4,
+      4,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      4,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      4,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      8,
+      7,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      8,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      7,
+      7,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      1,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      1,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      5,
+      4
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      4,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      3,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      6,
+      7,
+      6
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      6,
+      7,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      6,
+      7,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      11,
+      11,
+      9
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      11,
+      11,
+      9
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cm",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      3,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      8,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dm",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      5,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      9,
+      10,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Em",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      7,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      7,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      7,
+      7,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Fm",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      8,
+      8,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      8,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      8,
+      11
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      0,
+      8,
+      11
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Gm",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      10,
+      10,
+      10
+     ],
+     "base": 10,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      0,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bm",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      2,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      6,
+      7,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      7,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      11,
+      10,
+      9
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      6,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      2,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      2,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      6,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      2,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      4,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      4,
+      4,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      4,
+      4,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      8,
+      7,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      8,
+      0,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      7,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      1,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      1,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      1,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      3,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      1,
+      3,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      5,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      3,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      3,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      3,
+      5,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      3,
+      5,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      3,
+      5,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      6,
+      5,
+      6
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cmaj7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      7,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      0,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Fmaj7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      4,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      0,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      0,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      0,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      7
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dm7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": 5
+    },
+    {
+     "frets": [
+      7,
+      5,
+      8,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      8,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      8,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      8,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Em7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      7,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bm7b5",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      5,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      7,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      9,
+      7,
+      8
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      11,
+      10,
+      0
+     ],
+     "base": 10,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bb",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      6,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      10,
+      10,
+      8
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      10,
+      10,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Eb",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      3,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      6,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      6,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F#m",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      1,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      1,
+      2,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      6,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      6,
+      5,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      6,
+      9,
+      0
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      9,
+      9,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C#m",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      4,
+      4,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      1,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      4,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      4,
+      4,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      4,
+      4,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      4,
+      0,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Gsus4",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      3,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dsus2",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      2,
+      0,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      0,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      4,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cadd9",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      0,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      0,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E5",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      7,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      0,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B5",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      6,
+      2,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      11,
+      7,
+      9
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      11,
+      14,
+      14
+     ],
+     "base": 11,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D/F#",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      9,
+      10,
+      9
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      9,
+      10,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G/B",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      7,
+      7,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C/E",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bdim",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      7,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      7,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      11,
+      10,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Caug",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      4,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      4,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      4,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A7(9)",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      1,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      1,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      7,
+      7,
+      0
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      7,
+      5,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      11,
+      9,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      11,
+      9,
+      12
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C6",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      0,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am6",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      2,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      2,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      2,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      6,
+      0,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      2,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G9",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      5,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Ab",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      3,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      0,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      4,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      4,
+      6
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Db",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      5,
+      4,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      8,
+      9,
+      8
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      9,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      9,
+      11
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      13,
+      13,
+      11
+     ],
+     "base": 10,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F#",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      1,
+      2,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      1,
+      2,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      6,
+      6,
+      4
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      6,
+      6,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      6,
+      6,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      10,
+      9,
+      9
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Do",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Lam",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      0,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Sol7",
+   "instrument": "ukulele",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      7,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      6,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      10,
+      10,
+      8
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      10,
+      10,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      9,
+      10,
+      9
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      9,
+      10,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      3,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      6,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      6,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      7,
+      7,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      1,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      1,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      0,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      5,
+      4
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      4,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cm",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      1,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      6,
+      4
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      5,
+      6,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      5,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      10,
+      9,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dm",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      3,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      3,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      8,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Em",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      5,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      9,
+      10,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Fm",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      3,
+      2,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      6,
+      6,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      6,
+      6,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      6,
+      6,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      10,
+      11,
+      9
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      10,
+      11,
+      9
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Gm",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      8,
+      8,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      8,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      8,
+      11
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      0,
+      8,
+      11
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      10,
+      10,
+      10
+     ],
+     "base": 10,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bm",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      0,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      5,
+      0
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      2,
+      4,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      4,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      4,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      4,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      8,
+      6,
+      8
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      6,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      2,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      2,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      2,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      6,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      3,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      3,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      5,
+      8,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      5,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      1,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      7,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      1,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      1,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      1,
+      3,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      3,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      1,
+      3,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      5,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cmaj7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      5,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Fmaj7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      3,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      6,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      6,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      10,
+      10,
+      10
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      6,
+      8
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      6,
+      8
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dm7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": 3
+    },
+    {
+     "frets": [
+      0,
+      0,
+      6,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      6,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      3,
+      6,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      6,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      6,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Em7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "base": 5,
+     "barre": 5
+    },
+    {
+     "frets": [
+      7,
+      5,
+      8,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      8,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      8,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      8,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bm7b5",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      3,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      3,
+      5,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      3,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      7,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      7,
+      8,
+      0
+     ],
+     "base": 7,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bb",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      3,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      0,
+      4,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      4,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      4,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      4,
+      6
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Eb",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      1,
+      1,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      5,
+      4,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      8,
+      9,
+      8
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      9,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      8,
+      9,
+      11
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      13,
+      13,
+      11
+     ],
+     "base": 10,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F#m",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      3,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      7,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      7,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      7,
+      7,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C#m",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      2,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      6,
+      7,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      7,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      7,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      11,
+      10,
+      9
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Gsus4",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      0,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      6,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      6,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Dsus2",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      3,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      8,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Cadd9",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      0,
+      6,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      0,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      0,
+      6,
+      8
+     ],
+     "base": 6,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "E5",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      2,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      2,
+      5,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      9,
+      10,
+      0
+     ],
+     "base": 7,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "B5",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      4,
+      0,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      4,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      9,
+      0,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      9,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      9,
+      12,
+      0
+     ],
+     "base": 9,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      9,
+      12,
+      12
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "D/F#",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      3,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      0,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      4,
+      0,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G/B",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      0,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      0,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      0
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      5,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C/E",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      6,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      10,
+      10,
+      8
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      10,
+      10,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Bdim",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      5,
+      3,
+      5,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      3,
+      5,
+      3
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      5,
+      3
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      3,
+      5,
+      6
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      0,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      0,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Caug",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      2,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      2,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      6,
+      6,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      6,
+      6,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      10,
+      10,
+      9
+     ],
+     "base": 7,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "A7(9)",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      5,
+      5,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      5,
+      3,
+      0
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      5,
+      3,
+      2
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      7,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      9,
+      7,
+      8
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      7,
+      7,
+      0
+     ],
+     "base": 7,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "C6",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Am6",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      4,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      0,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      4,
+      3,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      4,
+      6,
+      5
+     ],
+     "base": 4,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "G9",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      3,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      3,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      3,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      5,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      5,
+      8,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Ab",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      1,
+      2,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      1,
+      2,
+      4
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      6,
+      6,
+      4
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      6,
+      6,
+      4
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      6,
+      6,
+      6,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      10,
+      9,
+      9
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Db",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      4,
+      3,
+      2,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      6,
+      7,
+      6
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      6,
+      7,
+      6
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      6,
+      7,
+      9
+     ],
+     "base": 6,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      11,
+      11,
+      9
+     ],
+     "base": 8,
+     "barre": null
+    },
+    {
+     "frets": [
+      11,
+      11,
+      11,
+      9
+     ],
+     "base": 9,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "F#",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      1,
+      4,
+      4,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      4,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      1,
+      4,
+      0,
+      2
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      4,
+      4,
+      4,
+      7
+     ],
+     "base": 4,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      8,
+      7,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      9,
+      8,
+      0,
+      7
+     ],
+     "base": 7,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Do",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      3,
+      2,
+      1,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      5,
+      6,
+      5
+     ],
+     "base": 3,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      5,
+      6,
+      8
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      10,
+      10,
+      8
+     ],
+     "base": 7,
+     "barre": null
+    },
+    {
+     "frets": [
+      10,
+      10,
+      10,
+      8
+     ],
+     "base": 8,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Lam",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      0,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      1
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      3,
+      2,
+      3,
+      5
+     ],
+     "base": 2,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      7,
+      7,
+      6,
+      5
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      0,
+      10,
+      10,
+      10
+     ],
+     "base": 10,
+     "barre": null
+    }
+   ]
+  },
+  {
+   "name": "Sol7",
+   "instrument": "cuatro",
+   "voicings": [
+    {
+     "frets": [
+      2,
+      3,
+      1,
+      0
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      2,
+      3,
+      1,
+      3
+     ],
+     "base": 1,
+     "barre": null
+    },
+    {
+     "frets": [
+      5,
+      5,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      5,
+      8,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      5,
+      5,
+      0
+     ],
+     "base": 5,
+     "barre": null
+    },
+    {
+     "frets": [
+      8,
+      5,
+      5,
+      6
+     ],
+     "base": 5,
+     "barre": null
+    }
+   ]
+  }
+ ],
+ "songs": [
+  {
+   "body": "C       G\nHola mundo que tal\n\nAm   F\nOtra línea aquí",
+   "parsed": {
+    "lines": [
+     {
+      "kind": "pair",
+      "segments": [
+       {
+        "chord": "C",
+        "text": "Hola mun",
+        "ann": false
+       },
+       {
+        "chord": "G",
+        "text": "do que tal",
+        "ann": false
+       }
+      ]
+     },
+     {
+      "kind": "blank"
+     },
+     {
+      "kind": "pair",
+      "segments": [
+       {
+        "chord": "Am",
+        "text": "Otra ",
+        "ann": false
+       },
+       {
+        "chord": "F",
+        "text": "línea aquí",
+        "ann": false
+       }
+      ]
+     }
+    ],
+    "chords": [
+     "C",
+     "G",
+     "Am",
+     "F"
+    ]
+   },
+   "transposed": {
+    "1": [
+     "Db",
+     "Ab",
+     "Bbm",
+     "Gb"
+    ],
+    "2": [
+     "D",
+     "A",
+     "Bm",
+     "G"
+    ],
+    "6": [
+     "Gb",
+     "Db",
+     "Ebm",
+     "B"
+    ],
+    "-5": [
+     "G",
+     "D",
+     "Em",
+     "C"
+    ],
+    "-1": [
+     "B",
+     "F#",
+     "G#m",
+     "E"
+    ]
+   },
+   "keys": {
+    "0": "C",
+    "1": "Db",
+    "3": "Eb",
+    "-2": "Bb"
+   }
+  },
+  {
+   "body": "[Intro]\nC G Am F\n\n[Verse 1]\nC              G\nLetra de prueba con acordes\n[Chorus] C G\n{c: Coro}\n{soc}\nLa [C]vida es [G]bella y [Am]ya\n{eoc}",
+   "parsed": {
+    "lines": [
+     {
+      "kind": "section",
+      "label": "Intro"
+     },
+     {
+      "kind": "chords",
+      "segments": [
+       {
+        "chord": "C",
+        "text": "",
+        "ann": false
+       },
+       {
+        "chord": "G",
+        "text": "",
+        "ann": false
+       },
+       {
+        "chord": "Am",
+        "text": "",
+        "ann": false
+       },
+       {
+        "chord": "F",
+        "text": "",
+        "ann": false
+       }
+      ]
+     },
+     {
+      "kind": "blank"
+     },
+     {
+      "kind": "section",
+      "label": "Verse 1"
+     },
+     {
+      "kind": "pair",
+      "segments": [
+       {
+        "chord": "C",
+        "text": "Letra de prueba",
+        "ann": false
+       },
+       {
+        "chord": "G",
+        "text": " con acordes",
+        "ann": false
+       }
+      ]
+     },
+     {
+      "kind": "section",
+      "label": "Chorus"
+     },
+     {
+      "kind": "chords",
+      "segments": [
+       {
+        "chord": "C",
+        "text": "",
+        "ann": false
+       },
+       {
+        "chord": "G",
+        "text": "",
+        "ann": false
+       }
+      ]
+     },
+     {
+      "kind": "section",
+      "label": "Coro"
+     },
+     {
+      "kind": "section",
+      "label": "Chorus"
+     },
+     {
+      "kind": "pair",
+      "segments": [
+       {
+        "chord": null,
+        "text": "La "
+       },
+       {
+        "chord": "C",
+        "text": "vida es "
+       },
+       {
+        "chord": "G",
+        "text": "bella y "
+       },
+       {
+        "chord": "Am",
+        "text": "ya"
+       }
+      ]
+     }
+    ],
+    "chords": [
+     "C",
+     "G",
+     "Am",
+     "F"
+    ]
+   },
+   "transposed": {
+    "1": [
+     "Db",
+     "Ab",
+     "Bbm",
+     "Gb"
+    ],
+    "2": [
+     "D",
+     "A",
+     "Bm",
+     "G"
+    ],
+    "6": [
+     "Gb",
+     "Db",
+     "Ebm",
+     "B"
+    ],
+    "-5": [
+     "G",
+     "D",
+     "Em",
+     "C"
+    ],
+    "-1": [
+     "B",
+     "F#",
+     "G#m",
+     "E"
+    ]
+   },
+   "keys": {
+    "0": "C",
+    "1": "Db",
+    "3": "Eb",
+    "-2": "Bb"
+   }
+  },
+  {
+   "body": "e|-----0-----|\nB|---1---1---|\nG|-0-------0-|\nSolo letra sin acordes\n   Am  (x2)  |  G\n",
+   "parsed": {
+    "lines": [
+     {
+      "kind": "tab",
+      "text": "e|-----0-----|\nB|---1---1---|\nG|-0-------0-|"
+     },
+     {
+      "kind": "lyric",
+      "text": "Solo letra sin acordes"
+     },
+     {
+      "kind": "chords",
+      "segments": [
+       {
+        "chord": "Am",
+        "text": "",
+        "ann": false
+       },
+       {
+        "chord": "(x2)",
+        "text": "",
+        "ann": true
+       },
+       {
+        "chord": "|",
+        "text": "",
+        "ann": true
+       },
+       {
+        "chord": "G",
+        "text": "",
+        "ann": false
+       }
+      ]
+     }
+    ],
+    "chords": [
+     "Am",
+     "G"
+    ]
+   },
+   "transposed": {
+    "1": [
+     "Bbm",
+     "Ab"
+    ],
+    "2": [
+     "Bm",
+     "A"
+    ],
+    "6": [
+     "Ebm",
+     "Db"
+    ],
+    "-5": [
+     "Em",
+     "D"
+    ],
+    "-1": [
+     "G#m",
+     "F#"
+    ]
+   },
+   "keys": {
+    "0": "Am",
+    "1": "Bbm",
+    "3": "Cm",
+    "-2": "Gm"
+   }
+  },
+  {
+   "body": "Do    Sol   Lam\nUna canción en latino\r\nFa    Docon NEL\tytab",
+   "parsed": {
+    "lines": [
+     {
+      "kind": "pair",
+      "segments": [
+       {
+        "chord": "Do",
+        "text": "Una ca",
+        "ann": false
+       },
+       {
+        "chord": "Sol",
+        "text": "nción ",
+        "ann": false
+       },
+       {
+        "chord": "Lam",
+        "text": "en latino",
+        "ann": false
+       }
+      ]
+     },
+     {
+      "kind": "pair",
+      "segments": [
+       {
+        "chord": "Fa",
+        "text": "con NE",
+        "ann": false
+       },
+       {
+        "chord": "Do",
+        "text": "L    ytab",
+        "ann": false
+       }
+      ]
+     }
+    ],
+    "chords": [
+     "Do",
+     "Sol",
+     "Lam",
+     "Fa"
+    ]
+   },
+   "transposed": {
+    "1": [
+     "Reb",
+     "Lab",
+     "Sibm",
+     "Solb"
+    ],
+    "2": [
+     "Re",
+     "La",
+     "Sim",
+     "Sol"
+    ],
+    "6": [
+     "Solb",
+     "Reb",
+     "Mibm",
+     "Si"
+    ],
+    "-5": [
+     "Sol",
+     "Re",
+     "Mim",
+     "Do"
+    ],
+    "-1": [
+     "Si",
+     "Fa#",
+     "Sol#m",
+     "Mi"
+    ]
+   },
+   "keys": {
+    "0": "Do",
+    "1": "Reb",
+    "3": "Mib",
+    "-2": "Sib"
+   }
+  },
+  {
+   "body": "  Bb    F/A    Gm7\n   palabras   desplazadas\nC  D  E\n[Bridge]\nN.C.\nx3",
+   "parsed": {
+    "lines": [
+     {
+      "kind": "pair",
+      "segments": [
+       {
+        "chord": "Bb",
+        "text": " palab",
+        "ann": false
+       },
+       {
+        "chord": "F/A",
+        "text": "ras   d",
+        "ann": false
+       },
+       {
+        "chord": "Gm7",
+        "text": "esplazadas",
+        "ann": false
+       }
+      ]
+     },
+     {
+      "kind": "chords",
+      "segments": [
+       {
+        "chord": "C",
+        "text": "",
+        "ann": false
+       },
+       {
+        "chord": "D",
+        "text": "",
+        "ann": false
+       },
+       {
+        "chord": "E",
+        "text": "",
+        "ann": false
+       }
+      ]
+     },
+     {
+      "kind": "section",
+      "label": "Bridge"
+     },
+     {
+      "kind": "lyric",
+      "text": "N.C."
+     },
+     {
+      "kind": "lyric",
+      "text": "x3"
+     }
+    ],
+    "chords": [
+     "Bb",
+     "F/A",
+     "Gm7",
+     "C",
+     "D",
+     "E"
+    ]
+   },
+   "transposed": {
+    "1": [
+     "B",
+     "F#/A#",
+     "G#m7",
+     "C#",
+     "D#",
+     "F"
+    ],
+    "2": [
+     "C",
+     "G/B",
+     "Am7",
+     "D",
+     "E",
+     "F#"
+    ],
+    "6": [
+     "E",
+     "B/D#",
+     "C#m7",
+     "F#",
+     "G#",
+     "A#"
+    ],
+    "-5": [
+     "F",
+     "C/E",
+     "Dm7",
+     "G",
+     "A",
+     "B"
+    ],
+    "-1": [
+     "A",
+     "E/G#",
+     "F#m7",
+     "B",
+     "C#",
+     "D#"
+    ]
+   },
+   "keys": {
+    "0": "Bb",
+    "1": "B",
+    "3": "Db",
+    "-2": "Ab"
+   }
+  },
+  {
+   "body": "",
+   "parsed": {
+    "lines": [],
+    "chords": []
+   },
+   "transposed": {
+    "1": [],
+    "2": [],
+    "6": [],
+    "-5": [],
+    "-1": []
+   },
+   "keys": {
+    "0": "",
+    "1": "",
+    "3": "",
+    "-2": ""
+   }
+  }
+ ],
+ "texts": [
+  {
+   "text": "{x_sccrd_n:Artista - Título}\n{x_sccrd_tr:14}\n{x_sccrd_ss:0.1}\n{x_sccrd_t:x§y§67;60;64;69}\n{x_sccrd_g:9;m;9§2;0;0;0€0;7+;0§0;0;0;2}\n{key:Am}\n{x_sccrd_zoom:1.2}\n\nAm      C\nletra uno\n{c: Coro}\n\n",
+   "name": "archivo.sccrd",
+   "draft": {
+    "title": "Título",
+    "artist": "Artista",
+    "body": "Am      C\nletra uno\n{c: Coro}",
+    "transpose": 2,
+    "speed": 3,
+    "instrument": "ukulele",
+    "grips": [
+     {
+      "root": 9,
+      "quality": "m",
+      "bass": 9,
+      "frets": [
+       2,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "root": 0,
+      "quality": "maj7",
+      "bass": 0,
+      "frets": [
+       0,
+       0,
+       0,
+       2
+      ]
+     }
+    ],
+    "key": "Am"
+   }
+  },
+  {
+   "text": "{title: Canción}\n{artist: Grupo}\n{key: X}\n[ch]C[/ch] [ch]G[/ch]\nletra\n{source: https://example.com/a}",
+   "name": "",
+   "draft": {
+    "title": "Canción",
+    "artist": "Grupo",
+    "body": "C G\nletra",
+    "source": "https://example.com/a"
+   }
+  },
+  {
+   "text": "\n\n  C   G\nprimera línea de la letra que es bastante larga para cortarla\n",
+   "name": "",
+   "draft": {
+    "title": "C   G",
+    "artist": "",
+    "body": "  C   G\nprimera línea de la letra que es bastante larga para cortarla"
+   }
+  },
+  {
+   "text": "{x_sccrd_tr:-7}\n{x_sccrd_ss:0.9}\nG\nletra",
+   "name": "Grupo – Tema (2).cho",
+   "draft": {
+    "title": "Tema",
+    "artist": "Grupo",
+    "body": "G\nletra",
+    "transpose": 5,
+    "speed": 10
+   }
+  }
+ ],
+ "names": [
+  {
+   "name": "Artista - Título",
+   "split": {
+    "artist": "Artista",
+    "title": "Título"
+   }
+  },
+  {
+   "name": "Solo título.txt",
+   "split": {
+    "artist": "",
+    "title": "Solo título"
+   }
+  },
+  {
+   "name": "A – B (3).sccrd",
+   "split": {
+    "artist": "A",
+    "title": "B"
+   }
+  },
+  {
+   "name": "Uno-Dos",
+   "split": {
+    "artist": "",
+    "title": "Uno-Dos"
+   }
+  },
+  {
+   "name": "Uno -Dos",
+   "split": {
+    "artist": "",
+    "title": "Uno -Dos"
+   }
+  },
+  {
+   "name": "Uno- Dos",
+   "split": {
+    "artist": "Uno",
+    "title": "Dos"
+   }
+  },
+  {
+   "name": "Grupo - Tema - Remix",
+   "split": {
+    "artist": "Grupo",
+    "title": "Tema - Remix"
+   }
+  }
+ ],
+ "lines": [
+  {
+   "line": "C G Am",
+   "chordLine": true
+  },
+  {
+   "line": "Hola mundo",
+   "chordLine": false
+  },
+  {
+   "line": "Am (x2) | G",
+   "chordLine": true
+  },
+  {
+   "line": "N.C.",
+   "chordLine": false
+  },
+  {
+   "line": "Dame amor",
+   "chordLine": false
+  },
+  {
+   "line": "C  riff  x3",
+   "chordLine": true
+  },
+  {
+   "line": "E------",
+   "chordLine": false
+  },
+  {
+   "line": "",
+   "chordLine": false
+  }
+ ],
+ "grips": {
+  "value": "9;m;9§2;0;0;0€0;7+;0§0;0;0;2€bad€2;;§-1;0;2;2;2;0",
+  "grips": [
+   {
+    "root": 9,
+    "quality": "m",
+    "bass": 9,
+    "frets": [
+     2,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "root": 0,
+    "quality": "maj7",
+    "bass": 0,
+    "frets": [
+     0,
+     0,
+     0,
+     2
+    ]
+   },
+   {
+    "root": 2,
+    "quality": "",
+    "bass": 2,
+    "frets": [
+     -1,
+     0,
+     2,
+     2,
+     2,
+     0
+    ]
+   }
+  ]
+ },
+ "display": [
+  {
+   "key": "Am",
+   "chords": [
+    "Am",
+    "G"
+   ],
+   "semis": 2,
+   "out": "Bm"
+  },
+  {
+   "key": "F",
+   "chords": [
+    "F",
+    "C"
+   ],
+   "semis": 1,
+   "out": "Gb"
+  },
+  {
+   "key": "",
+   "chords": [],
+   "semis": 3,
+   "out": ""
+  },
+  {
+   "key": "Dm",
+   "chords": [],
+   "semis": -2,
+   "out": "Cm"
+  }
+ ]
+}

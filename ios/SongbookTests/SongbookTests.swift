@@ -1,0 +1,185 @@
+import Compression
+import XCTest
+@testable import Songbook
+
+/// The core must answer exactly what the PWA's answers: vectors.json is generated from the PWA
+/// (scripts/native-vectors.mjs) and the Android tests read the same file.
+final class SongbookTests: XCTestCase {
+    static let v: [String: Any] = {
+        let url = Bundle(for: SongbookTests.self).url(forResource: "vectors", withExtension: "json")!
+        return try! JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+    }()
+
+    private func list(_ k: String) -> [[String: Any]] { Self.v[k] as! [[String: Any]] }
+    private func int(_ a: Any?) -> Int? { (a as? NSNumber)?.intValue }
+    private func optInt(_ a: Any?) -> Int? { a is NSNull ? nil : int(a) }
+
+    func testChords() {
+        for c in list("chords") {
+            let name = c["name"] as! String
+            let got = Chords.parse(name)
+            if let want = c["chord"] as? [String: Any] {
+                guard let got else { XCTFail("\(name): expected a chord"); continue }
+                XCTAssertEqual(got.root, int(want["root"]), name)
+                XCTAssertEqual(got.quality, want["quality"] as? String, name)
+                XCTAssertEqual(got.bass, optInt(want["bass"]), name)
+                XCTAssertEqual(got.latin, want["latin"] as? Bool, name)
+                XCTAssertEqual(got.flat, want["flat"] as? Bool, name)
+                XCTAssertEqual(Chords.format(got), c["format"] as? String, name)
+                let iv = Chords.intervals(got.quality)
+                let wiv = c["intervals"] as! [String: [Int]]
+                XCTAssertEqual(iv.core.sorted(), wiv["core"], "\(name) core")
+                XCTAssertEqual(iv.optional.sorted(), wiv["optional"], "\(name) optional")
+            } else {
+                XCTAssertNil(got, name)
+            }
+            XCTAssertEqual(Chords.transpose(name, 2), c["up2"] as? String, "\(name) +2")
+            XCTAssertEqual(Chords.transpose(name, -3), c["down3"] as? String, "\(name) -3")
+            XCTAssertEqual(Chords.transpose(name, 1, flat: true), c["up1flat"] as? String, "\(name) +1b")
+            XCTAssertEqual(Chords.transpose(name, 1, flat: false), c["up1sharp"] as? String, "\(name) +1#")
+        }
+    }
+
+    func testVoicings() {
+        for x in list("voicings") {
+            let name = x["name"] as! String, inst = x["instrument"] as! String
+            let want = (x["voicings"] as! [[String: Any]]).map { w in
+                Voicing(frets: (w["frets"] as! [Any]).map { optInt($0) }, base: int(w["base"])!, barre: optInt(w["barre"]))
+            }
+            XCTAssertEqual(Voicings.voicings(name, inst), want, "\(inst) \(name)")
+        }
+    }
+
+    private func segs(_ a: Any?) -> [Segment] {
+        (a as! [[String: Any]]).map { s in
+            Segment(chord: s["chord"] as? String, text: s["text"] as! String, ann: (s["ann"] as? Bool) ?? false)
+        }
+    }
+
+    private func line(_ l: [String: Any]) -> Line {
+        switch l["kind"] as! String {
+        case "section": return .section(l["label"] as! String)
+        case "pair": return .pair(segs(l["segments"]))
+        case "chords": return .chords(segs(l["segments"]))
+        case "lyric": return .lyric(l["text"] as! String)
+        case "tab": return .tab(l["text"] as! String)
+        default: return .blank
+        }
+    }
+
+    func testSongs() {
+        for s in list("songs") {
+            let body = s["body"] as! String
+            let p = SongText.parse(body)
+            let want = s["parsed"] as! [String: Any]
+            XCTAssertEqual(p.lines, (want["lines"] as! [[String: Any]]).map(line), body)
+            XCTAssertEqual(p.chords, want["chords"] as? [String], body)
+            for (k, v) in s["transposed"] as! [String: [String]] {
+                XCTAssertEqual(p.chords.map(SongText.transposer(p.chords, Int(k)!)), v, "\(body) tr \(k)")
+            }
+            for (k, v) in s["keys"] as! [String: String] {
+                XCTAssertEqual(SongText.displayKey(nil, p.chords, Int(k)!), v, "\(body) key \(k)")
+            }
+        }
+    }
+
+    func testTexts() {
+        for x in list("texts") {
+            let d = Importers.parseText(x["text"] as! String, x["name"] as! String)
+            let w = x["draft"] as! [String: Any]
+            let label = x["text"] as! String
+            XCTAssertEqual(d.title, w["title"] as? String, label)
+            XCTAssertEqual(d.artist, w["artist"] as? String, label)
+            XCTAssertEqual(d.body, w["body"] as? String, label)
+            XCTAssertEqual(d.key, w["key"] as? String, label)
+            XCTAssertEqual(d.transpose, int(w["transpose"]), label)
+            XCTAssertEqual(d.speed, int(w["speed"]), label)
+            XCTAssertEqual(d.instrument, w["instrument"] as? String, label)
+            XCTAssertEqual(d.source, w["source"] as? String, label)
+            XCTAssertEqual(d.grips, (w["grips"] as? [[String: Any]]).map(grips), label)
+        }
+    }
+
+    private func grips(_ a: [[String: Any]]) -> [Grip] {
+        a.map { Grip(root: int($0["root"])!, quality: $0["quality"] as! String, bass: int($0["bass"])!, frets: $0["frets"] as! [Int]) }
+    }
+
+    func testNamesLinesGripsDisplay() {
+        for x in list("names") {
+            let s = Importers.splitName(x["name"] as! String)
+            let w = x["split"] as! [String: String]
+            XCTAssertEqual(s.artist, w["artist"], x["name"] as! String)
+            XCTAssertEqual(s.title, w["title"], x["name"] as! String)
+        }
+        for x in list("lines") {
+            XCTAssertEqual(SongText.isChordLine(x["line"] as! String), x["chordLine"] as? Bool, x["line"] as! String)
+        }
+        let g = Self.v["grips"] as! [String: Any]
+        XCTAssertEqual(Importers.parseGrips(g["value"] as! String), grips(g["grips"] as! [[String: Any]]))
+        for x in list("display") {
+            XCTAssertEqual(SongText.displayKey(x["key"] as? String, x["chords"] as! [String], int(x["semis"])!), x["out"] as? String)
+        }
+    }
+
+    // MARK: beyond the vectors: what only the native side does
+
+    func testZipStoredAndDeflated() throws {
+        // A zip built here: one stored entry, one deflated (raw deflate, as zip writers do), one
+        // that is not a song.
+        let texts = [("a/one.sccrd", "C\nuno", 0), ("a/Grupo - Dos.cho", String(repeating: "G  D\nla la la\n", count: 40), 8), ("a/x.pdf", "pdf", 0)]
+        var z = Data()
+        func le16(_ v: Int, _ d: inout Data) { d.append(UInt8(v & 0xFF)); d.append(UInt8(v >> 8 & 0xFF)) }
+        func le32(_ v: Int, _ d: inout Data) { le16(v & 0xFFFF, &d); le16(v >> 16 & 0xFFFF, &d) }
+        var central = Data()
+        for (n, text, method) in texts {
+            let raw = Data(text.utf8)
+            let body: Data
+            if method == 8 {
+                var dst = [UInt8](repeating: 0, count: raw.count + 64)
+                let src = [UInt8](raw)
+                let k = compression_encode_buffer(&dst, dst.count, src, src.count, nil, COMPRESSION_ZLIB)
+                body = Data(dst.prefix(k))
+            } else { body = raw }
+            let name = Data(n.utf8)
+            let offset = z.count
+            le32(0x04034b50, &z); le16(20, &z); le16(0, &z); le16(method, &z); le16(0, &z); le16(0, &z); le32(0, &z)
+            le32(body.count, &z); le32(raw.count, &z); le16(name.count, &z); le16(0, &z)
+            z.append(name); z.append(body)
+            le32(0x02014b50, &central); le16(20, &central); le16(20, &central); le16(0, &central); le16(method, &central)
+            le16(0, &central); le16(0, &central); le32(0, &central); le32(body.count, &central); le32(raw.count, &central)
+            le16(name.count, &central); le16(0, &central); le16(0, &central); le16(0, &central); le16(0, &central); le32(0, &central); le32(offset, &central)
+            central.append(name)
+        }
+        let cd = z.count
+        z.append(central)
+        le32(0x06054b50, &z); le16(0, &z); le16(0, &z); le16(texts.count, &z); le16(texts.count, &z); le32(central.count, &z); le32(cd, &z); le16(0, &z)
+        let r = try Importers.readFiles([("backup.zip", z)])
+        XCTAssertEqual(r.drafts.map(\.title), ["one", "Dos"])
+        XCTAssertEqual(r.drafts[0].body, "C\nuno")
+        XCTAssertEqual(r.drafts[1].artist, "Grupo")
+        XCTAssertEqual(r.drafts[1].body, texts[1].1.jsTrim)
+        XCTAssertEqual(r.skipped, ["x.pdf"])
+    }
+
+    func testRepoRoundTrip() {
+        var d = Importers.parseText("{x_sccrd_g:9;m;9§2;0;0;0}\n{x_sccrd_tr:2}\nAm\nletra", "Grupo - Tema.sccrd")
+        d.instrument = "ukulele"
+        let s = Repo.make(d)
+        XCTAssertEqual(Repo.song(Repo.entry(s)), s)
+    }
+
+    func testParseAnyPage() {
+        let html = "<html><head><meta property=\"og:title\" content=\"Grupo - Tema | Sitio\"></head><body><pre>  <b>C</b>    <b>G</b>\nhola  mundo\n<b>Am</b>  F\nadios</pre></body></html>"
+        let r = Sources.parseAnyPage(html, "https://example.com/x")
+        XCTAssertEqual(r?.title, "Tema")
+        XCTAssertEqual(r?.artist, "Grupo")
+        XCTAssertEqual(r?.body, "C    G\nhola  mundo\nAm  F\nadios")
+        let ug = "<div class=\"js-store\" data-content=\"{&quot;store&quot;:{&quot;page&quot;:{&quot;data&quot;:{&quot;tab&quot;:{&quot;song_name&quot;:&quot;S&quot;,&quot;artist_name&quot;:&quot;A&quot;},&quot;tab_view&quot;:{&quot;wiki_tab&quot;:{&quot;content&quot;:&quot;[ch]C[/ch]\\nla&quot;}}}}}}\"></div>"
+        let u = Sources.parseAnyPage(ug, "https://tabs.ultimate-guitar.com/tab/x")
+        XCTAssertEqual(u?.title, "S")
+        XCTAssertEqual(u?.body, "C\nla")
+        let cc = Sources.cifraClub.parseSearch("suggest_callback({\"response\":{\"docs\":[{\"t\":\"2\",\"d\":\"grupo\",\"u\":\"tema\",\"m\":\"Tema\",\"a\":\"Grupo\"},{\"t\":\"1\",\"d\":\"x\"}]}})")
+        XCTAssertEqual(cc, [Hit(source: "cifraclub", title: "Tema", artist: "Grupo", url: "https://www.cifraclub.com/grupo/tema/")])
+        XCTAssertEqual(Sources.lcSlug("Canción de Él"), "cancion_de_el")
+    }
+}

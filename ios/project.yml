@@ -1,0 +1,84 @@
+# Songbook para iOS: la versión NATIVA de songbook.dotrino.com (CONVENCIONES §16). La PWA va
+# delante; MARKETING_VERSION es la versión de la PWA con la que esta está a la par (§16.3).
+#
+#   cd ios && xcodegen generate
+#   xcodebuild -project Songbook.xcodeproj -scheme Songbook -destination 'id=<simulador>' test
+#
+# Firma: equipo DOTRINO S.A.S. (P7G853375S), automática, con los grupos compartidos del
+# ecosistema (dotrino-native/docs/DISENO.md §2.1): el perfil es el mismo en todas las apps.
+name: Songbook
+options:
+  bundleIdPrefix: com.dotrino
+  deploymentTarget:
+    iOS: "16.4"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: P7G853375S
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+packages:
+  DotrinoNative:
+    path: ../native
+targets:
+  Songbook:
+    type: application
+    platform: iOS
+    sources:
+      - Songbook
+    dependencies:
+      - package: DotrinoNative
+        product: DotrinoNative
+      - package: DotrinoNative
+        product: DotrinoNativeUI
+    info:
+      path: Songbook/Info.plist
+      properties:
+        # El mismo nombre que la ficha; en español lo cambia es.lproj/InfoPlist.strings.
+        CFBundleDisplayName: Dotrino Songbook
+        CFBundleName: Dotrino Songbook
+        # dotrino-native usa la cámara para leer el código de emparejar con la bóveda; sin el texto,
+        # App Store Connect rechaza el binario (ITMS-90683). Inglés en en.lproj/InfoPlist.strings.
+        NSCameraUsageDescription: "Para escanear el código de emparejamiento de tu bóveda."
+        # La versión sale de MARKETING_VERSION / CURRENT_PROJECT_VERSION (§16.3).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Cifrado exento, la misma declaración que la app Dotrino.
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Light
+    entitlements:
+      path: Songbook/Songbook.entitlements
+      properties:
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.dotrino.shared"]
+        com.apple.security.application-groups: [group.com.dotrino]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dotrino.songbook
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  SongbookTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SongbookTests]
+    dependencies:
+      - target: Songbook
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Songbook.app/Songbook"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  Songbook:
+    build:
+      targets:
+        Songbook: all
+    test:
+      targets: [SongbookTests]
