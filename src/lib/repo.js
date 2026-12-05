@@ -116,10 +116,12 @@ export async function savePrefs (prefs) {
   await store.appendMessage(PREFS, { id: 'prefs', ...prefs, ts: Date.now() })
 }
 
-/** Sin campos vacíos: el almacén guarda lo que hay. @param {Song} s */
+/**
+ * Datos planos para el almacén: sin campos vacíos y sin los proxies reactivos de Vue (las
+ * digitaciones son un array dentro de la canción, y un proxy no se puede mandar al iframe del
+ * almacén: «DataCloneError»). JSON copia todo a fondo y deja fuera los `undefined`.
+ * @param {Song} s
+ */
 function strip (s) {
-  /** @type {Record<string, unknown>} */
-  const o = {}
-  for (const [k, v] of Object.entries(s)) if (v !== undefined) o[k] = v
-  return /** @type {import('@dotrino/store').ThreadEntry} */ (o)
+  return /** @type {import('@dotrino/store').ThreadEntry} */ (JSON.parse(JSON.stringify(s)))
 }
