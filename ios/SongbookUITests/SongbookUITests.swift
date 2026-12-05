@@ -60,4 +60,25 @@ final class SongbookUITests: XCTestCase {
         app.buttons["editor-save"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["song-sheet"].waitForExistence(timeout: 10))
     }
+
+    /// Cifra Club refuses the download: its page opens inside the app and the song comes from it.
+    func testCifraClubInAppPage() {
+        let app = launch()
+        app.buttons["web-search"].tap()
+        let q = app.textFields["web-query"]
+        XCTAssertTrue(q.waitForExistence(timeout: 5))
+        q.tap(); q.typeText("lamento boliviano")
+        app.buttons["web-go"].tap()
+        let hit = app.buttons.matching(NSPredicate(format: "identifier == 'web-hit' AND label CONTAINS 'Enanitos'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 40), "no results")
+        hit.tap()
+        let bring = app.buttons["bring-page"]
+        XCTAssertTrue(bring.waitForExistence(timeout: 40), "the page did not open in the app")
+        sleep(8)   // let the page load
+        bring.tap()
+        let body = app.textViews["editor-body"]
+        XCTAssertTrue(body.waitForExistence(timeout: 20), "the song did not reach the editor")
+        XCTAssertTrue((body.value as? String ?? "").contains("Em"), "the body has no chords")
+    }
 }
+
