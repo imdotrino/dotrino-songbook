@@ -14,7 +14,8 @@
   "dotrino": {
     "kind": "app",
     "site": "songbook",
-    "dist": "dist"
+    "dist": "dist",
+    "platforms": ["pwa", "ios", "android"]
   },
   "dependencies": {
     "@dotrino/compat": "0.5.1",
