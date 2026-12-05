@@ -68,9 +68,9 @@ test('voicings: common shapes', () => {
 })
 
 test('smartChord file: metadata, grips, body', () => {
-  const d = parseText('[Intro]\nC G\n{x_sccrd_t:uke§Standard§67;60;64;69§§}\n{x_sccrd_g:9;m;9§2;0;0;0€0;7+;0§0;0;0;2}\n{x_sccrd_n:Radiohead - Creep}\n{key:G}\n{x_sccrd_tr:-2}\n{x_sccrd_ss:0.1}', 'x.sccrd')
-  assert.equal(d.title, 'Creep')
-  assert.equal(d.artist, 'Radiohead')
+  const d = parseText('[Intro]\nC G\n{x_sccrd_t:uke§Standard§67;60;64;69§§}\n{x_sccrd_g:9;m;9§2;0;0;0€0;7+;0§0;0;0;2}\n{x_sccrd_n:Artista - Canción}\n{key:G}\n{x_sccrd_tr:-2}\n{x_sccrd_ss:0.1}', 'x.sccrd')
+  assert.equal(d.title, 'Canción')
+  assert.equal(d.artist, 'Artista')
   assert.equal(d.instrument, 'ukulele')
   assert.equal(d.transpose, -2)
   assert.equal(d.key, 'G')
@@ -80,8 +80,8 @@ test('smartChord file: metadata, grips, body', () => {
 })
 
 test('file names', () => {
-  assert.deepEqual(splitName('Cat Stevens - Father And Son(1).sccrd'), { artist: 'Cat Stevens', title: 'Father And Son' })
-  assert.deepEqual(splitName('ESTRELLITA.sccrd'), { artist: '', title: 'ESTRELLITA' })
+  assert.deepEqual(splitName('Artista - Una canción(1).sccrd'), { artist: 'Artista', title: 'Una canción' })
+  assert.deepEqual(splitName('TITULO.sccrd'), { artist: '', title: 'TITULO' })
 })
 
 test('zip reader rejects garbage', async () => {
