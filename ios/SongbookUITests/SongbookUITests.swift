@@ -19,11 +19,10 @@ final class SongbookUITests: XCTestCase {
         item.tap()
         let reset = app.buttons["transpose-reset"]
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
-        let before = reset.label
+        XCTAssertEqual(reset.value as? String, "C")
         app.buttons["transpose-up"].tap()
         app.buttons["transpose-up"].tap()
-        XCTAssertNotEqual(reset.label, before, "the key did not change")
-        XCTAssertTrue(reset.label.contains("D"), "C + 2 should read D: \(reset.label)")
+        XCTAssertEqual(reset.value as? String, "D", "C + 2 should read D")
 
         app.buttons["chord"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["chord-pop"].waitForExistence(timeout: 3), "no big diagram")

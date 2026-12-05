@@ -119,7 +119,7 @@ struct SongBody: View {
                         Text(key.isEmpty ? "—" : key).font(.headline).foregroundColor(Palette.text)
                         if song.transpose != 0 { Text(song.transpose > 0 ? "+\(song.transpose)" : "\(song.transpose)").font(.caption2).foregroundColor(Palette.text) }
                     }.frame(minWidth: 52)
-                }.buttonStyle(.plain).accessibilityLabel(t("song.reset")).accessibilityIdentifier("transpose-reset")
+                }.buttonStyle(.plain).accessibilityLabel(t("song.reset")).accessibilityValue(key).accessibilityIdentifier("transpose-reset")
                 RoundButton(label: "+", help: t("song.up"), id: "transpose-up") { transpose(1) }
             }
             Menu {
