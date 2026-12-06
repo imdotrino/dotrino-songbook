@@ -5,6 +5,7 @@ import com.dotrino.sdk.DotrinoStore
 import com.dotrino.sdk.PhoneIdentity
 import com.dotrino.sdk.Profile
 import com.dotrino.sdk.VaultBackup
+import com.dotrino.sdk.VaultSyncRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -108,12 +109,9 @@ object SongData {
 object SongbookApp {
     @Volatile var profile: Profile? = null; private set
     private var store: DotrinoStore? = null
-    private var backup: VaultBackup? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var syncJob: Job? = null
-    private var loop: Job? = null
+    /** The vault backup, run by the library (state and «Sync now» in the profile menu). */
+    private var sync: VaultSyncRunner? = null
     private val bootLock = Mutex()
-    private val syncLock = Mutex()
 
     /** Called (on any thread) when the songs changed from outside (the vault). */
     @Volatile var onChange: (() -> Unit)? = null
@@ -128,10 +126,10 @@ object SongbookApp {
             val account = (p.pid ?: "default").lowercase().replace(Regex("[^a-z0-9-]"), "-")
             val s = DotrinoStore(ctx, "songbook-$account")
             s.listThread(SongData.SONGS)
-            backup = p.vault?.let { VaultBackup(p, s) { k -> k == SongData.SONGS } }
+            val backup = p.vault?.let { VaultBackup(p, s) { k -> k == SongData.SONGS } }
+            sync = VaultSyncRunner(backup) { onChange?.invoke() }.start()
             profile = p; store = s
         }
-        if (backup != null) loop = scope.launch { while (true) { syncSoon(0); delay(5 * 60_000) } }
     }
 
     private fun need(): DotrinoStore = store ?: throw IllegalStateException("songbook: not booted")
@@ -150,15 +148,5 @@ object SongbookApp {
 
     fun remove(id: String) { need().removeMessage(SongData.SONGS, id); syncSoon(1_500) }
 
-    fun syncSoon(wait: Long) {
-        val b = backup ?: return
-        syncJob?.cancel()
-        syncJob = scope.launch {
-            delay(wait)
-            try {
-                val r = syncLock.withLock { b.sync() }
-                if (r.changed.isNotEmpty()) onChange?.invoke()
-            } catch (e: Exception) { android.util.Log.w("songbook", "vault backup", e) }
-        }
-    }
+    fun syncSoon(wait: Long) { sync?.syncSoon(wait) }
 }
