@@ -10,12 +10,37 @@ import ChordDiagram from './ChordDiagram.vue'
 
 const song = computed(() => currentSong())
 const parsed = computed(() => parseSong(song.value?.body || ''))
-const semis = computed(() => song.value?.transpose || 0)
+
+// —— Cambios sin guardar ——
+// Tono, velocidad, instrumentos y variantes se cambian aquí y se ven al momento, pero no se
+// guardan en la canción hasta tocar «Guardar» (junto a «Eliminar»). Volver a dejar algo como
+// estaba lo quita de los cambios.
+/** @typedef {{ transpose?: number, speed?: number, instruments?: string[], shapes?: Record<string,string> }} SongChanges */
+const changes = ref(/** @type {SongChanges} */ ({}))
+const unsaved = computed(() => Object.keys(changes.value).length > 0)
+/** @param {keyof SongChanges} k @param {any} v */
+function change (k, v) {
+  const next = { ...changes.value }
+  const saved = /** @type {any} */ (song.value)?.[k]
+  if (JSON.stringify(v) === JSON.stringify(saved)) delete next[k]
+  else next[k] = v
+  changes.value = next
+}
+function saveChanges () {
+  if (!song.value || !unsaved.value) return
+  const c = changes.value
+  patchSong(song.value.id, c)
+  if (c.instruments) setPrefs({ instruments: c.instruments })
+  changes.value = {}
+}
+watch(() => song.value?.id, () => { changes.value = {} })
+
+const semis = computed(() => changes.value.transpose ?? song.value?.transpose ?? 0)
 const tr = computed(() => transposer(parsed.value.chords, semis.value))
 const chords = computed(() => parsed.value.chords.map((c) => tr.value(c)))
 const key = computed(() => displayKey(song.value?.key, parsed.value.chords, semis.value))
 // Los instrumentos que se ven a la vez: los de la canción, o los de las preferencias.
-const instruments = computed(() => song.value?.instruments || state.prefs.instruments)
+const instruments = computed(() => changes.value.instruments || song.value?.instruments || state.prefs.instruments)
 /** Las digitaciones propias valen solo para el instrumento con el que se guardaron. @param {string} id */
 const gripsFor = (id) => (song.value?.instrument === id ? song.value?.grips || [] : [])
 
@@ -26,7 +51,7 @@ function transpose (d) {
   if (n > 6) n -= 12
   if (n < -5) n += 12
   if (d === 0) n = 0
-  patchSong(song.value.id, { transpose: n })
+  change('transpose', n)
 }
 
 /** El desplegable de instrumentos, abierto. */
@@ -46,11 +71,9 @@ const openVariants = ref(null)
 /** Las variantes del acorde abierto. */
 const variants = computed(() => openVariants.value ? optionsFor(openVariants.value.chord, openVariants.value.id, gripsFor(openVariants.value.id)) : [])
 /** Variantes elegidas y todavía sin guardar (clave de `slotKey` → trastes). Se guardan con «Guardar». */
-const pendingShapes = ref(/** @type {Record<string,string>} */ ({}))
-const unsaved = computed(() => Object.keys(pendingShapes.value).length > 0)
-watch(() => song.value?.id, () => { pendingShapes.value = {}; openVariants.value = null; popChord.value = null })
+watch(() => song.value?.id, () => { openVariants.value = null; popChord.value = null })
 /** @param {string} k */
-const shapeAt = (k) => pendingShapes.value[k] ?? song.value?.shapes?.[k]
+const shapeAt = (k) => (changes.value.shapes || song.value?.shapes)?.[k]
 /** ¿Esta aparición tiene variante propia? @param {string} id @param {string} chord @param {string} at */
 const hasOwnShape = (id, chord, at) => !!shapeAt(slotKey(id, chord, at))
 /**
@@ -75,14 +98,8 @@ function pickVariant (i) {
   const o = openVariants.value
   const v = variants.value[i]
   if (!o || !v || !song.value) return
-  pendingShapes.value = { ...pendingShapes.value, [slotKey(o.id, o.chord, o.at)]: shapeKey(v.frets) }
+  change('shapes', { ...(changes.value.shapes || song.value.shapes || {}), [slotKey(o.id, o.chord, o.at)]: shapeKey(v.frets) })
   openVariants.value = null
-}
-/** Guarda en la canción las variantes elegidas: la próxima vez salen esas. */
-function saveShapes () {
-  if (!song.value || !unsaved.value) return
-  patchSong(song.value.id, { shapes: { ...(song.value.shapes || {}), ...pendingShapes.value } })
-  pendingShapes.value = {}
 }
 
 /**
@@ -95,8 +112,7 @@ function toggleInstrument (id) {
   const on = instruments.value.includes(id)
   if (on && instruments.value.length === 1) return
   const next = INSTRUMENT_IDS.filter((x) => (x === id ? !on : instruments.value.includes(x)))
-  patchSong(song.value.id, { instruments: next })
-  setPrefs({ instruments: next })
+  change('instruments', next)
 }
 
 /** @param {number} d */
@@ -107,7 +123,7 @@ function font (d) {
 
 // —— Desplazamiento solo ——
 const playing = ref(false)
-const speed = computed(() => song.value?.speed || 3)
+const speed = computed(() => changes.value.speed ?? song.value?.speed ?? 3)
 /** @type {number | null} */
 let raf = null
 let last = 0
@@ -159,7 +175,7 @@ function toggle () {
 /** @param {number} d */
 function changeSpeed (d) {
   if (!song.value) return
-  patchSong(song.value.id, { speed: Math.min(10, Math.max(1, speed.value + d)) })
+  change('speed', Math.min(10, Math.max(1, speed.value + d)))
 }
 
 watch(() => state.currentId, () => stop())
@@ -191,6 +207,7 @@ const confirming = ref(false)
       </div>
       <div class="head-actions">
         <button class="btn small-btn" data-testid="song-edit" @click="editSong(song)">{{ t('song.edit') }}</button>
+        <button v-if="unsaved" class="btn primary small-btn" data-testid="song-save" @click="saveChanges">{{ t('song.save') }}</button>
         <button class="btn small-btn danger" data-testid="song-remove" @click="confirming = true">{{ t('song.remove') }}</button>
       </div>
     </header>
@@ -233,11 +250,6 @@ const confirming = ref(false)
       </label>
     </div>
 
-    <div v-if="unsaved" class="shapes-bar" :class="{ floating: popChord }" data-testid="shapes-unsaved">
-      <span class="small">{{ t('song.shapesChanged') }}</span>
-      <button type="button" class="btn small-btn" data-testid="shapes-discard" @click="pendingShapes = {}">{{ t('song.discard') }}</button>
-      <button type="button" class="btn primary small-btn" data-testid="shapes-save" @click="saveShapes">{{ t('song.save') }}</button>
-    </div>
     <template v-if="state.prefs.diagrams && chords.length">
       <div v-for="id in instruments" :key="id" class="strip-row" :data-testid="'chord-strip-' + id">
         <span v-if="instruments.length > 1" class="strip-label small muted">{{ t('instruments.' + id) }}</span>
@@ -327,8 +339,6 @@ const confirming = ref(false)
 .key { display: flex; flex-direction: column; align-items: center; line-height: 1.1; min-width: 3.5rem; background: none; border: 0; color: var(--dt-text); font: inherit; cursor: pointer; }
 select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); border: 1px solid var(--dt-line); border-radius: 12px; padding: .45rem .6rem; }
 .strip-row { margin-bottom: .25rem; }
-.shapes-bar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .4rem .6rem; margin-bottom: .5rem; border: 1px solid var(--dt-accent); border-radius: 12px; }
-.shapes-bar > span { flex: 1 1 auto; }
 .strip-label { display: block; margin-bottom: .1rem; }
 .variants { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: .5rem; padding: .5rem; margin-bottom: .75rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-bg-2, var(--dt-surface)); font-size: 1rem; }
 .inst-pick { position: relative; }
@@ -361,7 +371,6 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .pop-row { display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: center; }
 .pop-main :deep(.diagram) { zoom: 1.6; }
 .chord-btn.own { text-decoration: underline dotted; text-underline-offset: .2em; }
-.shapes-bar.floating { position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 31; width: min(94vw, 40rem); background: var(--dt-surface); margin: 0; }
 .scroller {
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 20;
