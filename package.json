@@ -1,7 +1,7 @@
 {
   "name": "songbook",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "description": "Cancionero del ecosistema Dotrino: acordes sobre la letra, transponer, diagramas para guitarra, ukelele y cuatro venezolano, desplazamiento solo, importar de smartChord y buscar en Cifra Club, Ultimate Guitar y LaCuerda con su extensión.",
   "license": "MIT",
@@ -23,13 +23,13 @@
   },
   "dependencies": {
     "@dotrino/compat": "0.5.1",
-    "@dotrino/identity": "0.140.1",
+    "@dotrino/identity": "0.140.2",
     "@dotrino/install": "0.3.5",
     "@dotrino/nav": "0.3.3",
     "@dotrino/reputation": "0.12.6",
     "@dotrino/store": "0.14.3",
     "@dotrino/theme": "0.1.2",
-    "@dotrino/topbar": "0.18.0",
+    "@dotrino/topbar": "0.19.0",
     "vue": "3.5.25"
   },
   "devDependencies": {
