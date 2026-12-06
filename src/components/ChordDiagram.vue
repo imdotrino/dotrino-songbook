@@ -1,8 +1,8 @@
 <script setup>
-// Diagrama de un acorde para el instrumento elegido. Un toque pasa a la siguiente digitación.
-import { computed, ref, watch } from 'vue'
-import { voicingsFor, INSTRUMENTS } from '../lib/voicing.js'
-import { parseChord } from '../lib/chords.js'
+// Diagrama de un acorde para un instrumento, en la variante `variant`. Un toque avisa (`select`):
+// quien lo usa decide qué hace (abrir las variantes, elegir esta).
+import { computed } from 'vue'
+import { optionsFor, INSTRUMENTS } from '../lib/voicing.js'
 import { t } from '../i18n.js'
 
 const props = defineProps({
@@ -10,41 +10,17 @@ const props = defineProps({
   instrument: { type: String, required: true },
   /** Digitaciones propias del usuario para este instrumento (traídas de smartChord). */
   grips: { type: Array, default: () => [] },
+  /** Cuál de las variantes (`optionsFor`). */
+  variant: { type: Number, default: 0 },
+  /** El título del botón (qué pasa al tocarlo). */
+  hint: { type: String, default: '' },
+  selected: { type: Boolean, default: false },
 })
+defineEmits(['select'])
 
-const index = ref(0)
-watch(() => [props.name, props.instrument], () => { index.value = 0 })
-
-/** @param {string} q */
-function sameQuality (q) {
-  return q.replace(/^7M$|^7\+$/, 'maj7')
-}
-
-const own = computed(() => {
-  const c = parseChord(props.name)
-  if (!c) return null
-  const n = INSTRUMENTS[props.instrument]?.tuning.length
-  const g = /** @type {import('../lib/importers.js').Grip[]} */ (props.grips).find((x) =>
-    x.root === c.root && (x.bass ?? x.root) === (c.bass ?? c.root) && sameQuality(x.quality) === sameQuality(c.quality) && x.frets.length === n)
-  if (!g) return null
-  const frets = g.frets.map((f) => (f < 0 ? null : f))
-  const pressed = /** @type {number[]} */ (frets.filter((f) => f !== null && f > 0))
-  const max = pressed.length ? Math.max(...pressed) : 0
-  const min = pressed.length ? Math.min(...pressed) : 0
-  return { frets, base: max <= 4 ? 1 : min, barre: null }
-})
-
-const options = computed(() => {
-  const list = voicingsFor(props.name, props.instrument)
-  return own.value ? [own.value, ...list] : list
-})
-
-const voicing = computed(() => options.value.length ? options.value[index.value % options.value.length] : null)
-const isOwn = computed(() => !!own.value && index.value % Math.max(1, options.value.length) === 0)
-
-function next () {
-  if (options.value.length > 1) index.value = (index.value + 1) % options.value.length
-}
+const options = computed(() => optionsFor(props.name, props.instrument, /** @type {any} */ (props.grips)))
+const voicing = computed(() => options.value.length ? options.value[props.variant % options.value.length] : null)
+const isOwn = computed(() => !!voicing.value?.own)
 
 const FRETS = 5
 const GAP_X = 14
@@ -76,12 +52,13 @@ const barreRect = computed(() => {
   <button
     type="button"
     class="diagram"
-    :class="{ own: isOwn }"
-    :title="options.length > 1 ? t('song.nextShape') : name"
+    :class="{ own: isOwn, selected }"
+    :title="hint || name"
     :aria-label="name"
     data-testid="chord-diagram"
     :data-chord="name"
-    @click="next"
+    :aria-pressed="selected || undefined"
+    @click="$emit('select')"
   >
     <span class="name">{{ name }}</span>
     <svg v-if="voicing" :width="width" :height="height" :viewBox="`0 0 ${width} ${height}`" aria-hidden="true">
@@ -108,6 +85,7 @@ const barreRect = computed(() => {
   padding: 6px 4px 4px; cursor: pointer; color: var(--dt-text); font: inherit;
 }
 .diagram.own { border-color: var(--dt-accent); }
+.diagram.selected { outline: 2px solid var(--dt-accent); outline-offset: 1px; }
 .name { font-weight: 700; color: var(--dt-accent); font-size: .95rem; }
 .none { font-size: .75rem; color: var(--dt-text-dim); padding: 1rem .25rem; }
 svg { display: block; }

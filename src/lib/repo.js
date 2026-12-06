@@ -1,7 +1,10 @@
 // Qué guarda Songbook en el almacén del usuario (@dotrino/store, obligatorio §4).
 //
-//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, source?, created, ts }
-//   songbook.prefs   { id: 'prefs', instrument, fontScale, diagrams, ts }
+//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instruments?, instrument?, grips?, shapes?, source?, created, ts }
+//   songbook.prefs   { id: 'prefs', instruments, fontScale, diagrams, ts }
+//
+// `instruments`: los que se ven a la vez (sus diagramas, uno por instrumento). `instrument` de la
+// canción es el de sus digitaciones propias (`grips`, de smartChord): solo valen para ese.
 //
 // El almacén fusiona por id y entre aparatos gana el `ts` más alto; el respaldo cifrado en la
 // bóveda de la cuenta lleva las canciones a los otros aparatos.
@@ -22,8 +25,10 @@ export const PREFS = 'songbook.prefs'
  * @property {string} [key]
  * @property {number} transpose
  * @property {number} speed        1-10
- * @property {string} [instrument]
+ * @property {string[]} [instruments]  los que se ven en esta canción; sin ellos, los de las preferencias
+ * @property {string} [instrument]  el de las digitaciones propias (`grips`)
  * @property {Grip[]} [grips]
+ * @property {Record<string,string>} [shapes]  la variante elegida de cada acorde: `instrumento|acorde` → trastes (`x,3,2,0,1,0`)
  * @property {string} [source]
  * @property {number} created
  * @property {number} ts
@@ -31,12 +36,32 @@ export const PREFS = 'songbook.prefs'
 
 /**
  * @typedef {object} Prefs
- * @property {string} instrument
+ * @property {string[]} instruments  al menos uno
  * @property {number} fontScale
  * @property {boolean} diagrams
  */
 
-export const DEFAULT_PREFS = /** @type {Prefs} */ ({ instrument: 'guitar', fontScale: 1, diagrams: true })
+export const DEFAULT_PREFS = /** @type {Prefs} */ ({ instruments: ['guitar'], fontScale: 1, diagrams: true })
+
+/**
+ * Los instrumentos válidos de una lista, sin repetir y en el orden de `INSTRUMENT_IDS`. Vacía si
+ * no queda ninguno: quien la usa decide qué hacer (la canción usa las preferencias).
+ * @param {unknown} v
+ * @returns {string[]}
+ */
+export function cleanInstruments (v) {
+  return Array.isArray(v) ? INSTRUMENT_IDS.filter((id) => v.includes(id)) : []
+}
+
+/** @param {unknown} v @returns {Record<string,string>|undefined} */
+function cleanShapes (v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const out = Object.fromEntries(Object.entries(v).filter(([k, x]) => typeof x === 'string' && /^[a-z]+\|.+$/.test(k)))
+  return Object.keys(out).length ? out : undefined
+}
+
+/** Los trastes de una variante como texto, para guardarla. @param {Array<number|null>} frets */
+export const shapeKey = (frets) => frets.map((f) => (f === null ? 'x' : f)).join(',')
 
 /** @param {any} e @returns {Song} */
 function toSong (e) {
@@ -48,8 +73,10 @@ function toSong (e) {
     key: typeof e.key === 'string' && e.key ? e.key : undefined,
     transpose: Number.isInteger(e.transpose) ? e.transpose : 0,
     speed: Number.isFinite(e.speed) ? Math.min(10, Math.max(1, e.speed)) : 3,
+    instruments: cleanInstruments(e.instruments).length ? cleanInstruments(e.instruments) : undefined,
     instrument: INSTRUMENT_IDS.includes(e.instrument) ? e.instrument : undefined,
     grips: Array.isArray(e.grips) ? e.grips : undefined,
+    shapes: cleanShapes(e.shapes),
     source: typeof e.source === 'string' ? e.source : undefined,
     created: Number(e.created || e.ts || 0),
     ts: Number(e.ts || 0),
@@ -115,7 +142,7 @@ export async function loadPrefs () {
   const p = rows.filter((r) => r.id === 'prefs').sort((a, b) => Number(a.ts) - Number(b.ts)).pop()
   if (!p) return { ...DEFAULT_PREFS }
   return {
-    instrument: INSTRUMENT_IDS.includes(/** @type {string} */ (p.instrument)) ? /** @type {string} */ (p.instrument) : DEFAULT_PREFS.instrument,
+    instruments: cleanInstruments(p.instruments).length ? cleanInstruments(p.instruments) : [...DEFAULT_PREFS.instruments],
     fontScale: Number.isFinite(p.fontScale) ? Number(p.fontScale) : 1,
     diagrams: p.diagrams !== false,
   }
@@ -124,7 +151,8 @@ export async function loadPrefs () {
 /** @param {Prefs} prefs */
 export async function savePrefs (prefs) {
   const store = await getStore()
-  await store.appendMessage(PREFS, { id: 'prefs', ...prefs, ts: Date.now() })
+  // Copia plana: `instruments` es un array, y el de Vue es un proxy que no se puede mandar al iframe.
+  await store.appendMessage(PREFS, JSON.parse(JSON.stringify({ id: 'prefs', ...prefs, ts: Date.now() })))
 }
 
 /**

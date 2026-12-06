@@ -189,3 +189,28 @@ export function voicingMidi (v, instrumentId) {
   const inst = INSTRUMENTS[instrumentId]
   return v.frets.map((f, i) => (f === null ? null : inst.tuning[i] + f))
 }
+
+/** @param {string} q */
+const sameQuality = (q) => q.replace(/^7M$|^7\+$/, 'maj7')
+
+/**
+ * LAS VARIANTES DE UN ACORDE en un instrumento: la digitación propia del usuario (de smartChord),
+ * si hay una para ese acorde y ese número de cuerdas, primero; después las generadas.
+ * @param {string} name
+ * @param {string} instrumentId
+ * @param {import('./importers.js').Grip[]} [grips]
+ * @returns {Array<{ frets: Array<number|null>, base: number, barre: number|null, own: boolean }>}
+ */
+export function optionsFor (name, instrumentId, grips = []) {
+  const list = voicingsFor(name, instrumentId).map((v) => ({ ...v, own: false }))
+  const c = parseChord(name)
+  const n = INSTRUMENTS[instrumentId]?.tuning.length
+  const g = c && grips.find((x) =>
+    x.root === c.root && (x.bass ?? x.root) === (c.bass ?? c.root) && sameQuality(x.quality) === sameQuality(c.quality) && x.frets.length === n)
+  if (!g) return list
+  const frets = g.frets.map((f) => (f < 0 ? null : f))
+  const pressed = /** @type {number[]} */ (frets.filter((f) => f !== null && f > 0))
+  const max = pressed.length ? Math.max(...pressed) : 0
+  const min = pressed.length ? Math.min(...pressed) : 0
+  return [{ frets, base: max <= 4 ? 1 : min, barre: null, own: true }, ...list]
+}
