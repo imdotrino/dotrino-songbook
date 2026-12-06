@@ -33,37 +33,49 @@ function transpose (d) {
 const instOpen = ref(false)
 watch(() => song.value?.id, () => { instOpen.value = false })
 
-// —— Variantes: tocar un diagrama despliega debajo las suyas, y se elige una ——
-/** @type {import('vue').Ref<{ id: string, chord: string } | null>} */
+// —— Variantes ——
+// Tocar un diagrama despliega debajo sus variantes, y se elige una. Las de la fila de arriba valen
+// para toda la canción (`instrumento|acorde`); las que se eligen tocando un acorde de la letra, solo
+// para ESA aparición (`instrumento|acorde@línea.segmento`). Una aparición sin variante propia usa la
+// de arriba.
+/** @typedef {{ id: string, chord: string, at?: string }} VariantSlot */
+/** @param {string} id @param {string} chord @param {string} [at] */
+const slotKey = (id, chord, at) => id + '|' + chord + (at ? '@' + at : '')
+/** @type {import('vue').Ref<VariantSlot | null>} */
 const openVariants = ref(null)
 /** Las variantes del acorde abierto. */
 const variants = computed(() => openVariants.value ? optionsFor(openVariants.value.chord, openVariants.value.id, gripsFor(openVariants.value.id)) : [])
-/**
- * La variante elegida de un acorde en un instrumento (guardada en la canción por sus trastes);
- * sin elegir, la primera.
- * @param {string} id @param {string} chord
- */
-/** Variantes elegidas y todavía sin guardar: `instrumento|acorde` → trastes. Se guardan con «Guardar». */
+/** Variantes elegidas y todavía sin guardar (clave de `slotKey` → trastes). Se guardan con «Guardar». */
 const pendingShapes = ref(/** @type {Record<string,string>} */ ({}))
 const unsaved = computed(() => Object.keys(pendingShapes.value).length > 0)
-watch(() => song.value?.id, () => { pendingShapes.value = {}; openVariants.value = null })
-function variantOf (id, chord) {
-  const saved = pendingShapes.value[id + '|' + chord] ?? song.value?.shapes?.[id + '|' + chord]
+watch(() => song.value?.id, () => { pendingShapes.value = {}; openVariants.value = null; popChord.value = null })
+/** @param {string} k */
+const shapeAt = (k) => pendingShapes.value[k] ?? song.value?.shapes?.[k]
+/** ¿Esta aparición tiene variante propia? @param {string} id @param {string} chord @param {string} at */
+const hasOwnShape = (id, chord, at) => !!shapeAt(slotKey(id, chord, at))
+/**
+ * El índice de la variante que se enseña: la propia de la aparición, si no la de la canción, si no
+ * la primera.
+ * @param {string} id @param {string} chord @param {string} [at]
+ */
+function variantOf (id, chord, at) {
+  const saved = (at && shapeAt(slotKey(id, chord, at))) || shapeAt(slotKey(id, chord))
   if (!saved) return 0
   const i = optionsFor(chord, id, gripsFor(id)).findIndex((v) => shapeKey(v.frets) === saved)
   return i < 0 ? 0 : i
 }
-/** @param {string} id @param {string} chord */
-function toggleVariants (id, chord) {
-  const o = openVariants.value
-  openVariants.value = o && o.id === id && o.chord === chord ? null : { id, chord }
+/** @param {string} id @param {string} chord @param {string} [at] */
+const isOpen = (id, chord, at) => !!openVariants.value && slotKey(openVariants.value.id, openVariants.value.chord, openVariants.value.at) === slotKey(id, chord, at)
+/** @param {string} id @param {string} chord @param {string} [at] */
+function toggleVariants (id, chord, at) {
+  openVariants.value = isOpen(id, chord, at) ? null : { id, chord, at }
 }
 /** @param {number} i */
 function pickVariant (i) {
   const o = openVariants.value
   const v = variants.value[i]
   if (!o || !v || !song.value) return
-  pendingShapes.value = { ...pendingShapes.value, [o.id + '|' + o.chord]: shapeKey(v.frets) }
+  pendingShapes.value = { ...pendingShapes.value, [slotKey(o.id, o.chord, o.at)]: shapeKey(v.frets) }
   openVariants.value = null
 }
 /** Guarda en la canción las variantes elegidas: la próxima vez salen esas. */
@@ -153,12 +165,17 @@ function changeSpeed (d) {
 watch(() => state.currentId, () => stop())
 onBeforeUnmount(stop)
 
-// —— Diagrama al tocar un acorde de la letra ——
-/** @type {import('vue').Ref<string | null>} */
+// —— Diagrama al tocar un acorde de la letra (con sus variantes propias) ——
+/** @type {import('vue').Ref<{ chord: string, at: string } | null>} */
 const popChord = ref(null)
-/** @param {string} c */
-function showChord (c) {
-  popChord.value = popChord.value === c ? null : c
+/** @param {string} chord @param {string} at */
+function showChord (chord, at) {
+  popChord.value = popChord.value?.at === at ? null : { chord, at }
+  if (openVariants.value?.at) openVariants.value = null
+}
+function closePop () {
+  popChord.value = null
+  if (openVariants.value?.at) openVariants.value = null
 }
 
 // —— Eliminar con diálogo propio (nada de confirm()) ——
@@ -216,7 +233,7 @@ const confirming = ref(false)
       </label>
     </div>
 
-    <div v-if="unsaved" class="shapes-bar" data-testid="shapes-unsaved">
+    <div v-if="unsaved" class="shapes-bar" :class="{ floating: popChord }" data-testid="shapes-unsaved">
       <span class="small">{{ t('song.shapesChanged') }}</span>
       <button type="button" class="btn small-btn" data-testid="shapes-discard" @click="pendingShapes = {}">{{ t('song.discard') }}</button>
       <button type="button" class="btn primary small-btn" data-testid="shapes-save" @click="saveShapes">{{ t('song.save') }}</button>
@@ -226,9 +243,9 @@ const confirming = ref(false)
         <span v-if="instruments.length > 1" class="strip-label small muted">{{ t('instruments.' + id) }}</span>
         <div class="strip" data-testid="chord-strip">
           <ChordDiagram v-for="c in chords" :key="c + id" :name="c" :instrument="id" :grips="gripsFor(id)" :variant="variantOf(id, c)"
-            :selected="openVariants?.id === id && openVariants?.chord === c" :hint="t('song.variants')" @select="toggleVariants(id, c)" />
+            :selected="isOpen(id, c)" :hint="t('song.variants')" @select="toggleVariants(id, c)" />
         </div>
-        <div v-if="openVariants?.id === id" class="variants" role="listbox" :aria-label="t('song.variantsOf', { chord: openVariants.chord })" data-testid="chord-variants">
+        <div v-if="openVariants?.id === id && !openVariants.at" class="variants" role="listbox" :aria-label="t('song.variantsOf', { chord: openVariants.chord })" data-testid="chord-variants">
           <ChordDiagram v-for="(v, i) in variants" :key="openVariants.chord + i" :name="openVariants.chord" :instrument="id" :grips="gripsFor(id)" :variant="i"
             :selected="i === variantOf(id, openVariants.chord)" :hint="t('song.useVariant')" role="option" @select="pickVariant(i)" />
         </div>
@@ -244,7 +261,8 @@ const confirming = ref(false)
         <p v-else class="pair" :class="{ only: line.kind === 'chords' }">
           <span v-for="(seg, j) in line.segments" :key="j" class="seg">
             <span v-if="seg.chord !== null" class="chord" :class="{ ann: seg.ann }">
-              <button v-if="!seg.ann" type="button" class="chord-btn" @click="showChord(tr(seg.chord))">{{ tr(seg.chord) }}</button>
+              <button v-if="!seg.ann" type="button" class="chord-btn" :class="{ own: instruments.some((id) => hasOwnShape(id, tr(seg.chord), i + '.' + j)) }"
+                :data-at="i + '.' + j" @click="showChord(tr(seg.chord), i + '.' + j)">{{ tr(seg.chord) }}</button>
               <template v-else>{{ seg.chord }}</template>
             </span>
             <span v-else class="chord empty">&#8203;</span>
@@ -255,11 +273,22 @@ const confirming = ref(false)
       <p v-if="song.source" class="source small muted">{{ t('song.source') }}: <a :href="song.source" target="_blank" rel="noopener noreferrer">{{ song.source }}</a></p>
     </div>
 
-    <div v-if="popChord" class="pop" data-testid="chord-pop" @click.self="popChord = null">
-      <figure v-for="id in instruments" :key="id" class="pop-one">
-        <ChordDiagram :name="popChord" :instrument="id" :grips="gripsFor(id)" :variant="variantOf(id, popChord)" />
-        <figcaption v-if="instruments.length > 1" class="small muted">{{ t('instruments.' + id) }}</figcaption>
-      </figure>
+    <div v-if="popChord" class="pop" data-testid="chord-pop" @click.self="closePop">
+      <div class="pop-card">
+        <div class="pop-row">
+          <figure v-for="id in instruments" :key="id" class="pop-one">
+            <div class="pop-main">
+              <ChordDiagram :name="popChord.chord" :instrument="id" :grips="gripsFor(id)" :variant="variantOf(id, popChord.chord, popChord.at)"
+                :selected="isOpen(id, popChord.chord, popChord.at)" :hint="t('song.variants')" @select="toggleVariants(id, popChord.chord, popChord.at)" />
+            </div>
+            <figcaption v-if="instruments.length > 1" class="small muted">{{ t('instruments.' + id) }}</figcaption>
+          </figure>
+        </div>
+        <div v-if="openVariants?.at === popChord.at" class="variants" role="listbox" :aria-label="t('song.variantsOf', { chord: popChord.chord })" data-testid="chord-variants">
+          <ChordDiagram v-for="(v, k) in variants" :key="popChord.chord + k" :name="popChord.chord" :instrument="openVariants.id" :grips="gripsFor(openVariants.id)" :variant="k"
+            :selected="k === variantOf(openVariants.id, popChord.chord, popChord.at)" :hint="t('song.useVariant')" role="option" @select="pickVariant(k)" />
+        </div>
+      </div>
     </div>
 
     <div class="scroller" :class="{ on: playing }">
@@ -301,10 +330,10 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .shapes-bar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .4rem .6rem; margin-bottom: .5rem; border: 1px solid var(--dt-accent); border-radius: 12px; }
 .shapes-bar > span { flex: 1 1 auto; }
 .strip-label { display: block; margin-bottom: .1rem; }
-.variants { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem; margin-bottom: .75rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-bg-2, var(--dt-surface)); font-size: 1rem; }
+.variants { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: .5rem; padding: .5rem; margin-bottom: .75rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-bg-2, var(--dt-surface)); font-size: 1rem; }
 .inst-pick { position: relative; }
 .inst-btn { display: inline-flex; align-items: center; gap: .3rem; flex-wrap: wrap; padding: .25rem .5rem; border: 1px solid var(--dt-line); border-radius: 999px; background: var(--dt-surface); color: var(--dt-text); font: inherit; cursor: pointer; }
-.pill { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 999px; background: var(--dt-accent); color: var(--dt-on-accent, #fff); font-size: .85rem; }
+.pill { white-space: nowrap; display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 999px; background: var(--dt-accent); color: var(--dt-on-accent, #fff); font-size: .85rem; }
 .caret { color: var(--dt-text-dim); }
 .inst-back { position: fixed; inset: 0; z-index: 19; }
 .inst-menu { position: absolute; top: calc(100% + .3rem); left: 0; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding: .5rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-surface); box-shadow: 0 6px 20px rgb(0 0 0 / .15); }
@@ -328,7 +357,11 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; overflow-x: auto; background: var(--dt-surface-2); border-radius: 10px; padding: .5rem .75rem; margin: .4em 0; }
 .source { margin-top: 2rem; word-break: break-all; }
 .pop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / .25); z-index: 30; font-size: 1.3rem; }
-.pop :deep(.diagram) { zoom: 1.6; }
+.pop-card { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: .6rem; max-width: min(96vw, 46rem); max-height: 90vh; overflow: auto; padding: .8rem; border-radius: 16px; background: var(--dt-surface); font-size: 1rem; }
+.pop-row { display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: center; }
+.pop-main :deep(.diagram) { zoom: 1.6; }
+.chord-btn.own { text-decoration: underline dotted; text-underline-offset: .2em; }
+.shapes-bar.floating { position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 31; width: min(94vw, 40rem); background: var(--dt-surface); margin: 0; }
 .scroller {
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 20;
