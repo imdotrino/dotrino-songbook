@@ -69,18 +69,18 @@ final class SongbookUITests: XCTestCase {
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()
         let variants = app.descendants(matching: .any)["chord-variants"]
         XCTAssertTrue(variants.waitForExistence(timeout: 3), "no variants under the strip")
-        variants.descendants(matching: .any)["chord-diagram"].element(boundBy: 1).tap()
+        variants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 1).tap()
         shot(app, "2-strip-variant")
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()   // close
 
-        app.buttons["chord"].element(boundBy: 1).tap()
+        app.buttons.matching(identifier: "chord").element(boundBy: 1).tap()
         let pop = app.descendants(matching: .any)["chord-pop"]
         XCTAssertTrue(pop.waitForExistence(timeout: 3), "no popup")
         XCTAssertGreaterThanOrEqual(pop.descendants(matching: .any).matching(identifier: "chord-diagram").count, 2, "the popup shows one instrument")
         pop.descendants(matching: .any)["chord-diagram"].firstMatch.tap()
         let popVariants = pop.descendants(matching: .any)["chord-variants"]
         XCTAssertTrue(popVariants.waitForExistence(timeout: 3), "no variants in the popup")
-        popVariants.descendants(matching: .any)["chord-diagram"].element(boundBy: 2).tap()
+        popVariants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 2).tap()
         shot(app, "3-popup-variant")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
         shot(app, "4-sheet")
