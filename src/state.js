@@ -1,6 +1,6 @@
 // Estado de la app y las acciones que lo cambian.
 import { reactive } from 'vue'
-import { listSongs, loadPrefs, saveSong, saveMany, removeSong, savePrefs, makeSong, DEFAULT_PREFS } from './lib/repo.js'
+import { listSongs, onSongsChanged, loadPrefs, saveSong, saveMany, removeSong, savePrefs, makeSong, DEFAULT_PREFS } from './lib/repo.js'
 import { readFiles, parseText } from './lib/importers.js'
 import { t, errorText } from './i18n.js'
 
@@ -49,6 +49,9 @@ export function toast (message, kind = 'ok') {
   toastTimer = setTimeout(() => { state.toast = null }, kind === 'error' ? 6000 : 3000)
 }
 
+/** @type {(() => void) | null} */
+let unwatch = null
+
 export async function boot () {
   state.booting = true
   state.bootError = null
@@ -56,6 +59,11 @@ export async function boot () {
     const [songs, prefs] = await Promise.all([listSongs(), loadPrefs()])
     state.songs = songs
     state.prefs = prefs
+    if (!unwatch) {
+      unwatch = await onSongsChanged(() => {
+        listSongs().then((s) => { state.songs = s }).catch((e) => console.error('[songbook] reload after vault sync:', e))
+      })
+    }
   } catch (e) {
     console.error('[songbook] boot:', e)
     state.bootError = e

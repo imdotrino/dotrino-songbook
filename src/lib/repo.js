@@ -56,6 +56,17 @@ function toSong (e) {
   }
 }
 
+/**
+ * Avisa cuando el respaldo en la bóveda trae canciones de otro aparato (la PWA de otro
+ * navegador, la app nativa): sin esto la biblioteca seguía con lo que leyó al arrancar.
+ * @param {() => void} fn
+ * @returns {Promise<() => void>}
+ */
+export async function onSongsChanged (fn) {
+  const store = await getStore()
+  return store.on('vault', (/** @type {{ changed?: string[] }} */ e) => { if (e?.changed?.includes(SONGS)) fn() })
+}
+
 /** @returns {Promise<Song[]>} */
 export async function listSongs () {
   const store = await getStore()
