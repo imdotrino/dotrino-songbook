@@ -69,8 +69,11 @@ final class SongbookUITests: XCTestCase {
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()
         let variants = app.descendants(matching: .any)["chord-variants"]
         XCTAssertTrue(variants.waitForExistence(timeout: 3), "no variants under the strip")
+        shot(app, "2-strip-variants")
         variants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 1).tap()
-        shot(app, "2-strip-variant")
+        XCTAssertFalse(variants.exists, "picking a variant leaves the list open")
+        guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()   // open again
+        XCTAssertTrue(variants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 1).isSelected, "the strip did not keep the variant")
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()   // close
 
         app.buttons.matching(identifier: "chord").element(boundBy: 1).tap()
