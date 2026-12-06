@@ -1,7 +1,7 @@
 <script setup>
 // Tus canciones: filtrar, ordenar, crear, importar y buscar en internet.
 import { computed, ref } from 'vue'
-import { state, openSong, startEdit, importFiles } from '../state.js'
+import { state, openSong, startEdit, importFiles, patchSong } from '../state.js'
 import { t } from '../i18n.js'
 
 /** @param {string} s */
@@ -15,7 +15,8 @@ const list = computed(() => {
   const key = state.sort === 'artist'
     ? (/** @type {import('../lib/repo.js').Song} */ s) => fold(`${s.artist || '~'} ${s.title}`)
     : (/** @type {import('../lib/repo.js').Song} */ s) => fold(s.title)
-  return rows.sort((a, b) => key(a).localeCompare(key(b)))
+  const stars = state.sort === 'star'
+  return rows.sort((a, b) => (stars ? Number(!!b.star) - Number(!!a.star) : 0) || key(a).localeCompare(key(b)))
 })
 
 /** @type {import('vue').Ref<HTMLInputElement | null>} */
@@ -55,6 +56,7 @@ function searchWeb () {
       <div class="sort" role="group">
         <button :class="{ on: state.sort === 'title' }" @click="state.sort = 'title'">{{ t('library.byTitle') }}</button>
         <button :class="{ on: state.sort === 'artist' }" @click="state.sort = 'artist'">{{ t('library.byArtist') }}</button>
+        <button :class="{ on: state.sort === 'star' }" data-testid="sort-star" @click="state.sort = 'star'">★ {{ t('library.byStar') }}</button>
       </div>
     </div>
 
@@ -62,11 +64,13 @@ function searchWeb () {
     <p v-else-if="!list.length" class="muted center empty">{{ t('library.none') }}</p>
 
     <ul class="songs">
-      <li v-for="s in list" :key="s.id">
+      <li v-for="s in list" :key="s.id" class="row">
         <button class="item" data-testid="song-item" :data-song-id="s.id" @click="openSong(s.id)">
           <span class="t">{{ s.title }}</span>
           <span class="a muted small">{{ s.artist || t('library.noArtist') }}</span>
         </button>
+        <button type="button" class="star" :class="{ on: s.star }" :aria-pressed="!!s.star" :aria-label="t('library.star')" :title="t('library.star')"
+          data-testid="song-star" @click="patchSong(s.id, { star: !s.star || undefined })">{{ s.star ? '★' : '☆' }}</button>
       </li>
     </ul>
   </section>
@@ -84,6 +88,11 @@ function searchWeb () {
 .songs { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .5rem; }
 .item { width: 100%; text-align: left; display: flex; flex-direction: column; gap: .1rem; background: var(--dt-surface); border: 1px solid var(--dt-line); border-radius: 14px; padding: .65rem .9rem; cursor: pointer; font: inherit; color: var(--dt-text); }
 .item:hover { border-color: var(--dt-accent); }
+.row { position: relative; }
+.row .item { padding-right: 2.6rem; }
+.star { position: absolute; top: 50%; right: .4rem; transform: translateY(-50%); width: 2.2rem; height: 2.2rem; border: 0; background: none; font-size: 1.35rem; line-height: 1; color: var(--dt-text-dim); cursor: pointer; border-radius: 999px; }
+.star:hover { background: var(--dt-accent-soft); }
+.star.on { color: #e0a800; }
 .t { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

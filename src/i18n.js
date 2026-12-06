@@ -16,6 +16,8 @@ export const messages = {
       count: '{count} canciones',
       byTitle: 'Por título',
       byArtist: 'Por artista',
+      byStar: 'Con estrella',
+      star: 'Marcar con estrella',
       noArtist: 'Sin artista',
     },
     importer: {
@@ -126,6 +128,8 @@ export const messages = {
       count: '{count} songs',
       byTitle: 'By title',
       byArtist: 'By artist',
+      byStar: 'Starred',
+      star: 'Star',
       noArtist: 'No artist',
     },
     importer: {

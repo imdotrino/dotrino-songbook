@@ -30,6 +30,7 @@ export const PREFS = 'songbook.prefs'
  * @property {Grip[]} [grips]
  * @property {Record<string,string>} [shapes]  la variante elegida de cada acorde: `instrumento|acorde` → trastes (`x,3,2,0,1,0`)
  * @property {string} [source]
+ * @property {boolean} [star]  marcada con estrella en la lista
  * @property {number} created
  * @property {number} ts
  */
@@ -77,6 +78,7 @@ function toSong (e) {
     instrument: INSTRUMENT_IDS.includes(e.instrument) ? e.instrument : undefined,
     grips: Array.isArray(e.grips) ? e.grips : undefined,
     shapes: cleanShapes(e.shapes),
+    star: e.star === true ? true : undefined,
     source: typeof e.source === 'string' ? e.source : undefined,
     created: Number(e.created || e.ts || 0),
     ts: Number(e.ts || 0),
