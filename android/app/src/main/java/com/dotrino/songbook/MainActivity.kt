@@ -51,11 +51,13 @@ class MainActivity : Activity() {
     private var booted = false
     private var songs: List<Song> = emptyList()
     private var prefs = Prefs()
+    private var look = Look()
     private var view = View_.LIBRARY
     private var currentId: String? = null
     private var draft: Draft? = null
     private var filter = ""
-    private var sortByArtist = false
+    /** "title", "artist" or "star" (starred first). */
+    private var sort = "title"
     private var webQuery = ""
     private var groups: List<Group> = emptyList()
     private var opening: String? = null
@@ -122,6 +124,7 @@ class MainActivity : Activity() {
             try {
                 SongbookApp.boot(this@MainActivity)
                 withContext(Dispatchers.IO) { songs = SongbookApp.list(); prefs = SongbookApp.prefs() }
+                look = SongbookApp.look(this@MainActivity)
                 booted = true
                 SongbookApp.onChange = { runOnUiThread { refresh() } }
                 setContentView(shell())
@@ -206,9 +209,10 @@ class MainActivity : Activity() {
     private fun visibleSongs(): List<Song> {
         val q = fold(filter.trim())
         val rows = if (q.isEmpty()) songs else songs.filter { fold("${it.title} ${it.artist}").contains(q) || fold(it.body).contains(q) }
-        val key: (Song) -> String = if (sortByArtist) { s -> fold("${s.artist.ifEmpty { "~" }} ${s.title}") } else { s -> fold(s.title) }
+        val key: (Song) -> String = if (sort == "artist") { s -> fold("${s.artist.ifEmpty { "~" }} ${s.title}") } else { s -> fold(s.title) }
         val coll = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(if (I18n.lang == "es") "es" else "en"))
-        return rows.sortedWith { a, b -> coll.compare(key(a), key(b)) }
+        val stars = sort == "star"
+        return rows.sortedWith { a, b -> (if (stars) b.star.compareTo(a.star) else 0).takeIf { it != 0 } ?: coll.compare(key(a), key(b)) }
     }
 
     private fun libraryView(): View = LinearLayout(this).apply {
@@ -242,19 +246,28 @@ class MainActivity : Activity() {
         host.add(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; setPadding(px(4), px(6), px(4), px(4))
             addView(label(t("library.count", "count" to list.size), 13f, col(R.color.n_muted)), LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(chip(t("library.byTitle"), !sortByArtist) { sortByArtist = false; renderList() })
-            addView(chip(t("library.byArtist"), sortByArtist) { sortByArtist = true; renderList() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+            addView(chip(t("library.byTitle"), sort == "title") { sort = "title"; renderList() })
+            addView(chip(t("library.byArtist"), sort == "artist") { sort = "artist"; renderList() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+            addView(chip("★ " + t("library.byStar"), sort == "star") { sort = "star"; renderList() }.apply { tag = "sort-star" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
         })
         if (list.isEmpty()) { host.add(muted(t("library.none")).apply { gravity = Gravity.CENTER; setPadding(px(16), px(40), px(16), 0) }); return }
         for (s in list) host.add(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
             tag = "song-item:" + s.id
             background = rounded(col(R.color.n_card), px(14), px(1), col(R.color.n_line))
-            setPadding(px(14), px(10), px(14), px(10))
+            setPadding(px(14), px(10), px(6), px(10))
             isClickable = true
             setOnClickListener { openSong(s.id) }
-            add(label(s.title, 15f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-            add(label(s.artist.ifEmpty { t("library.noArtist") }, 13f, col(R.color.n_muted)).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, top = 2)
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                add(label(s.title, 15f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                add(label(s.artist.ifEmpty { t("library.noArtist") }, 13f, col(R.color.n_muted)).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, top = 2)
+            }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(label(if (s.star) "★" else "☆", 22f, if (s.star) 0xFFE0A800.toInt() else col(R.color.n_muted)).apply {
+                tag = "song-star"; contentDescription = t("library.star"); gravity = Gravity.CENTER
+                minWidth = px(44); minHeight = px(44); isClickable = true
+                setOnClickListener { patch(s) { it.copy(star = !it.star) }; renderList() }
+            })
         }, top = 6)
     }
 
@@ -397,9 +410,87 @@ class MainActivity : Activity() {
 
     private fun currentSong() = songs.firstOrNull { it.id == currentId }
 
-    private fun openSong(id: String) { currentId = id; show(View_.SONG) }
+    private fun openSong(id: String) {
+        if (id != currentId) { changes = Changes(); openVariants = null; popChord = null }
+        currentId = id; show(View_.SONG)
+    }
 
-    private fun instrumentOf(s: Song) = s.instrument ?: prefs.instrument
+    // —— Cambios sin guardar ——
+    // Tono, velocidad, instrumentos y variantes se cambian aquí y se ven al momento, pero se guardan en
+    // la canción solo con «Guardar» (junto a «Eliminar»), igual que la PWA. Volver a dejar algo como
+    // estaba lo quita de los cambios. Tamaño de letra y diagramas son de este aparato ([look]).
+    private data class Changes(
+        val transpose: Int? = null, val speed: Int? = null,
+        val instruments: List<String>? = null, val shapes: Map<String, String>? = null,
+    ) { val empty get() = transpose == null && speed == null && instruments == null && shapes == null }
+
+    /** A chord whose variants are open: in the strip of `id` (`at` null) or one occurrence in the lyrics. */
+    private data class Slot(val id: String, val chord: String, val at: String?)
+
+    private var changes = Changes()
+    private var openVariants: Slot? = null
+    /** The chord of the lyrics whose window is open, and where it is (`line.segment`). */
+    private var popChord: Pair<String, String>? = null
+
+    /** The song as it is shown: saved values with the unsaved changes on top. */
+    private fun shown(s: Song) = s.copy(
+        transpose = changes.transpose ?: s.transpose,
+        speed = changes.speed ?: s.speed,
+        instruments = changes.instruments ?: s.instruments,
+        shapes = changes.shapes ?: s.shapes,
+    )
+
+    private fun instrumentsOf(s: Song) = shown(s).instruments ?: prefs.instruments
+    /** The own grips are only for the instrument they were saved with. */
+    private fun gripsFor(s: Song, id: String) = if (s.instrument == id) s.grips ?: emptyList() else emptyList()
+
+    private fun change(s: Song, c: Changes) {
+        changes = Changes(
+            transpose = c.transpose?.takeIf { it != s.transpose },
+            speed = c.speed?.takeIf { it != s.speed },
+            instruments = c.instruments?.takeIf { it != (s.instruments ?: prefs.instruments) || s.instruments == null && it != prefs.instruments },
+            shapes = c.shapes?.takeIf { it != (s.shapes ?: emptyMap<String, String>()) },
+        )
+    }
+
+    private fun saveChanges(s: Song) {
+        val c = changes
+        if (c.empty) return
+        patch(s) { it.copy(
+            transpose = c.transpose ?: it.transpose, speed = c.speed ?: it.speed,
+            instruments = c.instruments ?: it.instruments, shapes = c.shapes ?: it.shapes,
+        ) }
+        c.instruments?.let { setPrefs(prefs.copy(instruments = it)) }
+        changes = Changes()
+        rebuildSong()
+    }
+
+    private fun slotKey(id: String, chord: String, at: String?) = "$id|$chord" + (at?.let { "@$it" } ?: "")
+
+    /** The variant shown: the occurrence's own, else the song's, else the first. */
+    private fun variantOf(s: Song, id: String, chord: String, at: String?): Int {
+        val shapes = shown(s).shapes ?: return 0
+        val saved = at?.let { shapes[slotKey(id, chord, it)] } ?: shapes[slotKey(id, chord, null)] ?: return 0
+        val i = ChordDiagramView.options(chord, id, gripsFor(s, id)).indexOfFirst { SongData.shapeKey(it.frets) == saved }
+        return if (i < 0) 0 else i
+    }
+
+    private fun hasOwnShape(s: Song, chord: String, at: String) =
+        instrumentsOf(s).any { shown(s).shapes?.containsKey(slotKey(it, chord, at)) == true }
+
+    private fun toggleVariants(id: String, chord: String, at: String?) {
+        val slot = Slot(id, chord, at)
+        openVariants = if (openVariants == slot) null else slot
+        rebuildSong()
+    }
+
+    private fun pickVariant(s: Song, v: Voicing) {
+        val o = openVariants ?: return
+        val base = shown(s).shapes ?: emptyMap()
+        change(s, changes.copy(shapes = base + (slotKey(o.id, o.chord, o.at) to SongData.shapeKey(v.frets))))
+        openVariants = null
+        rebuildSong()
+    }
 
     private fun patch(s: Song, f: (Song) -> Song) {
         val next = f(s).copy(ts = System.currentTimeMillis())
@@ -415,16 +506,18 @@ class MainActivity : Activity() {
         scope.launch { try { withContext(Dispatchers.IO) { SongbookApp.savePrefs(p) } } catch (e: Exception) { android.util.Log.w("songbook", "prefs", e) } }
     }
 
+    private fun setLook(l: Look) { look = l; SongbookApp.saveLook(this, l) }
+
     private fun songView(): View? {
         val s = currentSong() ?: return null
+        val sv = shown(s)
         val parsed = SongText.parse(s.body)
-        val semis = s.transpose
+        val semis = sv.transpose
         val tr = SongText.transposer(parsed.chords, semis)
         val chords = parsed.chords.map(tr)
         val key = SongText.displayKey(s.key, parsed.chords, semis)
-        val inst = instrumentOf(s)
-        val grips = if (s.instrument == inst) s.grips ?: emptyList() else emptyList()
-        val scale = prefs.fontScale.toFloat()
+        val insts = instrumentsOf(s)
+        val scale = look.fontScale.toFloat()
 
         val frame = FrameLayout(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(14), px(10), px(14), px(110)); tag = "song-view" }
@@ -437,10 +530,12 @@ class MainActivity : Activity() {
                 if (s.artist.isNotEmpty()) add(label(s.artist, 14f * scale, col(R.color.n_muted)))
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(small(t("song.edit")) { startEdit(Draft(s.id, s.title, s.artist, s.key ?: "", s.body, s.source)) }.apply { tag = "song-edit" })
+            if (!changes.empty) addView(pill(t("song.save"), filled = true) { saveChanges(s) }.apply { tag = "song-save" },
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
             addView(small(t("song.remove"), danger = true) { confirmRemove(s) }.apply { tag = "song-remove" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
         })
 
-        // Controls: transpose, instrument, size, diagrams.
+        // Controls: transpose, instruments, size, diagrams.
         col.add(FlowLayout(this).apply {
             background = rounded(col(R.color.n_card), px(16)); setPadding(px(10), px(8), px(10), px(8))
             addView(LinearLayout(this@MainActivity).apply {
@@ -456,8 +551,12 @@ class MainActivity : Activity() {
                 addView(round("+", t("song.up")) { transpose(s, 1) }.apply { tag = "transpose-up" })
             })
             addView(LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), px(12), px(2))
-                addView(small(t("instruments.$inst") + "  ▾") { pickInstrument(s) }.apply { tag = "instrument"; contentDescription = t("song.instrument") })
+                gravity = Gravity.CENTER_VERTICAL; setPadding(px(6), px(4), px(8), px(4))
+                background = rounded(col(R.color.n_card), px(20), px(1), col(R.color.n_line))
+                tag = "instrument"; contentDescription = t("song.instrument"); isClickable = true
+                setOnClickListener { pickInstruments(s) }
+                for (id in insts) addView(instPill(id, true), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(4) })
+                addView(label("▾", 14f, col(R.color.n_muted)))
             })
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), px(12), px(2))
@@ -466,21 +565,28 @@ class MainActivity : Activity() {
             })
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), 0, px(2))
-                addView(chip((if (prefs.diagrams) "✓ " else "") + t("song.diagrams"), prefs.diagrams) { setPrefs(prefs.copy(diagrams = !prefs.diagrams)); show(View_.SONG) }.apply { tag = "toggle-diagrams" })
+                addView(chip((if (look.diagrams) "✓ " else "") + t("song.diagrams"), look.diagrams) { setLook(look.copy(diagrams = !look.diagrams)); rebuildSong() }.apply { tag = "toggle-diagrams" })
             })
         }, top = 10)
 
-        if (prefs.diagrams && chords.isNotEmpty()) {
-            col.add(HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false; tag = "chord-strip"
-                addView(LinearLayout(this@MainActivity).apply {
-                    for (c in chords) addView(ChordDiagramView(this@MainActivity, c, inst, grips), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(6) })
-                })
-            }, top = 10)
+        if (look.diagrams && chords.isNotEmpty()) {
+            for (id in insts) {
+                if (insts.size > 1) col.add(label(t("instruments.$id"), 12f, col(R.color.n_muted)), top = 10)
+                col.add(HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false; tag = "chord-strip-$id"
+                    addView(LinearLayout(this@MainActivity).apply {
+                        for (c in chords) addView(ChordDiagramView(this@MainActivity, c, id, gripsFor(s, id),
+                            variant = variantOf(s, id, c, null), selected = openVariants == Slot(id, c, null),
+                            onSelect = { toggleVariants(id, c, null) }), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(6) })
+                    })
+                }, top = if (insts.size > 1) 2 else 10)
+                val o = openVariants
+                if (o != null && o.id == id && o.at == null) col.add(variantsRow(s, o), top = 6)
+            }
         }
 
         val sheet = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "song-sheet" }
-        for (line in parsed.lines) sheet.add(lineView(line, tr, inst, grips, scale))
+        parsed.lines.forEachIndexed { i, line -> sheet.add(lineView(s, i, line, tr, scale)) }
         s.source?.let { src ->
             sheet.add(label(t("song.source") + ": " + src, 12f, col(R.color.n_muted)).apply {
                 isClickable = true; setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(src))) }
@@ -492,10 +598,33 @@ class MainActivity : Activity() {
         songScroll = scroll
         frame.addView(scroll, full())
         frame.addView(scroller(s), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(16) })
+        popChord?.let { (chord, at) -> addPopup(frame, s, chord, at) }
         return frame
     }
 
-    private fun lineView(line: Line, tr: (String) -> String, inst: String, grips: List<Grip>, scale: Float): View {
+    /** An instrument as a pill (selected = accent). */
+    private fun instPill(id: String, on: Boolean, prefix: String = "") = label(prefix + t("instruments.$id"), 13f, col(if (on) R.color.n_on_accent else R.color.n_text)).apply {
+        maxLines = 1
+        background = rounded(col(if (on) R.color.n_accent else R.color.n_card), px(14), if (on) 0 else px(1), col(R.color.n_line))
+        setPadding(px(10), px(3), px(10), px(3))
+    }
+
+    /** The variants of an open chord, in one row that scrolls (no wrapping). */
+    private fun variantsRow(s: Song, o: Slot): View = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false; tag = "chord-variants"
+        background = rounded(col(R.color.n_card2), px(12), px(1), col(R.color.n_line))
+        val current = variantOf(s, o.id, o.chord, o.at)
+        addView(LinearLayout(this@MainActivity).apply {
+            setPadding(px(6), px(6), px(6), px(6))
+            ChordDiagramView.options(o.chord, o.id, gripsFor(s, o.id)).forEachIndexed { i, v ->
+                addView(ChordDiagramView(this@MainActivity, o.chord, o.id, gripsFor(s, o.id), variant = i, selected = i == current,
+                    onSelect = { pickVariant(s, v) }).apply { contentDescription = t("song.useVariant") },
+                    LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(6) })
+            }
+        })
+    }
+
+    private fun lineView(s: Song, index: Int, line: Line, tr: (String) -> String, scale: Float): View {
         val size = 16f * scale
         return when (line) {
             is Line.Section -> label(line.label, 15f * scale, col(R.color.n_accent), bold = true).apply { setPadding(0, px(14 * scale), 0, px(4)) }
@@ -505,8 +634,8 @@ class MainActivity : Activity() {
                 addView(label(line.text, 13.5f * scale).apply { typeface = Typeface.MONOSPACE; setPadding(px(12), px(8), px(12), px(8)) })
             }
             is Line.Lyric -> label(line.text, size).apply { setPadding(0, px(2), 0, px(2)) }
-            is Line.Pair -> segmentsView(line.segments, false, tr, inst, grips, size)
-            is Line.Chords -> segmentsView(line.segments, true, tr, inst, grips, size)
+            is Line.Pair -> segmentsView(s, index, line.segments, false, tr, size)
+            is Line.Chords -> segmentsView(s, index, line.segments, true, tr, size)
         }
     }
 
@@ -514,9 +643,9 @@ class MainActivity : Activity() {
      * Each chord stays over its syllable. A long piece of lyric is cut into words, so that the line
      * wraps between words on a narrow phone instead of running off the screen.
      */
-    private fun segmentsView(segs: List<Segment>, only: Boolean, tr: (String) -> String, inst: String, grips: List<Grip>, size: Float): View = FlowLayout(this).apply {
+    private fun segmentsView(s: Song, index: Int, segs: List<Segment>, only: Boolean, tr: (String) -> String, size: Float): View = FlowLayout(this).apply {
         setPadding(0, px(3), 0, px(3))
-        for (seg in segs) {
+        segs.forEachIndexed { j, seg ->
             val words = if (only) listOf("") else splitWords(seg.text.ifEmpty { " " })
             words.forEachIndexed { i, w ->
                 addView(LinearLayout(this@MainActivity).apply {
@@ -525,7 +654,11 @@ class MainActivity : Activity() {
                     val shown = chord?.let { if (seg.ann) it else tr(it) }
                     addView(label(shown ?: "", size, col(if (seg.ann) R.color.n_muted else R.color.n_accent), bold = !seg.ann).apply {
                         setPadding(0, 0, if (shown != null) px(size * 0.35f) else 0, 0)
-                        if (shown != null && !seg.ann) { isClickable = true; tag = "chord:$shown"; setOnClickListener { showChord(shown, inst, grips) } }
+                        if (shown != null && !seg.ann) {
+                            val at = "$index.$j"
+                            isClickable = true; tag = "chord:$shown"; setOnClickListener { showChord(shown, at) }
+                            if (hasOwnShape(s, shown, at)) paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                        }
                         if (only) setPadding(0, 0, px(size * 0.4f), 0)
                     })
                     if (!only) addView(label(w, size).apply { setLineSpacing(0f, 1f) })
@@ -543,13 +676,36 @@ class MainActivity : Activity() {
         return out
     }
 
-    private fun showChord(name: String, inst: String, grips: List<Grip>) {
-        val frame = (songScroll?.parent as? FrameLayout) ?: return
-        closePopup()
+    private fun showChord(name: String, at: String) {
+        popChord = if (popChord?.second == at) null else name to at
+        if (openVariants?.at != null) openVariants = null
+        rebuildSong()
+    }
+
+    /** The window of a chord of the lyrics: its diagram on each instrument, and their variants (for THIS occurrence). */
+    private fun addPopup(frame: FrameLayout, s: Song, chord: String, at: String) {
+        val insts = instrumentsOf(s)
         val back = FrameLayout(this).apply {
             setBackgroundColor(0x40000000); isClickable = true; tag = "chord-popup"
             setOnClickListener { closePopup() }
-            addView(ChordDiagramView(this@MainActivity, name, inst, grips, scale = 2f), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL; isClickable = true
+                background = rounded(col(R.color.n_card), px(16)); setPadding(px(12), px(12), px(12), px(12))
+                add(HorizontalScrollView(this@MainActivity).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(LinearLayout(this@MainActivity).apply {
+                        for (id in insts) addView(LinearLayout(this@MainActivity).apply {
+                            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(px(6), 0, px(6), 0)
+                            addView(ChordDiagramView(this@MainActivity, chord, id, gripsFor(s, id), scale = 1.8f,
+                                variant = variantOf(s, id, chord, at), selected = openVariants == Slot(id, chord, at),
+                                onSelect = { toggleVariants(id, chord, at) }))
+                            if (insts.size > 1) addView(label(t("instruments.$id"), 12f, col(R.color.n_muted)))
+                        })
+                    })
+                }, width = WRAP)
+                val o = openVariants
+                if (o != null && o.at == at) add(variantsRow(s, o), top = 8)
+            }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER).apply { leftMargin = px(8); rightMargin = px(8) })
         }
         frame.addView(back, full())
         popup = back
@@ -557,17 +713,19 @@ class MainActivity : Activity() {
     }
 
     private fun closePopup() {
+        popChord = null
+        if (openVariants?.at != null) openVariants = null
         popup?.let { (it.parent as? ViewGroup)?.removeView(it) }
         popup = null
         syncBack()
     }
 
     private fun transpose(s: Song, d: Int) {
-        var n = s.transpose + d
+        var n = shown(s).transpose + d
         if (n > 6) n -= 12
         if (n < -5) n += 12
         if (d == 0) n = 0
-        patch(s) { it.copy(transpose = n) }
+        change(s, changes.copy(transpose = n))
         rebuildSong()
     }
 
@@ -580,22 +738,33 @@ class MainActivity : Activity() {
         if (playing) startScroll()
     }
 
-    private fun pickInstrument(s: Song) {
+    /** The instruments shown: a sheet of pills to put and take away; the last one stays (disabled). */
+    private fun pickInstruments(s: Song) {
         val (dialog, body) = sheet(t("song.instrument"))
-        for (id in Voicings.IDS) {
-            body.add(pill(t("instruments.$id"), filled = id == instrumentOf(s)) {
-                dialog.dismiss()
-                patch(s) { it.copy(instrument = id) }
-                setPrefs(prefs.copy(instrument = id))
-                rebuildSong()
-            }.apply { tag = "instrument:$id" }, top = 8)
+        fun render() {
+            body.removeAllViews()
+            val insts = instrumentsOf(s)
+            for (id in Voicings.IDS) {
+                val on = id in insts
+                val last = on && insts.size == 1
+                body.add(instPill(id, on, if (on) "✓ " else "+ ").apply {
+                    tag = "instrument-$id"; isEnabled = !last; alpha = if (last) 0.6f else 1f
+                    isClickable = !last
+                    setOnClickListener {
+                        val next = Voicings.IDS.filter { x -> if (x == id) !on else x in insts }
+                        change(s, changes.copy(instruments = next))
+                        render(); rebuildSong()
+                    }
+                }, top = 8, width = WRAP)
+            }
         }
+        render()
         dialog.show()
     }
 
     private fun font(d: Double) {
-        val v = Math.round((prefs.fontScale + d).coerceIn(0.7, 2.0) * 10) / 10.0
-        setPrefs(prefs.copy(fontScale = v))
+        val v = Math.round((look.fontScale + d).coerceIn(0.7, 2.0) * 10) / 10.0
+        setLook(look.copy(fontScale = v))
         rebuildSong()
     }
 
@@ -630,7 +799,7 @@ class MainActivity : Activity() {
         override fun doFrame(now: Long) {
             if (!scrolling) return
             val sv = songScroll ?: run { stopScroll(); return }
-            val speed = currentSong()?.speed ?: 3
+            val speed = currentSong()?.let { shown(it).speed } ?: 3
             val dt = if (lastFrame == 0L) 0f else (now - lastFrame) / 1e9f
             lastFrame = now
             carry += (6 + speed * 7) * resources.displayMetrics.density * dt
@@ -681,14 +850,14 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(col(R.color.n_accent)) }
             isClickable = true; setOnClickListener { if (scrolling) stopScroll() else startScroll() }
         }, LinearLayout.LayoutParams(px(50), px(50)).apply { marginStart = px(8) })
-        bar.addView(label(t("song.speed", "n" to s.speed), 13f, col(R.color.n_muted)).apply { tag = "speed"; gravity = Gravity.CENTER; minWidth = px(88) })
+        bar.addView(label(t("song.speed", "n" to shown(s).speed), 13f, col(R.color.n_muted)).apply { tag = "speed"; gravity = Gravity.CENTER; minWidth = px(88) })
         bar.addView(round("+", t("song.faster")) { changeSpeed(1) }.apply { tag = "speed-up" })
     }
 
     private fun changeSpeed(d: Int) {
         val s = currentSong() ?: return
-        patch(s) { it.copy(speed = (it.speed + d).coerceIn(1, 10)) }
-        renderScroller()
+        change(s, changes.copy(speed = (shown(s).speed + d).coerceIn(1, 10)))
+        rebuildSong()
     }
 
     // ---------- editor ----------

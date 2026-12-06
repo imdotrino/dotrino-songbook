@@ -169,4 +169,28 @@ canción &amp; letra</pre></div>"""
         val r = Sources.cifraClub.parseSong(html, "https://www.cifraclub.com/grupo/tema/")
         assertEquals(Fetched("Tema", "Grupo", "[Intro]\n   Em   B7\nletra", "Em", "https://www.cifraclub.com/grupo/tema/"), r)
     }
+
+    @Test fun fixesLatinChords() {
+        for (f in v["fixes"]!!.jsonArray) {
+            val o = f.jsonObject
+            assertEquals(s(o["body"]), s(o["out"]), SongText.fixChordNames(s(o["body"])!!))
+        }
+    }
+
+    /** Writing a song back keeps what this version does not know (the PWA may be ahead). */
+    @Test fun keepsUnknownFields() {
+        val e = Json.parseToJsonElement("""{"id":"a","title":"T","artist":"","body":"C","transpose":0,"speed":3,
+            "instruments":["ukulele","guitar"],"shapes":{"guitar|C":"x,3,2,0,1,0","guitar|C@0.0":"x,3,5,5,5,3"},"star":true,
+            "future":{"x":1},"created":1,"ts":2}""").jsonObject
+        val song = SongData.fromEntry(e)
+        assertEquals(listOf("guitar", "ukulele"), song.instruments)
+        assertEquals(true, song.star)
+        assertEquals("x,3,5,5,5,3", song.shapes!!["guitar|C@0.0"])
+        val out = SongData.toEntry(song.copy(transpose = 2))
+        assertEquals(e["future"], out["future"])
+        assertEquals(e["shapes"], out["shapes"])
+        assertEquals(true, out["star"]!!.jsonPrimitive.booleanOrNull)
+        assertEquals(2, out["transpose"]!!.jsonPrimitive.int)
+        assertNull(SongData.toEntry(song.copy(star = false))["star"])
+    }
 }

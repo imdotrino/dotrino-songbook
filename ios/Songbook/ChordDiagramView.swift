@@ -1,46 +1,40 @@
 import SwiftUI
 
-/// A chord's diagram for the chosen instrument — the PWA's ChordDiagram.vue. A tap goes to the
-/// next fingering; the user's own (from smartChord) comes first, with an accent border.
+/// A chord's diagram for an instrument, in the variant `variant` — the PWA's ChordDiagram.vue.
+/// A tap calls `onSelect`: whoever uses it decides what happens (open the variants, pick this
+/// one). The user's own fingering (from smartChord) has an accent border.
 struct ChordDiagramView: View {
     let name: String
     let instrument: String
     let grips: [Grip]
-    @State private var index = 0
-
-    private static func sameQuality(_ q: String) -> String { q == "7M" || q == "7+" ? "maj7" : q }
-
-    private var own: Voicing? {
-        guard let c = Chords.parse(name), let n = Voicings.instruments[instrument]?.tuning.count else { return nil }
-        guard let g = grips.first(where: { $0.root == c.root && $0.bass == (c.bass ?? c.root)
-            && Self.sameQuality($0.quality) == Self.sameQuality(c.quality) && $0.frets.count == n }) else { return nil }
-        let frets: [Int?] = g.frets.map { $0 < 0 ? nil : $0 }
-        let pressed = frets.compactMap { $0 }.filter { $0 > 0 }
-        let maxF = pressed.max() ?? 0, minF = pressed.min() ?? 0
-        return Voicing(frets: frets, base: maxF <= 4 ? 1 : minF, barre: nil)
-    }
-
-    private var options: [Voicing] {
-        let list = Voicings.voicings(name, instrument)
-        if let o = own { return [o] + list }
-        return list
-    }
+    /// Which of the variants (`Voicings.options`).
+    var variant = 0
+    var selected = false
+    /// What a tap does, for VoiceOver.
+    var hint = ""
+    /// Bigger, for the popup of a chord of the lyrics.
+    var zoom: CGFloat = 1
+    var onSelect: () -> Void = {}
 
     static let frets = 5
     static let gapX: CGFloat = 14, gapY: CGFloat = 16, left: CGFloat = 14, top: CGFloat = 22
 
     var body: some View {
-        let opts = options
-        let v = opts.isEmpty ? nil : opts[index % opts.count]
-        let isOwn = own != nil && index % max(1, opts.count) == 0
+        let opts = Voicings.options(name, instrument, grips)
+        let o = opts.isEmpty ? nil : opts[variant % opts.count]
+        let isOwn = o?.own == true
         let strings = Voicings.instruments[instrument]?.tuning.count ?? 6
         let width = Self.left * 2 + CGFloat(strings - 1) * Self.gapX
         let height = Self.top + CGFloat(Self.frets) * Self.gapY + 8
-        Button { if opts.count > 1 { index = (index + 1) % opts.count } } label: {
+        Button { onSelect() } label: {
             VStack(spacing: 2) {
-                Text(name).font(.system(size: 15, weight: .bold)).foregroundColor(Palette.accent)
-                if let v {
-                    Canvas { ctx, _ in draw(ctx, v, strings) }.frame(width: width, height: height)
+                Text(name).font(.system(size: 15 * zoom, weight: .bold)).foregroundColor(Palette.accent)
+                if let v = o?.voicing {
+                    Canvas { ctx, _ in
+                        var c = ctx
+                        c.scaleBy(x: zoom, y: zoom)
+                        draw(c, v, strings)
+                    }.frame(width: width * zoom, height: height * zoom)
                 } else {
                     Text(t("song.noShape")).font(.caption2).foregroundColor(Palette.muted).padding(.vertical, 16).padding(.horizontal, 4)
                 }
@@ -48,12 +42,13 @@ struct ChordDiagramView: View {
             .padding(.top, 6).padding(.horizontal, 4).padding(.bottom, 4)
             .background(RoundedRectangle(cornerRadius: 12).fill(Palette.card))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOwn ? Palette.accent : Palette.line, lineWidth: isOwn ? 1.5 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? Palette.accent : Color.clear, lineWidth: 2).padding(-3))
+            .padding(3)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(name).accessibilityHint(opts.count > 1 ? t("song.nextShape") : "")
+        .accessibilityLabel(name).accessibilityHint(hint)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("chord-diagram")
-        .onChange(of: name) { _ in index = 0 }
-        .onChange(of: instrument) { _ in index = 0 }
     }
 
     private func sx(_ i: Int) -> CGFloat { Self.left + CGFloat(i) * Self.gapX }

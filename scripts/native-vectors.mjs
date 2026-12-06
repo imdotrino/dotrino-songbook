@@ -5,7 +5,7 @@
 //   node scripts/native-vectors.mjs
 import { writeFileSync } from 'node:fs'
 import { parseChord, transposeChord, chordIntervals, formatChord } from '../src/lib/chords.js'
-import { parseSong, transposer, displayKey, isChordLine } from '../src/lib/song.js'
+import { parseSong, transposer, displayKey, isChordLine, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor, INSTRUMENT_IDS } from '../src/lib/voicing.js'
 import { parseText, splitName, parseGrips } from '../src/lib/importers.js'
 
@@ -43,6 +43,16 @@ const TEXTS = [
 ]
 
 const NAMES = ['Artista - Título', 'Solo título.txt', 'A – B (3).sccrd', 'Uno-Dos', 'Uno -Dos', 'Uno- Dos', 'Grupo - Tema - Remix']
+
+const FIXES = [
+  '   LA                    MI\nA cantar una niña',
+  ' LA       RE       LA       MI',
+  'SOL#m7/RE  LaM  x2',
+  'LA NOCHE ES MIA',
+  'Tiene las notas LaM MiM y ReM',
+  'Am   G',
+  'DO  sol  FA#m  (x2)',
+]
 
 const LINES = ['C G Am', 'Hola mundo', 'Am (x2) | G', 'N.C.', 'Dame amor', 'C  riff  x3', 'E------', '']
 
@@ -82,7 +92,8 @@ export function build () {
     { key: '', chords: [], semis: 3, out: displayKey('', [], 3) },
     { key: 'Dm', chords: [], semis: -2, out: displayKey('Dm', [], -2) },
   ]
-  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display }, null, 1) + '\n'
+  const fixes = FIXES.map((body) => ({ body, out: fixChordNames(body) }))
+  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes }, null, 1) + '\n'
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

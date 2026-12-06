@@ -13009,5 +13009,35 @@
    "semis": -2,
    "out": "Cm"
   }
+ ],
+ "fixes": [
+  {
+   "body": "   LA                    MI\nA cantar una niña",
+   "out": "   La                    Mi\nA cantar una niña"
+  },
+  {
+   "body": " LA       RE       LA       MI",
+   "out": " La       Re       La       Mi"
+  },
+  {
+   "body": "SOL#m7/RE  LaM  x2",
+   "out": "Sol#m7/Re  La   x2"
+  },
+  {
+   "body": "LA NOCHE ES MIA",
+   "out": "LA NOCHE ES MIA"
+  },
+  {
+   "body": "Tiene las notas LaM MiM y ReM",
+   "out": "Tiene las notas LaM MiM y ReM"
+  },
+  {
+   "body": "Am   G",
+   "out": "Am   G"
+  },
+  {
+   "body": "DO  sol  FA#m  (x2)",
+   "out": "Do  Sol  Fa#m  (x2)"
+  }
  ]
 }

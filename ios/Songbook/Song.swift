@@ -187,4 +187,52 @@ enum SongText {
         if base.isEmpty { return "" }
         return transposer(chords.isEmpty ? [base] : chords, semitones)(base)
     }
+
+    // —— Latin chords written wrong ——
+    // «LA», «MIm», «SOL#7/RE» or «LaM» (Spanish major) are chords, but written like that nobody
+    // reads them. On a line that would be all chords they are rewritten the usual way («La»,
+    // «Mim», «Sol#7/Re», «La») without moving the columns: what gets shorter is padded with spaces.
+    // The SAME as the PWA's `fixChordNames` (src/lib/song.js).
+    static let latinAny = Re("^(do|re|mi|fa|sol|la|si)([#♯b♭]?)(.*)$", [.caseInsensitive])
+    static let latinSome = Re("(do|re|mi|fa|sol|la|si)", [.caseInsensitive])
+    static let trailingSpace = Re("\\s+$")
+
+    private static func latinCase(_ r: String) -> String { r.prefix(1).uppercased() + r.dropFirst().lowercased() }
+
+    /// The right form of a token, or nil if it is not a Latin chord that needs fixing.
+    static func fixLatin(_ tok: String) -> String? {
+        let parts = tok.jsSplit("/")
+        let head = parts[0]
+        let bass: String? = parts.count > 1 ? parts[1] : nil
+        guard let m = latinAny.exec(head) else { return nil }
+        var quality = m[3] ?? ""
+        if quality == "M" { quality = "" }            // «LaM» = La major
+        var out = latinCase(m[1] ?? "") + (m[2] ?? "") + quality
+        if let bass {
+            guard let b = latinAny.exec(bass), (b[3] ?? "").isEmpty else { return nil }
+            out += "/" + latinCase(b[1] ?? "") + (b[2] ?? "")
+        }
+        return out != tok && Chords.parse(out) != nil ? out : nil
+    }
+
+    /// Rewrites the Latin chords written wrong. Only touches lines that, fixed, are all chords: a
+    /// lyric in capitals («LA NOCHE») does not change.
+    static func fixChordNames(_ body: String) -> String {
+        if !latinSome.test(body) { return body }
+        return body.jsSplit("\n").map { line -> String in
+            let ts = tokens(line)
+            if ts.isEmpty { return line }
+            let fixes = ts.map { annotation.test($0.text) ? nil : fixLatin($0.text) }
+            if !fixes.contains(where: { $0 != nil }) { return line }
+            for (i, t) in ts.enumerated() where fixes[i] == nil && Chords.parse(t.text) == nil && !annotation.test(t.text) { return line }
+            var out = line
+            for i in stride(from: ts.count - 1, through: 0, by: -1) {
+                guard let f = fixes[i] else { continue }
+                let (text, col) = ts[i]
+                let padded = f + String(repeating: " ", count: max(0, text.u16len - f.u16len))
+                out = out.jsSlice(0, col) + padded + out.jsSlice(col + text.u16len)
+            }
+            return trailingSpace.replace(out, "")
+        }.joined(separator: "\n")
+    }
 }

@@ -38,6 +38,46 @@ object SongText {
 
     private fun blank(s: String) = Chords.jsTrim(s).isEmpty()
 
+    // —— Corregir acordes latinos mal escritos (fixChordNames de src/lib/song.js) ——
+    // «LA», «MIm», «SOL#7/RE» o «LaM» (mayor a la española) se reescriben a «La», «Mim»,
+    // «Sol#7/Re», «La», solo en líneas que corregidas son enteras de acordes, sin mover columnas.
+    private val LATIN_ANY = Regex("^(do|re|mi|fa|sol|la|si)([#♯b♭]?)(.*)$", RegexOption.IGNORE_CASE)
+    private val LATIN_HINT = Regex("(do|re|mi|fa|sol|la|si)", RegexOption.IGNORE_CASE)
+    private fun latinCase(r: String) = r.substring(0, 1).uppercase() + r.substring(1).lowercase()
+
+    private fun fixLatin(tok: String): String? {
+        val parts = tok.split("/")
+        if (parts.size > 2) return null
+        val m = LATIN_ANY.find(parts[0]) ?: return null
+        var quality = m.groupValues[3]
+        if (quality == "M") quality = ""
+        var out = latinCase(m.groupValues[1]) + m.groupValues[2] + quality
+        if (parts.size == 2) {
+            val b = LATIN_ANY.find(parts[1]) ?: return null
+            if (b.groupValues[3].isNotEmpty()) return null
+            out += "/" + latinCase(b.groupValues[1]) + b.groupValues[2]
+        }
+        return if (out != tok && Chords.isChord(out)) out else null
+    }
+
+    fun fixChordNames(body: String): String {
+        if (!LATIN_HINT.containsMatchIn(body)) return body
+        return body.split("\n").joinToString("\n") { line ->
+            val ts = tokens(line)
+            if (ts.isEmpty()) return@joinToString line
+            val fixes = ts.map { if (ANNOTATION.matches(it.text)) null else fixLatin(it.text) }
+            if (fixes.none { it != null }) return@joinToString line
+            if (ts.indices.any { fixes[it] == null && !Chords.isChord(ts[it].text) && !ANNOTATION.matches(ts[it].text) }) return@joinToString line
+            var out = line
+            for (i in ts.indices.reversed()) {
+                val f = fixes[i] ?: continue
+                val t = ts[i]
+                out = out.substring(0, t.col) + f.padEnd(t.text.length, ' ') + out.substring(t.col + t.text.length)
+            }
+            out.trimEnd()
+        }
+    }
+
     fun isChordLine(line: String): Boolean {
         var chords = 0
         for (t in tokens(line)) {

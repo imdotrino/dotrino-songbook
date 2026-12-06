@@ -8,6 +8,8 @@ import Foundation
 @MainActor
 final class AppModel: ObservableObject {
     enum Screen: Equatable { case library, song, edit, web }
+    /// How the library is sorted; `star` = starred first, then by title.
+    enum Sort: Equatable { case title, artist, star }
 
     /// What is being written or reviewed in the editor.
     struct Draft: Equatable {
@@ -26,12 +28,14 @@ final class AppModel: ObservableObject {
     @Published var booted = false
     @Published var songs: [Song] = []
     @Published var prefs = Prefs()
+    /// Font size and diagrams of THIS device (not synced).
+    @Published var view = ViewPrefs.load()
     @Published var screen: Screen = .library
     @Published var currentId: String?
     @Published var draft: Draft?
     @Published var toast: String?
     @Published var filter = ""
-    @Published var sortByArtist = false
+    @Published var sort: Sort = .title
     @Published var webQuery = ""
     @Published var topbarProfile: DotrinoTopbarProfile?
 
@@ -170,7 +174,7 @@ final class AppModel: ObservableObject {
         let prev = d.id.flatMap { id in songs.first { $0.id == id } }
         var song: Song
         if var p = prev {
-            p.title = d.title.jsTrim; p.artist = d.artist.jsTrim; p.body = d.body
+            p.title = d.title.jsTrim; p.artist = d.artist.jsTrim; p.body = SongText.fixChordNames(d.body)
             p.key = d.key.jsTrim.isEmpty ? nil : d.key.jsTrim; p.source = d.source; p.ts = Repo.now()
             song = p
         } else {
@@ -222,8 +226,41 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Saves the song page's pending changes (the «Save» button). Instruments that changed also
+    /// become the default for the songs that have none.
+    func saveChanges(_ id: String, _ c: SongChanges) {
+        if c.isEmpty { return }
+        patch(id) { s in
+            if let v = c.transpose { s.transpose = v }
+            if let v = c.speed { s.speed = v }
+            if let v = c.instruments { s.instruments = v }
+            if let v = c.shapes { s.shapes = v }
+        }
+        if let i = c.instruments { setPrefs { $0.instruments = i } }
+    }
+
+    /// The star of a song in the library: saved at once.
+    func toggleStar(_ id: String) { patch(id) { $0.star.toggle() } }
+
     func setPrefs(_ f: (inout Prefs) -> Void) {
         f(&prefs)
         do { try need().appendMessage(Repo.prefs, Repo.entry(prefs)) } catch { print("songbook: prefs failed:", error) }
     }
+
+    /// This device's view prefs: written at once, never to the store.
+    func setView(_ f: (inout ViewPrefs) -> Void) {
+        f(&view)
+        view.save()
+    }
+}
+
+/// What the song page changed and is not saved yet: shown at once, written with «Save». A value
+/// set back to the saved one is removed (see `SongSession`).
+struct SongChanges: Equatable {
+    var transpose: Int?
+    var speed: Int?
+    var instruments: [String]?
+    var shapes: [String: String]?
+
+    var isEmpty: Bool { transpose == nil && speed == nil && instruments == nil && shapes == nil }
 }

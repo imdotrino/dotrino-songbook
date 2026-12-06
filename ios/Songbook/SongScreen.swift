@@ -1,32 +1,128 @@
 import SwiftUI
 import UIKit
 
-/// A song: chords over the lyrics, transpose, instrument, diagrams and auto scroll — the PWA's
-/// SongView.vue.
+/// A chord whose variants are open. `at` = one occurrence in the lyrics (`line.segment`); without
+/// it, the chord of the whole song (the strip).
+struct VariantSlot: Equatable {
+    var id: String
+    var chord: String
+    var at: String?
+}
+
+/// The chord of the lyrics whose diagrams are shown in the popup.
+struct PopChord: Equatable {
+    var chord: String
+    var at: String
+}
+
+/// What the song page shows, from the saved song plus the changes not saved yet — the computed
+/// values of the PWA's SongView.vue.
+struct SongLogic {
+    let song: Song
+    let changes: SongChanges
+    /// The prefs' instruments: for a song that has none of its own.
+    let defaults: [String]
+
+    var semis: Int { changes.transpose ?? song.transpose }
+    var speed: Int { changes.speed ?? song.speed }
+    /// The instruments shown at once: the song's, or the prefs'.
+    var instruments: [String] { changes.instruments ?? song.instruments ?? defaults }
+    var shapes: [String: String]? { changes.shapes ?? song.shapes }
+
+    /// The own fingerings are only valid for the instrument they were saved with.
+    func grips(_ id: String) -> [Grip] { song.instrument == id ? (song.grips ?? []) : [] }
+
+    /// `instrument|chord` for the whole song, `instrument|chord@line.segment` for one occurrence.
+    static func slotKey(_ id: String, _ chord: String, _ at: String? = nil) -> String {
+        id + "|" + chord + (at.map { "@" + $0 } ?? "")
+    }
+
+    /// Does this occurrence have a variant of its own?
+    func hasOwnShape(_ id: String, _ chord: String, _ at: String) -> Bool { shapes?[Self.slotKey(id, chord, at)] != nil }
+
+    /// The index of the variant shown: the occurrence's own, else the song's, else the first.
+    func variantOf(_ id: String, _ chord: String, _ at: String? = nil) -> Int {
+        let own = at.flatMap { shapes?[Self.slotKey(id, chord, $0)] }
+        guard let saved = own ?? shapes?[Self.slotKey(id, chord)] else { return 0 }
+        return Voicings.options(chord, id, grips(id)).firstIndex { Voicings.shapeKey($0.voicing.frets) == saved } ?? 0
+    }
+}
+
+/// The song page's state that is not saved: the changes (until «Save»), the open variants, the
+/// popup and the instrument menu. A new one for each song (the screen has `.id(currentId)`).
+@MainActor
+final class SongSession: ObservableObject {
+    @Published var changes = SongChanges()
+    @Published var openVariants: VariantSlot?
+    @Published var popChord: PopChord?
+    @Published var instOpen = false
+
+    // A value set back to the saved one is no longer a change.
+    func setTranspose(_ n: Int, _ song: Song) { changes.transpose = n == song.transpose ? nil : n }
+    func setSpeed(_ n: Int, _ song: Song) { changes.speed = n == song.speed ? nil : n }
+    func setInstruments(_ v: [String], _ song: Song) { changes.instruments = v == song.instruments ? nil : v }
+    func setShapes(_ v: [String: String], _ song: Song) { changes.shapes = v == song.shapes ? nil : v }
+
+    func isOpen(_ id: String, _ chord: String, _ at: String? = nil) -> Bool {
+        openVariants == VariantSlot(id: id, chord: chord, at: at)
+    }
+
+    func toggleVariants(_ id: String, _ chord: String, _ at: String? = nil) {
+        openVariants = isOpen(id, chord, at) ? nil : VariantSlot(id: id, chord: chord, at: at)
+    }
+
+    /// Picks variant `i` of the open chord: for the whole song from the strip, for THAT occurrence
+    /// from the popup.
+    func pickVariant(_ i: Int, _ l: SongLogic) {
+        guard let o = openVariants else { return }
+        let opts = Voicings.options(o.chord, o.id, l.grips(o.id))
+        guard opts.indices.contains(i) else { return }
+        var next = l.shapes ?? [:]
+        next[SongLogic.slotKey(o.id, o.chord, o.at)] = Voicings.shapeKey(opts[i].voicing.frets)
+        setShapes(next, l.song)
+        openVariants = nil
+    }
+
+    /// Adds or removes an instrument. The last one is not removed (its pill is disabled): with
+    /// none there would be no diagrams to show.
+    func toggleInstrument(_ id: String, _ l: SongLogic) {
+        let on = l.instruments.contains(id)
+        if on && l.instruments.count == 1 { return }
+        setInstruments(Voicings.ids.filter { $0 == id ? !on : l.instruments.contains($0) }, l.song)
+    }
+
+    func showChord(_ chord: String, _ at: String) {
+        popChord = popChord?.at == at ? nil : PopChord(chord: chord, at: at)
+        if openVariants?.at != nil { openVariants = nil }
+    }
+
+    func closePop() {
+        popChord = nil
+        if openVariants?.at != nil { openVariants = nil }
+    }
+}
+
+/// A song: chords over the lyrics, transpose, instruments, diagrams and their variants, and auto
+/// scroll — the PWA's SongView.vue.
 struct SongScreen: View {
     @ObservedObject var m: AppModel
+    @StateObject private var session = SongSession()
     @State private var playing = false
-    @State private var popChord: String?
     @State private var confirming = false
 
     var body: some View {
         if let song = m.current {
+            let l = SongLogic(song: song, changes: session.changes, defaults: m.prefs.instruments)
             let parsed = SongText.parse(song.body)
-            let semis = song.transpose
-            let tr = SongText.transposer(parsed.chords, semis)
-            let instrument = song.instrument ?? m.prefs.instrument
-            let grips = song.instrument == instrument ? (song.grips ?? []) : []
-            let speed = song.speed
+            let tr = SongText.transposer(parsed.chords, l.semis)
             ZStack(alignment: .bottom) {
-                AutoScroll(playing: playing, pxPerSecond: 6 + Double(speed) * 7, onEnd: { stop() }) {
-                    SongBody(m: m, song: song, parsed: parsed, tr: tr, instrument: instrument, grips: grips,
-                             onChord: { c in popChord = popChord == c ? nil : c }, onDelete: { confirming = true })
+                AutoScroll(playing: playing, pxPerSecond: 6 + Double(l.speed) * 7, onEnd: { stop() }) {
+                    SongBody(m: m, session: session, l: l, parsed: parsed, tr: tr, onDelete: { confirming = true })
                 }
-                scroller(song, speed)
-                if let c = popChord {
-                    Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { popChord = nil }
-                    ChordDiagramView(name: c, instrument: instrument, grips: grips).scaleEffect(1.6)
-                        .frame(maxHeight: .infinity, alignment: .center).accessibilityIdentifier("chord-pop")
+                scroller(l)
+                if let pop = session.popChord {
+                    Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { session.closePop() }
+                    popup(pop, l)
                 }
             }
             .onDisappear { stop() }
@@ -37,15 +133,45 @@ struct SongScreen: View {
         }
     }
 
-    private func scroller(_ song: Song, _ speed: Int) -> some View {
+    /// The chord tapped in the lyrics: its diagram for every instrument shown, side by side. A
+    /// tap opens its variants here, and the one picked is only for THAT occurrence.
+    private func popup(_ pop: PopChord, _ l: SongLogic) -> some View {
+        let row = HStack(alignment: .top, spacing: 12) {
+            ForEach(l.instruments, id: \.self) { id in
+                VStack(spacing: 6) {
+                    ChordDiagramView(name: pop.chord, instrument: id, grips: l.grips(id), variant: l.variantOf(id, pop.chord, pop.at),
+                                     selected: session.isOpen(id, pop.chord, pop.at), hint: t("song.variants"), zoom: 1.6) {
+                        session.toggleVariants(id, pop.chord, pop.at)
+                    }
+                    if l.instruments.count > 1 { Text(t("instruments.\(id)")).font(.footnote).foregroundColor(Palette.muted) }
+                }
+            }
+        }
+        return VStack(spacing: 10) {
+            ViewThatFits(in: .horizontal) {
+                row
+                ScrollView(.horizontal, showsIndicators: false) { row }
+            }
+            if let o = session.openVariants, o.at == pop.at {
+                VariantsRow(slot: o, l: l, session: session)
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+        .padding(.horizontal, 8)
+        .frame(maxHeight: .infinity, alignment: .center)
+        .accessibilityElement(children: .contain).accessibilityIdentifier("chord-pop")
+    }
+
+    private func scroller(_ l: SongLogic) -> some View {
         HStack(spacing: 8) {
-            RoundButton(label: "−", help: t("song.slower"), id: "speed-down") { m.patch(song.id) { $0.speed = max(1, speed - 1) } }
+            RoundButton(label: "−", help: t("song.slower"), id: "speed-down") { session.setSpeed(max(1, l.speed - 1), l.song) }
             Button { playing ? stop() : play() } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 20)).foregroundColor(Palette.onAccent)
                     .frame(width: 48, height: 48).background(Circle().fill(Palette.accent))
             }.buttonStyle(.plain).accessibilityLabel(playing ? t("song.pause") : t("song.play")).accessibilityIdentifier("autoscroll")
-            Text(t("song.speed", ["n": speed])).font(.footnote).foregroundColor(Palette.muted).frame(minWidth: 84).accessibilityIdentifier("speed")
-            RoundButton(label: "+", help: t("song.faster"), id: "speed-up") { m.patch(song.id) { $0.speed = min(10, speed + 1) } }
+            Text(t("song.speed", ["n": l.speed])).font(.footnote).foregroundColor(Palette.muted).frame(minWidth: 84).accessibilityIdentifier("speed")
+            RoundButton(label: "+", help: t("song.faster"), id: "speed-up") { session.setSpeed(min(10, l.speed + 1), l.song) }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(Capsule().fill(Palette.card).shadow(color: .black.opacity(0.12), radius: 8, y: 2))
@@ -65,22 +191,47 @@ struct SongScreen: View {
     }
 }
 
-/// What scrolls: title, controls, the strip of diagrams and the sheet.
+/// The variants of the open chord, in one row that scrolls sideways (no wrapping). Picking one
+/// applies it (`SongSession.pickVariant`).
+struct VariantsRow: View {
+    let slot: VariantSlot
+    let l: SongLogic
+    @ObservedObject var session: SongSession
+
+    var body: some View {
+        let count = Voicings.options(slot.chord, slot.id, l.grips(slot.id)).count
+        let current = l.variantOf(slot.id, slot.chord, slot.at)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(0..<count, id: \.self) { i in
+                    ChordDiagramView(name: slot.chord, instrument: slot.id, grips: l.grips(slot.id), variant: i,
+                                     selected: i == current, hint: t("song.useVariant")) { session.pickVariant(i, l) }
+                }
+            }.padding(8)
+        }
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.bg))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(t("song.variantsOf", ["chord": slot.chord]))
+        .accessibilityIdentifier("chord-variants")
+    }
+}
+
+/// What scrolls: title, controls, the strips of diagrams and the sheet.
 struct SongBody: View {
     @ObservedObject var m: AppModel
-    let song: Song
+    @ObservedObject var session: SongSession
+    let l: SongLogic
     let parsed: ParsedSong
     let tr: (String) -> String
-    let instrument: String
-    let grips: [Grip]
-    let onChord: (String) -> Void
     let onDelete: () -> Void
 
-    private var scale: CGFloat { CGFloat(m.prefs.fontScale) }
+    private var song: Song { l.song }
+    private var scale: CGFloat { CGFloat(m.view.fontScale) }
 
     var body: some View {
         let chords = parsed.chords.map(tr)
-        let key = SongText.displayKey(song.key, parsed.chords, song.transpose)
+        let key = SongText.displayKey(song.key, parsed.chords, l.semis)
         VStack(alignment: .leading, spacing: 10) {
             BackRow { m.back() }
             HStack(alignment: .top) {
@@ -90,17 +241,21 @@ struct SongBody: View {
                 }
                 Spacer()
                 Button(t("song.edit")) { m.edit(song) }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-edit")
+                // Only while there are changes: transpose, speed, instruments and variants are
+                // written to the song here, not when they are touched.
+                if !session.changes.isEmpty {
+                    Button(t("song.save")) { save() }.buttonStyle(Pill(filled: true, small: true)).accessibilityIdentifier("song-save")
+                }
                 Button(t("song.remove")) { onDelete() }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-remove")
             }
             controls(key)
-            if m.prefs.diagrams && !chords.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(chords, id: \.self) { c in ChordDiagramView(name: c, instrument: instrument, grips: grips).id(c + instrument) }
-                    }.padding(.vertical, 2)
-                }.accessibilityIdentifier("chord-strip")
+            if session.instOpen { instrumentMenu }
+            if m.view.diagrams && !chords.isEmpty {
+                ForEach(l.instruments, id: \.self) { id in strip(id, chords) }
             }
-            Sheet(lines: parsed.lines, tr: tr, scale: scale, onChord: onChord)
+            Sheet(lines: parsed.lines, tr: tr, scale: scale,
+                  isOwn: { c, at in l.instruments.contains { l.hasOwnShape($0, c, at) } },
+                  onChord: { c, at in session.showChord(c, at) })
                 .accessibilityElement(children: .contain).accessibilityIdentifier("song-sheet")   // contain: the chords keep their own id
             if let src = song.source, let url = URL(string: src) {
                 Link(destination: url) { Text("\(t("song.source")): \(src)").font(.footnote).foregroundColor(Palette.muted).multilineTextAlignment(.leading) }
@@ -108,6 +263,25 @@ struct SongBody: View {
             }
         }
         .padding(14).padding(.bottom, 96)
+    }
+
+    /// One instrument's diagrams. A tap opens that chord's variants below, for the whole song.
+    private func strip(_ id: String, _ chords: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if l.instruments.count > 1 { Text(t("instruments.\(id)")).font(.footnote).foregroundColor(Palette.muted) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(chords.enumerated()), id: \.offset) { _, c in
+                        ChordDiagramView(name: c, instrument: id, grips: l.grips(id), variant: l.variantOf(id, c),
+                                         selected: session.isOpen(id, c), hint: t("song.variants")) { session.toggleVariants(id, c) }
+                    }
+                }.padding(.vertical, 2)
+            }.accessibilityElement(children: .contain).accessibilityIdentifier("chord-strip")
+            if let o = session.openVariants, o.id == id, o.at == nil {
+                VariantsRow(slot: o, l: l, session: session)
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("chord-strip-\(id)")
     }
 
     private func controls(_ key: String) -> some View {
@@ -118,28 +292,31 @@ struct SongBody: View {
                     VStack(spacing: 0) {
                         Text(t("song.key")).font(.caption2).foregroundColor(Palette.muted)
                         Text(key.isEmpty ? "—" : key).font(.headline).foregroundColor(Palette.text)
-                        if song.transpose != 0 { Text(song.transpose > 0 ? "+\(song.transpose)" : "\(song.transpose)").font(.caption2).foregroundColor(Palette.text) }
+                        if l.semis != 0 { Text(l.semis > 0 ? "+\(l.semis)" : "\(l.semis)").font(.caption2).foregroundColor(Palette.text) }
                     }.frame(minWidth: 52)
                 }.buttonStyle(.plain).accessibilityLabel(t("song.reset")).accessibilityValue(key).accessibilityIdentifier("transpose-reset")
                 RoundButton(label: "+", help: t("song.up"), id: "transpose-up") { transpose(1) }
             }
-            Menu {
-                Picker(t("song.instrument"), selection: Binding(get: { instrument }, set: { pick($0) })) {
-                    ForEach(Voicings.ids, id: \.self) { Text(t("instruments.\($0)")).tag($0) }
-                }
-            } label: {
+            Button { session.instOpen.toggle() } label: {
                 HStack(spacing: 4) {
-                    Text(t("instruments.\(instrument)")).foregroundColor(Palette.text)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundColor(Palette.muted)
+                    ForEach(l.instruments, id: \.self) { id in
+                        Text(t("instruments.\(id)")).font(.subheadline).foregroundColor(Palette.onAccent).lineLimit(1)
+                            .padding(.horizontal, 9).padding(.vertical, 3).background(Capsule().fill(Palette.accent))
+                    }
+                    Text("▾").foregroundColor(Palette.muted)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Palette.card2)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
-            }.accessibilityLabel(t("song.instrument")).accessibilityIdentifier("instrument")
+                .padding(.horizontal, 6).padding(.vertical, 5)
+                .background(Capsule().fill(Palette.card)).overlay(Capsule().stroke(Palette.line))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(t("song.instrument"))
+            .accessibilityValue(l.instruments.map { t("instruments.\($0)") }.joined(separator: ", "))
+            .accessibilityIdentifier("instrument")
             HStack(spacing: 6) {
                 RoundButton(label: "A−", help: t("song.smaller"), id: "font-down") { font(-0.1) }
                 RoundButton(label: "A+", help: t("song.bigger"), id: "font-up") { font(0.1) }
             }
-            Toggle(isOn: Binding(get: { m.prefs.diagrams }, set: { v in m.setPrefs { $0.diagrams = v } })) {
+            Toggle(isOn: Binding(get: { m.view.diagrams }, set: { v in m.setView { $0.diagrams = v } })) {
                 Text(t("song.diagrams")).foregroundColor(Palette.text)
             }.toggleStyle(.switch).tint(Palette.accent).fixedSize().accessibilityIdentifier("toggle-diagrams")
         }
@@ -148,36 +325,63 @@ struct SongBody: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.line))
     }
 
+    /// Every instrument as a pill: ✓ shown, + not shown. The last one shown cannot be removed.
+    private var instrumentMenu: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Voicings.ids, id: \.self) { id in
+                let on = l.instruments.contains(id)
+                let locked = on && l.instruments.count == 1
+                Button { session.toggleInstrument(id, l) } label: {
+                    Text((on ? "✓ " : "+ ") + t("instruments.\(id)")).font(.subheadline)
+                        .foregroundColor(on ? Palette.onAccent : Palette.text)
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(Capsule().fill(on ? Palette.accent : Color.clear))
+                        .overlay(Capsule().stroke(on ? Palette.accent : Palette.line))
+                }
+                .buttonStyle(.plain).disabled(locked).opacity(locked ? 0.7 : 1)
+                .accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("instrument-\(id)")
+            }
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 10, y: 3))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
+        .accessibilityElement(children: .contain).accessibilityLabel(t("song.instrument"))
+    }
+
     private func transpose(_ d: Int) {
-        var n = song.transpose + d
+        var n = l.semis + d
         if n > 6 { n -= 12 }
         if n < -5 { n += 12 }
         if d == 0 { n = 0 }
-        m.patch(song.id) { $0.transpose = n }
+        session.setTranspose(n, song)
     }
 
-    private func pick(_ v: String) {
-        m.patch(song.id) { $0.instrument = v }
-        m.setPrefs { $0.instrument = v }
+    private func save() {
+        m.saveChanges(song.id, session.changes)
+        session.changes = SongChanges()
     }
 
+    /// Font size: this device only, written at once (no «Save»).
     private func font(_ d: Double) {
-        let v = (min(2, max(0.7, m.prefs.fontScale + d)) * 10).rounded() / 10
-        m.setPrefs { $0.fontScale = v }
+        let v = (min(2, max(0.7, m.view.fontScale + d)) * 10).rounded() / 10
+        m.setView { $0.fontScale = v }
     }
 }
 
-/// The lines of the song. Each chord stays over its syllable, and a line wraps by segments.
+/// The lines of the song. Each chord stays over its syllable, and a line wraps by segments. A
+/// chord's occurrence is `line.segment` (indexes in the parsed lines); one with a variant of its
+/// own is underlined with dots.
 struct Sheet: View {
     let lines: [Line]
     let tr: (String) -> String
     let scale: CGFloat
-    let onChord: (String) -> Void
+    let isOwn: (String, String) -> Bool
+    let onChord: (String, String) -> Void
 
     var body: some View {
         let size = 17 * scale
         VStack(alignment: .leading, spacing: 3 * scale) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+            ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
                 switch line {
                 case .section(let label):
                     Text(label).font(.system(size: size * 0.95, weight: .bold)).foregroundColor(Palette.accent).padding(.top, size * 0.6)
@@ -190,20 +394,20 @@ struct Sheet: View {
                 case .lyric(let text):
                     Text(text).font(.system(size: size)).foregroundColor(Palette.text).fixedSize(horizontal: false, vertical: true)
                 case .pair(let segs):
-                    segments(segs, size: size, only: false)
+                    segments(segs, line: i, size: size, only: false)
                 case .chords(let segs):
-                    segments(segs, size: size, only: true)
+                    segments(segs, line: i, size: size, only: true)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func segments(_ segs: [Segment], size: CGFloat, only: Bool) -> some View {
+    private func segments(_ segs: [Segment], line: Int, size: CGFloat, only: Bool) -> some View {
         FlowLayout(spacing: only ? size * 0.4 : 0, lineSpacing: 2) {
-            ForEach(Array(segs.enumerated()), id: \.offset) { _, s in
+            ForEach(Array(segs.enumerated()), id: \.offset) { j, s in
                 VStack(alignment: .leading, spacing: 0) {
-                    chordCell(s, size: size)
+                    chordCell(s, at: "\(line).\(j)", size: size)
                     if !only {
                         // Spaces as no-break spaces: a trailing space keeps its width.
                         Text((s.text.isEmpty ? " " : s.text).replacingOccurrences(of: " ", with: "\u{00A0}"))
@@ -214,14 +418,16 @@ struct Sheet: View {
         }
     }
 
-    @ViewBuilder private func chordCell(_ s: Segment, size: CGFloat) -> some View {
+    @ViewBuilder private func chordCell(_ s: Segment, at: String, size: CGFloat) -> some View {
         if let c = s.chord {
             if s.ann {
                 Text(c).font(.system(size: size)).foregroundColor(Palette.muted).padding(.trailing, size * 0.35).fixedSize()
             } else {
                 let name = tr(c)
-                Button { onChord(name) } label: {
-                    Text(name).font(.system(size: size, weight: .bold)).foregroundColor(Palette.accent).padding(.trailing, size * 0.35).fixedSize()
+                Button { onChord(name, at) } label: {
+                    Text(name).font(.system(size: size, weight: .bold)).foregroundColor(Palette.accent)
+                        .underline(isOwn(name, at), pattern: .dot, color: Palette.accent)
+                        .padding(.trailing, size * 0.35).fixedSize()
                 }.buttonStyle(.plain).accessibilityIdentifier("chord")
             }
         } else {

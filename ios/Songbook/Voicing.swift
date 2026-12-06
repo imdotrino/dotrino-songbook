@@ -159,3 +159,32 @@ enum Voicings {
         return (Voicing(frets: frets, base: base, barre: barre), score)
     }
 }
+
+/// One of a chord's variants: `own` = the user's own fingering (from smartChord).
+struct VoicingOption: Equatable {
+    var voicing: Voicing
+    var own: Bool
+}
+
+extension Voicings {
+    private static func sameQuality(_ q: String) -> String { q == "7M" || q == "7+" ? "maj7" : q }
+
+    /// THE VARIANTS OF A CHORD on an instrument — the PWA's `optionsFor`: the user's own
+    /// fingering (smartChord), if there is one for that chord and that number of strings, first;
+    /// then the generated ones.
+    static func options(_ name: String, _ instrumentId: String, _ grips: [Grip] = []) -> [VoicingOption] {
+        let list = voicings(name, instrumentId).map { VoicingOption(voicing: $0, own: false) }
+        guard let c = Chords.parse(name), let n = instruments[instrumentId]?.tuning.count else { return list }
+        guard let g = grips.first(where: { $0.root == c.root && $0.bass == (c.bass ?? c.root)
+            && sameQuality($0.quality) == sameQuality(c.quality) && $0.frets.count == n }) else { return list }
+        let frets: [Int?] = g.frets.map { $0 < 0 ? nil : $0 }
+        let pressed = frets.compactMap { $0 }.filter { $0 > 0 }
+        let maxF = pressed.max() ?? 0, minF = pressed.min() ?? 0
+        return [VoicingOption(voicing: Voicing(frets: frets, base: maxF <= 4 ? 1 : minF, barre: nil), own: true)] + list
+    }
+
+    /// A variant's frets as text, to save it (`x,3,2,0,1,0`) — the PWA's `shapeKey`.
+    static func shapeKey(_ frets: [Int?]) -> String {
+        frets.map { $0.map(String.init) ?? "x" }.joined(separator: ",")
+    }
+}

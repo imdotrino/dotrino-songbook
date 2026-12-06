@@ -115,13 +115,20 @@ struct LibraryView: View {
     @ObservedObject var m: AppModel
     @State private var picking = false
 
+    /// The star when it is on (the PWA's #e0a800).
+    static let gold = Color(hex: 0xE0A800)
+
     private static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil) }
 
     private var list: [Song] {
         let q = Self.fold(m.filter.jsTrim)
         let rows = q.isEmpty ? m.songs : m.songs.filter { Self.fold("\($0.title) \($0.artist)").contains(q) || Self.fold($0.body).contains(q) }
-        let key: (Song) -> String = m.sortByArtist ? { Self.fold("\($0.artist.isEmpty ? "~" : $0.artist) \($0.title)") } : { Self.fold($0.title) }
-        return rows.sorted { key($0).localizedCompare(key($1)) == .orderedAscending }
+        let key: (Song) -> String = m.sort == .artist ? { Self.fold("\($0.artist.isEmpty ? "~" : $0.artist) \($0.title)") } : { Self.fold($0.title) }
+        let stars = m.sort == .star
+        return rows.sorted { a, b in
+            if stars && a.star != b.star { return a.star }   // starred first
+            return key(a).localizedCompare(key(b)) == .orderedAscending
+        }
     }
 
     var body: some View {
@@ -135,11 +142,11 @@ struct LibraryView: View {
                     Button(t("library.web")) { m.webQuery = m.filter.jsTrim; m.screen = .web }.buttonStyle(Pill(small: true)).accessibilityIdentifier("web-search")
                 }
                 if !m.songs.isEmpty {
-                    HStack {
-                        Text(t("library.count", ["count": rows.count])).font(.footnote).foregroundColor(Palette.muted)
-                        Spacer()
-                        sortChip(t("library.byTitle"), on: !m.sortByArtist) { m.sortByArtist = false }
-                        sortChip(t("library.byArtist"), on: m.sortByArtist) { m.sortByArtist = true }
+                    let count = Text(t("library.count", ["count": rows.count])).font(.footnote).foregroundColor(Palette.muted)
+                    // One row when it fits; on a narrow phone the count goes above the sort chips.
+                    ViewThatFits(in: .horizontal) {
+                        HStack { count; Spacer(); sortChips }
+                        VStack(alignment: .leading, spacing: 6) { count; HStack(spacing: 6) { sortChips } }
                     }.padding(.top, 6)
                 }
                 if m.songs.isEmpty {
@@ -149,16 +156,26 @@ struct LibraryView: View {
                     Text(t("library.none")).foregroundColor(Palette.muted).frame(maxWidth: .infinity).padding(.top, 40)
                 }
                 ForEach(rows) { s in
-                    Button { m.open(s.id) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(s.title).font(.body.bold()).foregroundColor(Palette.text).lineLimit(1)
-                            Text(s.artist.isEmpty ? t("library.noArtist") : s.artist).font(.subheadline).foregroundColor(Palette.muted).lineLimit(1)
+                    ZStack(alignment: .trailing) {
+                        Button { m.open(s.id) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(s.title).font(.body.bold()).foregroundColor(Palette.text).lineLimit(1)
+                                Text(s.artist.isEmpty ? t("library.noArtist") : s.artist).font(.subheadline).foregroundColor(Palette.muted).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 14).padding(.trailing, 48).padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityIdentifier("song-item")
+                        // The star: saved at once, no «Save».
+                        Button { m.toggleStar(s.id) } label: {
+                            Text(s.star ? "★" : "☆").font(.system(size: 22)).foregroundColor(s.star ? Self.gold : Palette.muted)
+                                .frame(width: 40, height: 40).contentShape(Rectangle())
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityIdentifier("song-item")
+                        .buttonStyle(.plain).padding(.trailing, 4)
+                        .accessibilityLabel(t("library.star")).accessibilityAddTraits(s.star ? .isSelected : [])
+                        .accessibilityIdentifier("song-star")
+                    }
                 }
             }.padding(14)
         }
@@ -168,6 +185,12 @@ struct LibraryView: View {
             case .failure(let e): m.say(t("importer.failed", ["message": "\(e.localizedDescription)"]))
             }
         }
+    }
+
+    @ViewBuilder private var sortChips: some View {
+        sortChip(t("library.byTitle"), on: m.sort == .title) { m.sort = .title }
+        sortChip(t("library.byArtist"), on: m.sort == .artist) { m.sort = .artist }
+        sortChip("★ " + t("library.byStar"), on: m.sort == .star) { m.sort = .star }.accessibilityIdentifier("sort-star")
     }
 
     private func sortChip(_ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {

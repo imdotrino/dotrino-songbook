@@ -4,8 +4,13 @@ import Foundation
 // What Songbook keeps in the user's store: the SAME shapes as the PWA's src/lib/repo.js, so the
 // vault backup carries them between the PWA and this app.
 //
-//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, source?, created, ts }
-//   songbook.prefs   { id: 'prefs', instrument, fontScale, diagrams, ts }
+//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instruments?, instrument?, grips?, shapes?, star?, source?, created, ts }
+//   songbook.prefs   { id: 'prefs', instruments, ts }
+//
+// The font size and the diagrams are not here: they belong to THIS device's screen (`ViewPrefs`).
+//
+// `instruments`: the ones shown at once (their diagrams, one strip each). The song's `instrument`
+// is the one of its own fingerings (`grips`, from smartChord): they are only valid for it.
 
 struct Song: Identifiable, Equatable {
     var id: String
@@ -15,17 +20,55 @@ struct Song: Identifiable, Equatable {
     var key: String?
     var transpose: Int
     var speed: Int
+    /// The ones shown in this song; without them, the prefs' ones.
+    var instruments: [String]? = nil
+    /// The instrument of the own fingerings (`grips`).
     var instrument: String?
     var grips: [Grip]?
+    /// The chosen variant of each chord: `instrument|chord` (whole song) or
+    /// `instrument|chord@line.segment` (one occurrence) → frets (`x,3,2,0,1,0`).
+    var shapes: [String: String]? = nil
+    var star = false
     var source: String?
     var created: Int64
     var ts: Int64
+    /// The entry as it is in the store. Writing goes ON TOP of it: what this app does not know
+    /// (fields the PWA added later) is not lost.
+    var raw: [String: JSON] = [:]
 }
 
 struct Prefs: Equatable {
-    var instrument = "guitar"
+    /// At least one.
+    var instruments = ["guitar"]
+}
+
+/// How a song looks on THIS device: font size and diagrams. They hold for every song and do not
+/// travel to the other devices (a phone and a tablet want different sizes): UserDefaults, the
+/// same key as the PWA's `localStorage` (src/lib/view.js).
+struct ViewPrefs: Equatable {
     var fontScale = 1.0
     var diagrams = true
+
+    static let key = "songbook.view"
+
+    static func load(_ d: UserDefaults = .standard) -> ViewPrefs {
+        guard let raw = d.string(forKey: key) else { return ViewPrefs() }
+        let v: JSON
+        do { v = try JSON.parse(raw) } catch {
+            print("songbook: view prefs unreadable, using defaults:", error)
+            return ViewPrefs()
+        }
+        var out = ViewPrefs()
+        if let f = Repo.num(v["fontScale"]), f.isFinite { out.fontScale = min(2, max(0.7, f)) }
+        out.diagrams = v["diagrams"]?.bool != false
+        return out
+    }
+
+    func save(_ d: UserDefaults = .standard) {
+        let f = (fontScale * 10).rounded() / 10
+        let scale: JSON = f == f.rounded() ? .int(Int64(f)) : .double(f)
+        d.set(JSON.object(["fontScale": scale, "diagrams": .bool(diagrams)]).text, forKey: Self.key)
+    }
 }
 
 enum Repo {
@@ -43,7 +86,7 @@ enum Repo {
     }
 
     static func song(_ e: JSON) -> Song? {
-        guard let id = e["id"]?.string ?? e["id"].flatMap(num).map({ String(Int64($0)) }) else { return nil }
+        guard let raw = e.object, let id = e["id"]?.string ?? e["id"].flatMap(num).map({ String(Int64($0)) }) else { return nil }
         let speed = num(e["speed"]).map { Int(min(10, max(1, $0)).rounded()) } ?? 3
         let transpose: Int = { if case .int(let n)? = e["transpose"] { return Int(n) }; return 0 }()
         let inst = e["instrument"]?.string.flatMap { Voicings.ids.contains($0) ? $0 : nil }
@@ -57,30 +100,57 @@ enum Repo {
         }
         let ts = Int64(num(e["ts"]) ?? 0)
         let created = Int64(num(e["created"]) ?? Double(ts))
-        return Song(id: id, title: e["title"]?.string ?? "", artist: e["artist"]?.string ?? "", body: e["body"]?.string ?? "",
+        let instruments = cleanInstruments(e["instruments"])
+        return Song(id: id, title: e["title"]?.string ?? "", artist: e["artist"]?.string ?? "",
+                    body: e["body"]?.string.map(SongText.fixChordNames) ?? "",
                     key: e["key"]?.string.flatMap { $0.isEmpty ? nil : $0 }, transpose: transpose, speed: speed,
-                    instrument: inst, grips: grips, source: e["source"]?.string, created: created == 0 ? ts : created, ts: ts)
+                    instruments: instruments.isEmpty ? nil : instruments, instrument: inst, grips: grips,
+                    shapes: cleanShapes(e["shapes"]), star: e["star"]?.bool == true,
+                    source: e["source"]?.string, created: created == 0 ? ts : created, ts: ts, raw: raw)
     }
 
+    /// The valid instruments of a list, without repeats and in the order of `Voicings.ids`. Empty
+    /// if none is left: whoever uses it decides (the song uses the prefs).
+    static func cleanInstruments(_ v: JSON?) -> [String] {
+        guard let a = v?.array else { return [] }
+        let names = a.compactMap(\.string)
+        return Voicings.ids.filter { names.contains($0) }
+    }
+
+    static let shapeKeyRe = Re("^[a-z]+\\|.+$")
+
+    static func cleanShapes(_ v: JSON?) -> [String: String]? {
+        guard let o = v?.object else { return nil }
+        var out: [String: String] = [:]
+        for (k, x) in o { if let s = x.string, shapeKeyRe.test(k) { out[k] = s } }
+        return out.isEmpty ? nil : out
+    }
+
+    /// The entry to write: the stored one (`raw`) with the known fields on top. An optional field
+    /// that is now empty is removed, as the PWA's `strip` leaves out what is `undefined`.
     static func entry(_ s: Song) -> JSON {
-        var o: [String: JSON] = [
-            "id": .string(s.id), "title": .string(s.title), "artist": .string(s.artist), "body": .string(s.body),
-            "transpose": .int(Int64(s.transpose)), "speed": .int(Int64(s.speed)), "created": .int(s.created), "ts": .int(s.ts),
-        ]
-        if let k = s.key { o["key"] = .string(k) }
-        if let i = s.instrument { o["instrument"] = .string(i) }
-        if let src = s.source { o["source"] = .string(src) }
-        if let g = s.grips {
-            o["grips"] = .array(g.map { .object(["root": .int(Int64($0.root)), "quality": .string($0.quality), "bass": .int(Int64($0.bass)),
-                                               "frets": .array($0.frets.map { .int(Int64($0)) })]) })
-        }
+        var o = s.raw
+        o["id"] = .string(s.id); o["title"] = .string(s.title); o["artist"] = .string(s.artist); o["body"] = .string(s.body)
+        o["transpose"] = .int(Int64(s.transpose)); o["speed"] = .int(Int64(s.speed)); o["created"] = .int(s.created); o["ts"] = .int(s.ts)
+        // An empty optional field is REMOVED (not written as null): `JSON` takes `nil` as a literal.
+        func put(_ k: String, _ v: JSON?) { if let v { o[k] = v } else { o.removeValue(forKey: k) } }
+        put("key", s.key.map { JSON.string($0) })
+        put("instruments", s.instruments.map { JSON.array($0.map { JSON.string($0) }) })
+        put("instrument", s.instrument.map { JSON.string($0) })
+        put("source", s.source.map { JSON.string($0) })
+        put("shapes", s.shapes.map { JSON.object($0.mapValues { JSON.string($0) }) })
+        put("star", s.star ? JSON.bool(true) : Optional<JSON>.none)
+        put("grips", s.grips.map { g in
+            JSON.array(g.map { JSON.object(["root": .int(Int64($0.root)), "quality": .string($0.quality), "bass": .int(Int64($0.bass)),
+                                            "frets": .array($0.frets.map { .int(Int64($0)) })]) })
+        })
         return .object(o)
     }
 
     /// A song ready to save: new id if it has none, `ts` now (otherwise the vault does not notice).
     static func make(_ d: SongDraft, id: String? = nil, created: Int64? = nil) -> Song {
         let now = now()
-        return Song(id: id ?? UUID().uuidString.lowercased(), title: d.title, artist: d.artist, body: d.body,
+        return Song(id: id ?? UUID().uuidString.lowercased(), title: d.title, artist: d.artist, body: SongText.fixChordNames(d.body),
                     key: d.key.flatMap { $0.isEmpty ? nil : $0 }, transpose: d.transpose ?? 0, speed: min(10, max(1, d.speed ?? 3)),
                     instrument: d.instrument.flatMap { Voicings.ids.contains($0) ? $0 : nil }, grips: d.grips, source: d.source,
                     created: created ?? now, ts: now)
@@ -88,17 +158,11 @@ enum Repo {
 
     static func prefs(_ rows: [JSON]) -> Prefs {
         guard let p = rows.filter({ $0["id"]?.string == "prefs" }).max(by: { (num($0["ts"]) ?? 0) < (num($1["ts"]) ?? 0) }) else { return Prefs() }
-        var out = Prefs()
-        if let i = p["instrument"]?.string, Voicings.ids.contains(i) { out.instrument = i }
-        if let f = num(p["fontScale"]) { out.fontScale = f }
-        out.diagrams = p["diagrams"]?.bool != false
-        return out
+        let i = cleanInstruments(p["instruments"])
+        return i.isEmpty ? Prefs() : Prefs(instruments: i)
     }
 
     static func entry(_ p: Prefs) -> JSON {
-        // fontScale is a fraction (1.1): JSON keeps it as a double, as the PWA writes it.
-        let f = (p.fontScale * 10).rounded() / 10
-        let scale: JSON = f == f.rounded() ? .int(Int64(f)) : .double(f)
-        return .object(["id": "prefs", "instrument": .string(p.instrument), "fontScale": scale, "diagrams": .bool(p.diagrams), "ts": .int(now())])
+        .object(["id": "prefs", "instruments": .array(p.instruments.map { .string($0) }), "ts": .int(now())])
     }
 }

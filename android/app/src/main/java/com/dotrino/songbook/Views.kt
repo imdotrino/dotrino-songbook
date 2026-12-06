@@ -48,13 +48,17 @@ class FlowLayout(context: Context) : ViewGroup(context) {
 }
 
 /**
- * The diagram of a chord on the chosen instrument (the PWA's ChordDiagram.vue). A tap shows the
- * next fingering; the user's own grip, if there is one, comes first, with an accent border.
+ * The diagram of a chord on one instrument (the PWA's ChordDiagram.vue), showing the variant
+ * `variant` of [options] (the user's own grip, if any, first, with an accent border). A tap calls
+ * [onSelect]; [selected] draws it outlined (its variants are open).
  */
-class ChordDiagramView(context: Context, val chord: String, val instrument: String, grips: List<Grip>, private val scale: Float = 1f) : View(context) {
+class ChordDiagramView(
+    context: Context, val chord: String, val instrument: String, grips: List<Grip>, private val scale: Float = 1f,
+    variant: Int = 0, private val selected: Boolean = false, onSelect: (() -> Unit)? = null,
+) : View(context) {
     private val own: Voicing? = ownGrip(chord, instrument, grips)
-    private val options: List<Voicing> = listOfNotNull(own) + Voicings.forChord(chord, instrument)
-    private var index = 0
+    private val options: List<Voicing> = options(chord, instrument, grips)
+    private val index = if (options.isEmpty()) 0 else variant.mod(options.size)
     private val d = resources.displayMetrics.density * scale
     private val strings = Voicings.INSTRUMENTS[instrument]?.tuning?.size ?: 6
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -68,7 +72,7 @@ class ChordDiagramView(context: Context, val chord: String, val instrument: Stri
         contentDescription = chord
         tag = "chord-diagram:$chord"
         isClickable = true
-        setOnClickListener { if (options.size > 1) { index = (index + 1) % options.size; invalidate() } }
+        if (onSelect != null) setOnClickListener { onSelect() } else isClickable = false
     }
 
     val isOwn get() = own != null && index == 0
@@ -86,8 +90,10 @@ class ChordDiagramView(context: Context, val chord: String, val instrument: Stri
         val w = width.toFloat(); val h = height.toFloat()
         paint.style = Paint.Style.FILL; paint.color = card
         c.drawRoundRect(RectF(d, d, w - d, h - d), 12 * d, 12 * d, paint)
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = d; paint.color = if (isOwn) accent else context.getColor(R.color.n_line)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = d; paint.color = if (isOwn || selected) accent else context.getColor(R.color.n_line)
+        if (selected) paint.strokeWidth = 2.5f * d
         c.drawRoundRect(RectF(d, d, w - d, h - d), 12 * d, 12 * d, paint)
+        paint.strokeWidth = d
 
         paint.style = Paint.Style.FILL; paint.color = accent; paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD; paint.textSize = 15 * d
@@ -126,6 +132,10 @@ class ChordDiagramView(context: Context, val chord: String, val instrument: Stri
     }
 
     companion object {
+        /** The variants of a chord on an instrument: the own grip first (`optionsFor` in the PWA). */
+        fun options(chord: String, instrument: String, grips: List<Grip>): List<Voicing> =
+            listOfNotNull(ownGrip(chord, instrument, grips)) + Voicings.forChord(chord, instrument)
+
         private fun same(q: String) = if (q == "7M" || q == "7+") "maj7" else q
 
         /** The user's own grip for this chord and instrument (only grips of that many strings). */

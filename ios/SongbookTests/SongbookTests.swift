@@ -1,4 +1,5 @@
 import Compression
+import DotrinoNative
 import XCTest
 @testable import Songbook
 
@@ -164,8 +165,79 @@ final class SongbookTests: XCTestCase {
     func testRepoRoundTrip() {
         var d = Importers.parseText("{x_sccrd_g:9;m;9§2;0;0;0}\n{x_sccrd_tr:2}\nAm\nletra", "Grupo - Tema.sccrd")
         d.instrument = "ukulele"
-        let s = Repo.make(d)
-        XCTAssertEqual(Repo.song(Repo.entry(s)), s)
+        var s = Repo.make(d)
+        s.instruments = ["guitar", "cuatro"]
+        s.shapes = ["guitar|Am": "x,0,2,2,1,0", "cuatro|Am@3.1": "2,2,2,0"]
+        s.star = true
+        var back = Repo.song(Repo.entry(s))
+        back?.raw = [:]   // what was read; `s` was made here and has none
+        XCTAssertEqual(back, s)
+    }
+
+    /// Writing a song back keeps what this app does not know (fields the PWA added later), and an
+    /// optional field that became empty is removed, not written as null.
+    func testRepoKeepsUnknownFields() throws {
+        let stored = try JSON.parse("{\"id\":\"a\",\"title\":\"T\",\"artist\":\"\",\"body\":\"C\",\"transpose\":0,\"speed\":3,\"created\":1,\"ts\":1,\"star\":true,\"key\":\"C\",\"future\":{\"x\":[1,2]},\"shapes\":{\"guitar|C\":\"x,3,2,0,1,0\",\"BAD\":\"1\",\"ukulele|G\":5}}")
+        guard var s = Repo.song(stored) else { return XCTFail("not read") }
+        XCTAssertEqual(s.shapes, ["guitar|C": "x,3,2,0,1,0"])
+        XCTAssertTrue(s.star)
+        s.star = false
+        s.key = nil
+        s.transpose = 2
+        let out = Repo.entry(s)
+        XCTAssertEqual(out["future"], stored["future"])
+        XCTAssertNil(out["star"])
+        XCTAssertNil(out["key"])
+        XCTAssertEqual(out["transpose"], .int(2))
+    }
+
+    func testCleanInstrumentsAndPrefs() throws {
+        XCTAssertEqual(Repo.cleanInstruments(try JSON.parse("[\"cuatro\",\"x\",\"guitar\",\"cuatro\"]")), ["guitar", "cuatro"])
+        XCTAssertEqual(Repo.cleanInstruments(try JSON.parse("\"guitar\"")), [])
+        XCTAssertEqual(Repo.prefs([]), Prefs(instruments: ["guitar"]))
+        XCTAssertEqual(Repo.prefs([try JSON.parse("{\"id\":\"prefs\",\"instruments\":[\"ukulele\"],\"ts\":2}")]), Prefs(instruments: ["ukulele"]))
+        XCTAssertEqual(Repo.prefs([try JSON.parse("{\"id\":\"prefs\",\"instrument\":\"ukulele\",\"ts\":2}")]), Prefs(instruments: ["guitar"]))
+    }
+
+    /// Font size and diagrams: this device only (UserDefaults, as the PWA's localStorage).
+    func testViewPrefs() throws {
+        let d = try XCTUnwrap(UserDefaults(suiteName: "songbook-tests-view"))
+        d.removePersistentDomain(forName: "songbook-tests-view")
+        XCTAssertEqual(ViewPrefs.load(d), ViewPrefs(fontScale: 1, diagrams: true))
+        ViewPrefs(fontScale: 1.3, diagrams: false).save(d)
+        XCTAssertEqual(ViewPrefs.load(d), ViewPrefs(fontScale: 1.3, diagrams: false))
+        d.set("{\"fontScale\":9}", forKey: ViewPrefs.key)
+        XCTAssertEqual(ViewPrefs.load(d), ViewPrefs(fontScale: 2, diagrams: true))
+        d.set("not json", forKey: ViewPrefs.key)
+        XCTAssertEqual(ViewPrefs.load(d), ViewPrefs())
+    }
+
+    /// The same cases as the PWA's test/core.test.js («fixes Latin chords written in capitals…»).
+    func testFixChordNames() {
+        XCTAssertEqual(SongText.fixChordNames("   LA                    MI\nA cantar una niña"), "   La                    Mi\nA cantar una niña")
+        XCTAssertEqual(SongText.fixChordNames(" LA       RE       LA       MI"), " La       Re       La       Mi")
+        XCTAssertEqual(SongText.fixChordNames("SOL#m7/RE  LaM  x2"), "Sol#m7/Re  La   x2")
+        XCTAssertEqual(SongText.fixChordNames("LA NOCHE ES MIA"), "LA NOCHE ES MIA")
+        XCTAssertEqual(SongText.fixChordNames("Tiene las notas LaM MiM y ReM"), "Tiene las notas LaM MiM y ReM")
+        XCTAssertEqual(SongText.fixChordNames("Am   G"), "Am   G")
+        XCTAssertEqual(SongText.parse(SongText.fixChordNames("LA   MI\nhola")).chords.count, 2)
+    }
+
+    /// The same answers as the PWA's `fixChordNames` (vectors.json, `fixes`).
+    func testFixChordNamesVectors() {
+        for x in list("fixes") {
+            let body = x["body"] as! String
+            XCTAssertEqual(SongText.fixChordNames(body), x["out"] as? String, body)
+        }
+    }
+
+    func testOptionsAndShapeKey() {
+        let own = Grip(root: 9, quality: "m", bass: 9, frets: [-1, 0, 2, 2, 1, 0])
+        let opts = Voicings.options("Am", "guitar", [own])
+        XCTAssertEqual(opts.first, VoicingOption(voicing: Voicing(frets: [nil, 0, 2, 2, 1, 0], base: 1, barre: nil), own: true))
+        XCTAssertEqual(opts.count, Voicings.voicings("Am", "guitar").count + 1)
+        XCTAssertEqual(Voicings.options("Am", "ukulele", [own]).first?.own, false)
+        XCTAssertEqual(Voicings.shapeKey([nil, 3, 2, 0, 1, 0]), "x,3,2,0,1,0")
     }
 
     func testParseAnyPage() {
