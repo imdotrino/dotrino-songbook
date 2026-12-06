@@ -1,5 +1,6 @@
 // Estado de la app y las acciones que lo cambian.
 import { reactive } from 'vue'
+import { loadView, saveView } from './lib/view.js'
 import { listSongs, onSongsChanged, loadPrefs, saveSong, saveMany, removeSong, savePrefs, makeSong, DEFAULT_PREFS } from './lib/repo.js'
 import { readFiles, parseText } from './lib/importers.js'
 import { t, errorText } from './i18n.js'
@@ -25,6 +26,8 @@ export const state = reactive({
   /** @type {Song[]} */
   songs: [],
   prefs: { ...DEFAULT_PREFS },
+  /** Tamaño de letra y diagramas: de este aparato (`lib/view.js`). */
+  look: loadView(),
   /** @type {'library' | 'song' | 'edit' | 'web'} */
   view: 'library',
   /** @type {string | null} */
@@ -188,6 +191,12 @@ export async function importFiles (files) {
     console.error('[songbook] import:', e)
     toast(t('importer.failed', { message: e instanceof Error ? e.message : String(e) }), 'error')
   }
+}
+
+/** @param {Partial<import('./lib/view.js').ViewPrefs>} patch */
+export function setView (patch) {
+  state.look = { ...state.look, ...patch }
+  saveView(state.look)
 }
 
 /** @param {Partial<import('./lib/repo.js').Prefs>} patch */

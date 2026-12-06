@@ -1,7 +1,9 @@
 // Qué guarda Songbook en el almacén del usuario (@dotrino/store, obligatorio §4).
 //
 //   songbook.songs   { id, title, artist, body, key?, transpose, speed, instruments?, instrument?, grips?, shapes?, source?, created, ts }
-//   songbook.prefs   { id: 'prefs', instruments, fontScale, diagrams, ts }
+//   songbook.prefs   { id: 'prefs', instruments, ts }
+//
+// El tamaño de letra y los diagramas no van aquí: son de la pantalla de este aparato (`view.js`).
 //
 // `instruments`: los que se ven a la vez (sus diagramas, uno por instrumento). `instrument` de la
 // canción es el de sus digitaciones propias (`grips`, de smartChord): solo valen para ese.
@@ -39,11 +41,9 @@ export const PREFS = 'songbook.prefs'
 /**
  * @typedef {object} Prefs
  * @property {string[]} instruments  al menos uno
- * @property {number} fontScale
- * @property {boolean} diagrams
  */
 
-export const DEFAULT_PREFS = /** @type {Prefs} */ ({ instruments: ['guitar'], fontScale: 1, diagrams: true })
+export const DEFAULT_PREFS = /** @type {Prefs} */ ({ instruments: ['guitar'] })
 
 /**
  * Los instrumentos válidos de una lista, sin repetir y en el orden de `INSTRUMENT_IDS`. Vacía si
@@ -143,11 +143,9 @@ export async function loadPrefs () {
   const store = await getStore()
   const rows = await store.listThread(PREFS)
   const p = rows.filter((r) => r.id === 'prefs').sort((a, b) => Number(a.ts) - Number(b.ts)).pop()
-  if (!p) return { ...DEFAULT_PREFS }
+  if (!p) return { instruments: [...DEFAULT_PREFS.instruments] }
   return {
     instruments: cleanInstruments(p.instruments).length ? cleanInstruments(p.instruments) : [...DEFAULT_PREFS.instruments],
-    fontScale: Number.isFinite(p.fontScale) ? Number(p.fontScale) : 1,
-    diagrams: p.diagrams !== false,
   }
 }
 

@@ -1,7 +1,7 @@
 <script setup>
 // Una canción: acordes sobre la letra, transponer, instrumento, diagramas y desplazamiento solo.
 import { computed, ref, onBeforeUnmount, watch } from 'vue'
-import { state, currentSong, patchSong, editSong, deleteSong, setPrefs } from '../state.js'
+import { state, currentSong, patchSong, editSong, deleteSong, setPrefs, setView } from '../state.js'
 import { parseSong, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
@@ -117,8 +117,8 @@ function toggleInstrument (id) {
 
 /** @param {number} d */
 function font (d) {
-  const v = Math.round(Math.min(2, Math.max(0.7, state.prefs.fontScale + d)) * 10) / 10
-  setPrefs({ fontScale: v })
+  const v = Math.round(Math.min(2, Math.max(0.7, state.look.fontScale + d)) * 10) / 10
+  setView({ fontScale: v })
 }
 
 // —— Desplazamiento solo ——
@@ -199,7 +199,7 @@ const confirming = ref(false)
 </script>
 
 <template>
-  <article v-if="song" class="song" :style="{ '--scale': state.prefs.fontScale }" data-testid="song-view" :data-song-id="song.id">
+  <article v-if="song" class="song" :style="{ '--scale': state.look.fontScale }" data-testid="song-view" :data-song-id="song.id">
     <header class="head">
       <div>
         <h1 class="title">{{ song.title }}</h1>
@@ -245,12 +245,12 @@ const confirming = ref(false)
       </div>
 
       <label class="group check">
-        <input type="checkbox" :checked="state.prefs.diagrams" data-testid="toggle-diagrams" @change="setPrefs({ diagrams: !state.prefs.diagrams })" />
+        <input type="checkbox" :checked="state.look.diagrams" data-testid="toggle-diagrams" @change="setView({ diagrams: !state.look.diagrams })" />
         {{ t('song.diagrams') }}
       </label>
     </div>
 
-    <template v-if="state.prefs.diagrams && chords.length">
+    <template v-if="state.look.diagrams && chords.length">
       <div v-for="id in instruments" :key="id" class="strip-row" :data-testid="'chord-strip-' + id">
         <span v-if="instruments.length > 1" class="strip-label small muted">{{ t('instruments.' + id) }}</span>
         <div class="strip" data-testid="chord-strip">
