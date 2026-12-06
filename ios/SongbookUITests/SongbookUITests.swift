@@ -42,6 +42,65 @@ final class SongbookUITests: XCTestCase {
         again.buttons["autoscroll"].tap()
     }
 
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+    }
+
+    /// Several instruments, a global variant from the strip, one for a single chord of the sheet,
+    /// Save, and the star in the library.
+    func testInstrumentsVariantsSaveStar() {
+        let app = launch()
+        let item = app.buttons["song-item"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10))
+        item.tap()
+        let picker = app.buttons["instrument"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        picker.tap()
+        let uke = app.buttons["instrument-ukulele"]
+        XCTAssertTrue(uke.waitForExistence(timeout: 3))
+        if !uke.isSelected { uke.tap() }
+        shot(app, "1-instruments")
+        picker.tap()
+        let ukeStrip = app.descendants(matching: .any)["chord-strip-ukulele"]
+        XCTAssertTrue(ukeStrip.waitForExistence(timeout: 3), "no ukulele strip")
+        XCTAssertTrue(app.buttons["song-save"].exists, "a change without Save")
+
+        let guitarStrip = app.descendants(matching: .any)["chord-strip-guitar"]
+        guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()
+        let variants = app.descendants(matching: .any)["chord-variants"]
+        XCTAssertTrue(variants.waitForExistence(timeout: 3), "no variants under the strip")
+        variants.descendants(matching: .any)["chord-diagram"].element(boundBy: 1).tap()
+        shot(app, "2-strip-variant")
+        guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()   // close
+
+        app.buttons["chord"].element(boundBy: 1).tap()
+        let pop = app.descendants(matching: .any)["chord-pop"]
+        XCTAssertTrue(pop.waitForExistence(timeout: 3), "no popup")
+        XCTAssertGreaterThanOrEqual(pop.descendants(matching: .any).matching(identifier: "chord-diagram").count, 2, "the popup shows one instrument")
+        pop.descendants(matching: .any)["chord-diagram"].firstMatch.tap()
+        let popVariants = pop.descendants(matching: .any)["chord-variants"]
+        XCTAssertTrue(popVariants.waitForExistence(timeout: 3), "no variants in the popup")
+        popVariants.descendants(matching: .any)["chord-diagram"].element(boundBy: 2).tap()
+        shot(app, "3-popup-variant")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        shot(app, "4-sheet")
+
+        app.buttons["song-save"].tap()
+        XCTAssertFalse(app.buttons["song-save"].waitForExistence(timeout: 2), "Save stays after saving")
+
+        // Leave the demo store as it was: guitar only, saved.
+        picker.tap(); uke.tap(); picker.tap()
+        if app.buttons["song-save"].waitForExistence(timeout: 2) { app.buttons["song-save"].tap() }
+
+        app.buttons["back"].tap()
+        let star = app.buttons["song-star"].firstMatch
+        XCTAssertTrue(star.waitForExistence(timeout: 5))
+        star.tap()
+        app.buttons["sort-star"].tap()
+        shot(app, "5-library-star")
+        star.tap()
+    }
+
     func testSearchOpenAndSave() {
         let app = launch()
         app.buttons["web-search"].tap()
