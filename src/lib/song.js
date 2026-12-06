@@ -225,3 +225,54 @@ export function displayKey (key, chords, semitones) {
   if (!base) return ''
   return transposer(chords.length ? chords : [base], semitones)(base)
 }
+
+// —— Corregir acordes latinos mal escritos ——
+// «LA», «MIm», «SOL#7/RE» o «LaM» (mayor a la española) son acordes, pero escritos así no los
+// reconoce nadie. En una línea que sería toda de acordes, se reescriben a la forma de siempre
+// («La», «Mim», «Sol#7/Re», «La») sin mover las columnas: lo que se acorta se rellena con espacios.
+const LATIN_ANY = /^(do|re|mi|fa|sol|la|si)([#♯b♭]?)(.*)$/i
+/** @param {string} r */
+const latinCase = (r) => r[0].toUpperCase() + r.slice(1).toLowerCase()
+
+/**
+ * La forma correcta de un trozo, o null si no es un acorde latino que haya que corregir.
+ * @param {string} tok
+ */
+function fixLatin (tok) {
+  const [head, bass] = tok.split('/')
+  const m = LATIN_ANY.exec(head)
+  if (!m) return null
+  let quality = m[3]
+  if (quality === 'M') quality = ''            // «LaM» = La mayor
+  let out = latinCase(m[1]) + m[2] + quality
+  if (bass !== undefined) {
+    const b = LATIN_ANY.exec(bass)
+    if (!b || b[3]) return null
+    out += '/' + latinCase(b[1]) + b[2]
+  }
+  return out !== tok && parseChord(out) ? out : null
+}
+
+/**
+ * Reescribe los acordes latinos mal escritos. Solo toca líneas que, corregidas, son enteras de
+ * acordes: una letra en mayúsculas («LA NOCHE») no cambia.
+ * @param {string} body
+ */
+export function fixChordNames (body) {
+  if (typeof body !== 'string' || !/(do|re|mi|fa|sol|la|si)/i.test(body)) return body
+  return body.split('\n').map((line) => {
+    const ts = tokens(line)
+    if (!ts.length) return line
+    const fixes = ts.map((t) => (ANNOTATION.test(t.text) ? null : fixLatin(t.text)))
+    if (!fixes.some(Boolean)) return line
+    if (ts.some((t, i) => !fixes[i] && !parseChord(t.text) && !ANNOTATION.test(t.text))) return line
+    let out = line
+    for (let i = ts.length - 1; i >= 0; i--) {
+      const f = fixes[i]
+      if (!f) continue
+      const { text, col } = ts[i]
+      out = out.slice(0, col) + f.padEnd(text.length, ' ') + out.slice(col + text.length)
+    }
+    return out.replace(/\s+$/, '')
+  }).join('\n')
+}

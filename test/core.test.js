@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseChord, transposeChord, chordNotes } from '../src/lib/chords.js'
-import { parseSong, isChordLine, transposer } from '../src/lib/song.js'
+import { parseSong, isChordLine, transposer, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor } from '../src/lib/voicing.js'
 import { parseText, parseGrips, splitName, readZip } from '../src/lib/importers.js'
 
@@ -96,4 +96,14 @@ test('los sitios se reconocen también por sus subdominios', async () => {
   assert.equal(sourceForUrl('https://www.cifraclub.com.br/a/b/')?.id, 'cifraclub')
   assert.equal(sourceForUrl('https://ultimate-guitar.com.evil.example/x'), null)
   assert.equal(sourceForUrl('https://notultimate-guitar.com/x'), null)
+})
+
+test('fixes Latin chords written in capitals, leaves lyrics alone', () => {
+  assert.equal(fixChordNames('   LA                    MI\nA cantar una niña'), '   La                    Mi\nA cantar una niña')
+  assert.equal(fixChordNames(' LA       RE       LA       MI'), ' La       Re       La       Mi')
+  assert.equal(fixChordNames('SOL#m7/RE  LaM  x2'), 'Sol#m7/Re  La   x2')
+  assert.equal(fixChordNames('LA NOCHE ES MIA'), 'LA NOCHE ES MIA')
+  assert.equal(fixChordNames('Tiene las notas LaM MiM y ReM'), 'Tiene las notas LaM MiM y ReM')
+  assert.equal(fixChordNames('Am   G'), 'Am   G')
+  assert.equal(parseSong(fixChordNames('LA   MI\nhola')).chords.length, 2)
 })

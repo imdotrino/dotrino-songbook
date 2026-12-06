@@ -11,6 +11,7 @@
 
 import { getStore } from '../services/store.js'
 import { INSTRUMENT_IDS } from './voicing.js'
+import { fixChordNames } from './song.js'
 
 export const SONGS = 'songbook.songs'
 export const PREFS = 'songbook.prefs'
@@ -70,7 +71,7 @@ function toSong (e) {
     id: String(e.id),
     title: typeof e.title === 'string' ? e.title : '',
     artist: typeof e.artist === 'string' ? e.artist : '',
-    body: typeof e.body === 'string' ? e.body : '',
+    body: typeof e.body === 'string' ? fixChordNames(e.body) : '',
     key: typeof e.key === 'string' && e.key ? e.key : undefined,
     transpose: Number.isInteger(e.transpose) ? e.transpose : 0,
     speed: Number.isFinite(e.speed) ? Math.min(10, Math.max(1, e.speed)) : 3,
