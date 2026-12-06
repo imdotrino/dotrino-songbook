@@ -343,12 +343,12 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .variants { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: .5rem; padding: .5rem; margin-bottom: .75rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-bg-2, var(--dt-surface)); font-size: 1rem; }
 .inst-pick { position: relative; }
 .inst-btn { display: inline-flex; align-items: center; gap: .3rem; flex-wrap: wrap; padding: .25rem .5rem; border: 1px solid var(--dt-line); border-radius: 999px; background: var(--dt-surface); color: var(--dt-text); font: inherit; cursor: pointer; }
-.pill { white-space: nowrap; display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 999px; background: var(--dt-accent); color: var(--dt-on-accent, #fff); font-size: .85rem; }
+.pill { white-space: nowrap; display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 999px; background: var(--dt-accent); color: var(--dt-accent-ink); font-size: .85rem; }
 .caret { color: var(--dt-text-dim); }
 .inst-back { position: fixed; inset: 0; z-index: 19; }
 .inst-menu { position: absolute; top: calc(100% + .3rem); left: 0; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding: .5rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-surface); box-shadow: 0 6px 20px rgb(0 0 0 / .15); }
 .pill.opt { border: 1px solid var(--dt-line); background: transparent; color: var(--dt-text); font: inherit; font-size: .9rem; cursor: pointer; }
-.pill.opt.on { background: var(--dt-accent); border-color: var(--dt-accent); color: var(--dt-on-accent, #fff); }
+.pill.opt.on { background: var(--dt-accent); border-color: var(--dt-accent); color: var(--dt-accent-ink); }
 .pill.opt:disabled { cursor: default; opacity: .7; }
 .pop-one { margin: 0 .75rem; display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .strip { display: flex; gap: .5rem; overflow-x: auto; padding: .25rem 0 .75rem; font-size: 1rem; }
