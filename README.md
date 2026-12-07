@@ -7,7 +7,7 @@ Uso: [wiki.dotrino.com/apps/cancionero](https://wiki.dotrino.com/apps/cancionero
 Cancionero en `https://songbook.dotrino.com/`: acordes sobre la letra, transposición, diagramas
 para guitarra, ukelele y cuatro venezolano (los instrumentos que se ven valen para todas las
 canciones y se guardan en el aparato), afinador con el micrófono, desplazamiento automático (con
-la pantalla encendida), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
+la pantalla encendida, y que puede arrancar solo al oír los acordes de la canción), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
 búsqueda en Cifra Club, Ultimate Guitar y LaCuerda mediante una extensión del navegador.
 
 ## Piezas
@@ -18,7 +18,8 @@ búsqueda en Cifra Club, Ultimate Guitar y LaCuerda mediante una extensión del 
   Do-Re-Mi y notación brasileña), `song.js` (texto → líneas, acordes sobre su sílaba),
   `voicing.js` (digitaciones calculadas por búsqueda en el mástil, sin tablas copiadas),
   `importers.js` (smartChord, ChordPro, zip), `sources.js` (búsqueda y lectura de cada sitio),
-  `tuner.js` (frecuencia por el método de McLeod, nota y cuerda; el sonido no sale del aparato).
+  `tuner.js` (frecuencia por el método de McLeod, nota y cuerda; el sonido no sale del aparato),
+  `listen.js` (croma y plantillas de acordes para arrancar el desplazamiento al oír la canción).
 - **Extensión** (`extension/`, MV3, el mismo paquete para Chrome y Firefox, también Android):
   descarga páginas **solo** de los sitios de su lista y le pasa el HTML a la app; el botón
   «Enviar esta página a Songbook» manda la pestaña abierta (cualquier sitio). Lo que depende de

@@ -7,6 +7,7 @@ import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
 import { t } from '../i18n.js'
 import ChordDiagram from './ChordDiagram.vue'
+import { useAutoStart } from './autoStart.js'
 
 const song = computed(() => currentSong())
 const parsed = computed(() => parseSong(song.value?.body || ''))
@@ -178,6 +179,19 @@ function changeSpeed (d) {
 watch(() => state.currentId, () => stop())
 onBeforeUnmount(stop)
 
+// —— Arranque solo ——
+// Con «Auto» encendido, al abrir una canción se escucha hasta oír varios acordes suyos y entonces
+// arranca. Escucha una vez por canción abierta: si se pausa, no vuelve a arrancar sola.
+const autoUsed = ref(false)
+watch(() => song.value?.id, () => { autoUsed.value = false })
+watch(playing, (on) => { if (on) autoUsed.value = true })
+const autoActive = computed(() => !!song.value && state.look.autoStart && !playing.value && !autoUsed.value)
+const { status: autoStatus, heard } = useAutoStart({ active: autoActive, chords, onStart: () => { if (!playing.value) play() } })
+function toggleAuto () {
+  setView({ autoStart: !state.look.autoStart })
+  if (state.look.autoStart) autoUsed.value = false
+}
+
 // —— Diagrama al tocar un acorde de la letra (con sus variantes propias) ——
 /** @type {import('vue').Ref<{ chord: string, at: string } | null>} */
 const popChord = ref(null)
@@ -302,7 +316,14 @@ const confirming = ref(false)
       </div>
     </div>
 
+    <p v-if="autoActive && autoStatus !== 'off'" class="auto-note small" role="status" data-testid="auto-status">
+      <template v-if="autoStatus === 'listening'">{{ heard ? t('song.autoHeard', { chord: heard }) : t('song.autoListening') }}</template>
+      <template v-else-if="autoStatus === 'denied'">{{ t('tuner.denied') }}</template>
+      <template v-else>{{ t('tuner.noMic') }}</template>
+    </p>
     <div class="scroller" :class="{ on: playing }">
+      <button class="auto" :class="{ on: state.look.autoStart }" :aria-pressed="state.look.autoStart" :title="t('song.autoStart')"
+        data-testid="auto-start" @click="toggleAuto">{{ t('song.auto') }}</button>
       <button class="icon-btn" :aria-label="t('song.slower')" :title="t('song.slower')" data-testid="speed-down" @click="changeSpeed(-1)">−</button>
       <button class="play" :aria-label="playing ? t('song.pause') : t('song.play')" :title="playing ? t('song.pause') : t('song.play')" data-testid="autoscroll" @click="toggle">
         <svg v-if="!playing" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
@@ -377,6 +398,9 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
   background: var(--dt-surface); border: 1px solid var(--dt-line); box-shadow: var(--dt-shadow);
   border-radius: 999px; padding: .35rem .6rem; font-size: 1rem;
 }
+.auto { height: 2.4rem; padding: 0 .8rem; border-radius: 999px; border: 1px solid var(--dt-line); background: var(--dt-surface); color: var(--dt-text-dim); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.auto.on { background: var(--dt-accent); border-color: var(--dt-accent); color: var(--dt-accent-ink); }
+.auto-note { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(5.2rem + env(safe-area-inset-bottom)); z-index: 20; margin: 0; padding: .3rem .8rem; border-radius: 999px; background: var(--dt-surface); border: 1px solid var(--dt-line); color: var(--dt-text-dim); white-space: nowrap; }
 .play { width: 3rem; height: 3rem; border-radius: 50%; border: 0; background: var(--dt-accent); color: var(--dt-accent-ink); display: grid; place-items: center; cursor: pointer; }
 .speed { min-width: 5.5rem; text-align: center; color: var(--dt-text-dim); }
 .icon-btn { min-width: 2.4rem; height: 2.4rem; border-radius: 999px; border: 1px solid var(--dt-line); background: var(--dt-surface); color: var(--dt-accent); font: inherit; font-weight: 700; cursor: pointer; }

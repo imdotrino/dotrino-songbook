@@ -10,6 +10,7 @@ import { voicingsFor, INSTRUMENT_IDS } from '../src/lib/voicing.js'
 import { parseText, splitName, parseGrips } from '../src/lib/importers.js'
 import { detectPitch, synth, noteOf, nearestString, createBandFilter, createChromatic, createStabilizer } from '../src/lib/tuner.js'
 import { INSTRUMENTS } from '../src/lib/voicing.js'
+import { spectrum, chroma as chromaOf, chordTemplate, createChordListener } from '../src/lib/listen.js'
 
 export const TARGETS = ['../test-vectors/vectors.json', '../android/app/src/test/resources/vectors.json', '../ios/SongbookTests/vectors.json']
 
@@ -58,6 +59,10 @@ const TUNER_SEQ = [
   [null, 0, 600], [null, 0, 1700], [null, 0, 1800], [82.2, 0.95, 1850], [82.3, 0.95, 1900], [82.4, 0.96, 1950],
   [82.4, 0.96, 2000], [null, 0, 3300],
 ]
+
+// Acordes de guitarra (MIDI) para el arranque solo, y la secuencia que oye (null = silencio).
+const LISTEN_VOICINGS = { C: [48, 52, 55, 60, 64], G: [43, 47, 50, 55, 59, 67], Am: [45, 52, 57, 60, 64], F: [41, 48, 53, 57, 60, 65], Em: [40, 47, 52, 55, 59, 64], D: [50, 57, 62, 66] }
+const LISTEN_SEQ = ['Em', 'Em', 'Em', null, 'D', 'C', 'C', null, 'C', 'Am', 'Am', 'Am', 'Em', 'G']
 
 const TEXTS = [
   { text: '{x_sccrd_n:Artista - Título}\n{x_sccrd_tr:14}\n{x_sccrd_ss:0.1}\n{x_sccrd_t:x§y§67;60;64;69}\n{x_sccrd_g:9;m;9§2;0;0;0€0;7+;0§0;0;0;2}\n{key:Am}\n{x_sccrd_zoom:1.2}\n\nAm      C\nletra uno\n{c: Coro}\n\n', name: 'archivo.sccrd' },
@@ -150,7 +155,24 @@ export function build () {
       stable: s ? { freq: r6(s.freq), index: s.index, cents: r6(s.cents) } : null,
     }
   })
-  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes, tuner, tunerBand: band, tunerReadings: readings }, null, 1) + '\n'
+  // El arranque solo: plantillas, croma de acordes sintéticos (notas MIDI con 5 armónicos que
+  // bajan como 1/h^1,5, 8192 muestras a 48 kHz) y el oyente sobre esa secuencia.
+  const midiFreq = (/** @type {number} */ m) => 440 * Math.pow(2, (m - 69) / 12)
+  const chordSignal = (/** @type {number[]} */ notes) => {
+    const x = new Float64Array(8192)
+    for (let i = 0; i < x.length; i++) {
+      let v = 0
+      for (const m of notes) for (let h = 1; h <= 5; h++) v += Math.sin((2 * Math.PI * midiFreq(m) * h * i) / 48000) / Math.pow(h, 1.5)
+      x[i] = 0.05 * v
+    }
+    return x
+  }
+  const templates = ['C', 'Am', 'G7', 'F/A', 'Bbmaj7', 'Dsus4', 'x2'].map((name) => ({ name, template: chordTemplate(name)?.map(r9) ?? null }))
+  const listenChroma = Object.entries(LISTEN_VOICINGS).map(([name, notes]) => ({ name, notes, chroma: chromaOf(spectrum(chordSignal(notes)), 48000, 8192).map(r9) }))
+  const listener = createChordListener(['C', 'G', 'Am', 'F'])
+  const byName = Object.fromEntries(listenChroma.map((c) => [c.name, c.chroma]))
+  const listenSeq = LISTEN_SEQ.map((name, i) => ({ chord: name, t: i * 150, out: listener.push(name ? byName[name] : null, i * 150) }))
+  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes, tuner, tunerBand: band, tunerReadings: readings, listenTemplates: templates, listenChroma, listenSong: ['C', 'G', 'Am', 'F'], listenSeq }, null, 1) + '\n'
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

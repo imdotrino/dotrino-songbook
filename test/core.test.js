@@ -4,6 +4,7 @@ import { parseChord, transposeChord, chordNotes } from '../src/lib/chords.js'
 import { parseSong, isChordLine, transposer, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor } from '../src/lib/voicing.js'
 import { parseText, parseGrips, splitName, readZip } from '../src/lib/importers.js'
+import { spectrum, chroma, createChordListener } from '../src/lib/listen.js'
 import { detectPitch, synth, noteOf, nearestString, tuneDirection, createBandFilter, createStabilizer, createChromatic } from '../src/lib/tuner.js'
 
 const shape = (/** @type {string} */ c, /** @type {string} */ i) => voicingsFor(c, i)[0].frets.map((f) => (f === null ? 'x' : f)).join('')
@@ -150,4 +151,21 @@ test('tuner: the string reading ignores noise and needs repeats; the chromatic o
   const r = st.push({ freq: 108.8, clarity: 0.9 }, 200)
   assert.equal(r?.index, 1)
   assert.equal(st.push(null, 2500), null)
+})
+
+test('auto start: recognizes song chords and starts after two of them', () => {
+  const f = (/** @type {number} */ m) => 440 * Math.pow(2, (m - 69) / 12)
+  const sig = (/** @type {number[]} */ notes) => {
+    const x = new Float64Array(8192)
+    for (let i = 0; i < x.length; i++) { let v = 0; for (const m of notes) for (let h = 1; h <= 5; h++) v += Math.sin((2 * Math.PI * f(m) * h * i) / 48000) / Math.pow(h, 1.5); x[i] = 0.05 * v }
+    return chroma(spectrum(x), 48000, 8192)
+  }
+  const C = sig([48, 52, 55, 60, 64]); const G = sig([43, 47, 50, 55, 59, 67]); const Em = sig([40, 47, 52, 55, 59, 64])
+  const L = createChordListener(['C', 'G', 'Am', 'F'])
+  let t = 0
+  for (let i = 0; i < 4; i++) assert.equal(L.push(Em, (t += 150)).heard, null)
+  for (let i = 0; i < 3; i++) assert.deepEqual(L.push(C, (t += 150)), { heard: 'C', start: false })
+  assert.equal(L.push(G, (t += 150)).start, false)
+  assert.equal(L.push(G, (t += 150)).start, false)
+  assert.deepEqual(L.push(G, (t += 150)), { heard: 'G', start: true })
 })
