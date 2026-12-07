@@ -333,7 +333,9 @@ extension AppModel {
         let ids = Set(songs.map(\.id))
         if searchKeys.count > ids.count { searchKeys = searchKeys.filter { ids.contains($0.key) } }
         let v = visibleSongs(ignoreQuery: false, computing: true)
-        if v != visible { visible = v }
+        // Assigned without comparing: what called this already changed something the views show,
+        // and comparing 300 songs field by field costs more than the redraw it would save.
+        visible = v
     }
 
     /// The songs as the library shows them: the chosen list (in its order), the text searched and
