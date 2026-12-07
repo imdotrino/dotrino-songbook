@@ -317,10 +317,15 @@ extension AppModel {
     func songs(of list: SongList) -> [Song] {
         var pos: [String: Int] = [:]
         for (i, id) in list.order.enumerated() where pos[id] == nil { pos[id] = i }
-        return songs.filter { $0.lists?.contains(list.id) == true }
-            .map { (s: $0, p: pos[$0.id] ?? Int.max, k: searchKey($0).byTitle) }
-            .sorted { a, b in a.p != b.p ? a.p < b.p : a.k.localizedCompare(b.k) == .orderedAscending }
-            .map(\.s)
+        var rows: [(s: Song, p: Int, k: String)] = []
+        for song in songs where song.lists?.contains(list.id) == true {
+            rows.append((s: song, p: pos[song.id] ?? Int.max, k: searchKey(song).byTitle))
+        }
+        rows.sort { a, b in
+            if a.p != b.p { return a.p < b.p }
+            return a.k.localizedCompare(b.k) == .orderedAscending
+        }
+        return rows.map { $0.s }
     }
 
     /// Recomputes `visible`. Called when the songs, the lists or a filter change.
@@ -342,12 +347,16 @@ extension AppModel {
         if let l = currentList { return matching(songs(of: l)) }
         let rows = matching(songs)
         let byArtist = sort == .artist, stars = sort == .star
-        return rows.map { (s: $0, k: byArtist ? searchKey($0).byArtist : searchKey($0).byTitle) }
-            .sorted { a, b in
-                if stars && a.s.star != b.s.star { return a.s.star }
-                return a.k.localizedCompare(b.k) == .orderedAscending
-            }
-            .map(\.s)
+        var keyed: [(s: Song, k: String)] = []
+        for song in rows {
+            let k = searchKey(song)
+            keyed.append((s: song, k: byArtist ? k.byArtist : k.byTitle))
+        }
+        keyed.sort { a, b in
+            if stars && a.s.star != b.s.star { return a.s.star }
+            return a.k.localizedCompare(b.k) == .orderedAscending
+        }
+        return keyed.map { $0.s }
     }
 
     /// The previous and next song in the library order.
