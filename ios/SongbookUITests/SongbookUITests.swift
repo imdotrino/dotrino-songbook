@@ -82,7 +82,13 @@ final class SongbookUITests: XCTestCase {
         // (that is how a run once switched «Auto» on).
         let barTop = app.buttons["auto-start"].frame.minY - 8
         let chords = app.buttons.matching(identifier: "chord")
-        let free = (1..<chords.count).map { chords.element(boundBy: $0) }.first { $0.frame.minY > 120 && $0.frame.maxY < barTop }
+        var free: XCUIElement?
+        for _ in 0..<4 {
+            free = (1..<chords.count).map { chords.element(boundBy: $0) }.first { $0.frame.minY > 120 && $0.frame.maxY < barTop }
+            if free != nil { break }
+            // Moves the song up a bit, so its chords come out from under the bar.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.45)))
+        }
         XCTAssertNotNil(free, "no chord above the bar")
         free?.tap()
         let pop = app.descendants(matching: .any)["chord-pop"]
