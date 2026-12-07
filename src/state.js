@@ -1,5 +1,5 @@
 // Estado de la app y las acciones que lo cambian.
-import { reactive } from 'vue'
+import { reactive, toRaw } from 'vue'
 import { loadView, saveView } from './lib/view.js'
 import { listSongs, onSongsChanged, saveSong, saveMany, removeSong, makeSong, listLists, saveList, removeList } from './lib/repo.js'
 import { readFiles, parseText } from './lib/importers.js'
@@ -299,6 +299,23 @@ export async function deleteList (id) {
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /**
+ * El texto de búsqueda de cada canción, ya normalizado: se calcula una vez por versión de la
+ * canción (cada cambio crea un objeto nuevo), no en cada tecla del filtro.
+ * @type {WeakMap<Song, { all: string, title: string, artist: string }>}
+ */
+const folded = new WeakMap()
+/** @param {Song} s */
+function foldOf (s) {
+  const raw = /** @type {Song} */ (toRaw(s))
+  let f = folded.get(raw)
+  if (!f) {
+    f = { all: fold(`${s.title} ${s.artist} ${s.body}`), title: fold(s.title), artist: fold(`${s.artist || '~'} ${s.title}`) }
+    folded.set(raw, f)
+  }
+  return f
+}
+
+/**
  * Las canciones como se ven en la biblioteca: la lista elegida (en su orden), el texto buscado y
  * el orden elegido. Lo usan la biblioteca y «anterior / siguiente» dentro de una canción.
  * @param {{ ignoreQuery?: boolean }} [o]
@@ -308,11 +325,10 @@ export function visibleSongs ({ ignoreQuery = false } = {}) {
   const list = state.lists.find((l) => l.id === state.listFilter) || null
   const q = ignoreQuery ? '' : fold(state.filter.trim())
   /** @param {Song[]} rows */
-  const matching = (rows) => (q ? rows.filter((s) => fold(`${s.title} ${s.artist}`).includes(q) || fold(s.body).includes(q)) : rows)
+  const matching = (rows) => (q ? rows.filter((s) => foldOf(s).all.includes(q)) : rows)
   if (list) return matching(visibleSongsOf(list))
   const rows = matching(state.songs.slice())
-  const title = (/** @type {Song} */ s) => fold(s.title)
-  const key = state.sort === 'artist' ? (/** @type {Song} */ s) => fold(`${s.artist || '~'} ${s.title}`) : title
+  const key = state.sort === 'artist' ? (/** @type {Song} */ s) => foldOf(s).artist : (/** @type {Song} */ s) => foldOf(s).title
   const stars = state.sort === 'star'
   return rows.sort((a, b) => (stars ? Number(!!b.star) - Number(!!a.star) : 0) || key(a).localeCompare(key(b)))
 }
@@ -340,5 +356,5 @@ export async function reorderList (listId, songIds) {
 function visibleSongsOf (list) {
   const pos = (/** @type {Song} */ s) => { const i = list.order.indexOf(s.id); return i < 0 ? Infinity : i }
   return state.songs.filter((s) => s.lists?.includes(list.id))
-    .sort((a, b) => (pos(a) - pos(b)) || fold(a.title).localeCompare(fold(b.title)))
+    .sort((a, b) => (pos(a) - pos(b)) || foldOf(a).title.localeCompare(foldOf(b).title))
 }
