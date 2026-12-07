@@ -251,4 +251,52 @@ canción &amp; letra</pre></div>"""
             }
         }
     }
+
+    /** The auto start answers what the PWA answers: templates, chroma of synthetic chords, and the listener. */
+    @Test fun listen() {
+        for (e in v["listenTemplates"]!!.jsonArray.map { it.jsonObject }) {
+            val name = s(e["name"])!!
+            val want = (e["template"] as? JsonArray)?.map { it.jsonPrimitive.content.toDouble() }
+            val got = Listen.chordTemplate(name)
+            if (want == null) { assertNull(name, got); continue }
+            want.forEachIndexed { i, w -> org.junit.Assert.assertEquals("$name [$i]", w, got!![i], 1e-6) }
+        }
+        val byName = mutableMapOf<String, DoubleArray>()
+        for (e in v["listenChroma"]!!.jsonArray.map { it.jsonObject }) {
+            val name = s(e["name"])!!
+            val notes = ints(e["notes"])
+            val x = DoubleArray(8192) { i ->
+                var y = 0.0
+                for (m in notes) for (h in 1..5) y += Math.sin(2 * Math.PI * (440.0 * Math.pow(2.0, (m - 69) / 12.0)) * h * i / 48000) / Math.pow(h.toDouble(), 1.5)
+                0.05 * y
+            }
+            val got = Listen.chroma(Listen.spectrum(x), 48000.0, 8192)
+            val want = e["chroma"]!!.jsonArray.map { it.jsonPrimitive.content.toDouble() }
+            want.forEachIndexed { i, w -> org.junit.Assert.assertEquals("$name [$i]", w, got[i], 1e-6) }
+            byName[name] = want.toDoubleArray()
+        }
+        val listener = Listen.ChordListener(v["listenSong"]!!.jsonArray.map { it.jsonPrimitive.content })
+        for (e in v["listenSeq"]!!.jsonArray.map { it.jsonObject }) {
+            val chord = s(e["chord"])
+            val t = e["t"]!!.jsonPrimitive.content.toDouble()
+            val out = e["out"]!!.jsonObject
+            val r = listener.push(chord?.let { byName.getValue(it) }, t)
+            assertEquals("t=$t heard", s(out["heard"]), r.heard)
+            assertEquals("t=$t start", out["start"]!!.jsonPrimitive.booleanOrNull, r.start)
+        }
+    }
+
+    @Test fun lists() {
+        val e = Json.parseToJsonElement("""{"id":"s","title":"T","artist":"","body":"C","transpose":0,"speed":3,"lists":["a","b","a",""],"created":1,"ts":2}""").jsonObject
+        val song = SongData.fromEntry(e)
+        assertEquals(listOf("a", "b"), song.lists)
+        assertEquals(listOf("a", "b"), SongData.toEntry(song)["lists"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertNull(SongData.toEntry(song.copy(lists = null))["lists"])
+        val l = SongData.listFrom(Json.parseToJsonElement("""{"id":"a","name":"Misa","order":["s","t"],"created":1,"ts":3,"x":1}""").jsonObject)!!
+        assertEquals("Misa", l.name); assertEquals(listOf("s", "t"), l.order)
+        val back = SongData.listEntry(l)
+        assertEquals("Misa", back["name"]!!.jsonPrimitive.content)
+        assertEquals(listOf("s", "t"), back["order"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertNull(SongData.listFrom(Json.parseToJsonElement("""{"id":"b","name":"","ts":1}""").jsonObject))
+    }
 }

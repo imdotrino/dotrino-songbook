@@ -33,6 +33,8 @@ data class Song(
     /** The chosen variant of each chord: `instrument|chord` (whole song) or `instrument|chord@line.segment` (one occurrence) → frets (`x,3,2,0,1,0`). */
     val shapes: Map<String, String>? = null,
     val star: Boolean = false,
+    /** The ids of the lists it is in. */
+    val lists: List<String>? = null,
     val source: String? = null, val created: Long, val ts: Long,
     /** The entry as read, so that writing it back keeps fields this version does not know. */
     val raw: JsonObject? = null,
@@ -42,11 +44,32 @@ data class Song(
  * How songs look on THIS device (the PWA's src/lib/view.js): the instruments shown (the same in
  * every song), font size and diagrams. Not synced: each device plays its own instrument.
  */
-data class Look(val instruments: List<String> = listOf("guitar"), val fontScale: Double = 1.0, val diagrams: Boolean = true)
+data class Look(val instruments: List<String> = listOf("guitar"), val fontScale: Double = 1.0, val diagrams: Boolean = true, val autoStart: Boolean = false)
+
+/** A list of songs (the PWA's `songbook.lists`): its songs say they are in it, the list keeps their order. */
+data class SongList(val id: String, val name: String, val order: List<String> = emptyList(), val created: Long, val ts: Long, val raw: JsonObject? = null)
 
 /** The shapes in the store, the SAME as the PWA's src/lib/repo.js (so each reads what the other writes). */
 object SongData {
     const val SONGS = "songbook.songs"
+    const val LISTS = "songbook.lists"
+
+    /** List ids without repeats; null if none. */
+    fun ids(v: kotlinx.serialization.json.JsonElement?): List<String>? =
+        (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.takeIf { s -> s.isNotEmpty() } }?.distinct()?.takeIf { it.isNotEmpty() }
+
+    fun listFrom(e: JsonObject): SongList? {
+        val id = (e["id"] as? JsonPrimitive)?.content ?: return null
+        val name = str(e, "name")?.takeIf { it.isNotEmpty() } ?: return null
+        val ts = num(e, "ts")?.toLong() ?: 0L
+        return SongList(id, name, ids(e["order"]) ?: emptyList(), num(e, "created")?.toLong()?.takeIf { it != 0L } ?: ts, ts, e)
+    }
+
+    fun listEntry(l: SongList): JsonObject = buildJsonObject {
+        l.raw?.forEach { (k, v) -> if (k !in setOf("id", "name", "order", "created", "ts")) put(k, v) }
+        put("id", l.id); put("name", l.name); put("order", JsonArray(l.order.map { JsonPrimitive(it) }))
+        put("created", l.created); put("ts", l.ts)
+    }
 
     private fun num(o: JsonObject, k: String): Double? = (o[k] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()
     private fun str(o: JsonObject, k: String): String? = (o[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
@@ -74,6 +97,7 @@ object SongData {
                 if (x != null && SHAPE_KEY.matches(k)) k to x else null
             }?.toMap()?.takeIf { it.isNotEmpty() },
             star = (e["star"] as? JsonPrimitive)?.booleanOrNull == true,
+            lists = ids(e["lists"]),
             source = str(e, "source"),
             created = num(e, "created")?.toLong()?.takeIf { it != 0L } ?: ts, ts = ts,
             raw = e,
@@ -90,7 +114,7 @@ object SongData {
 
     // `instruments` stays here although songs no longer have it (they are of the device now, in
     // [Look]): listed as known, an old song's list is dropped when it is written back, as the PWA does.
-    private val KNOWN = setOf("id", "title", "artist", "body", "key", "transpose", "speed", "instruments", "instrument", "grips", "shapes", "star", "source", "created", "ts")
+    private val KNOWN = setOf("id", "title", "artist", "body", "key", "transpose", "speed", "instruments", "instrument", "grips", "shapes", "star", "lists", "source", "created", "ts")
 
     fun toEntry(s: Song): JsonObject = buildJsonObject {
         // What this version does not know goes back as it came (the PWA may be ahead).
@@ -101,6 +125,7 @@ object SongData {
         s.instrument?.let { put("instrument", it) }
         s.shapes?.let { m -> put("shapes", buildJsonObject { m.forEach { (k, v) -> put(k, v) } }) }
         if (s.star) put("star", true)
+        s.lists?.takeIf { it.isNotEmpty() }?.let { l -> put("lists", JsonArray(l.map { JsonPrimitive(it) })) }
         s.grips?.let { list ->
             put("grips", JsonArray(list.map { g -> buildJsonObject {
                 put("root", g.root); put("quality", g.quality); put("bass", g.bass); put("frets", JsonArray(g.frets.map { JsonPrimitive(it) }))
@@ -117,7 +142,7 @@ object SongData {
             id = prev?.id ?: UUID.randomUUID().toString(), title = d.title, artist = d.artist, body = SongText.fixChordNames(d.body),
             key = d.key?.takeIf { it.isNotEmpty() }, transpose = d.transpose ?: prev?.transpose ?: 0, speed = (d.speed ?: prev?.speed ?: 3).coerceIn(1, 10),
             instrument = (d.instrument ?: prev?.instrument)?.takeIf { it in Voicings.IDS }, grips = d.grips ?: prev?.grips,
-            shapes = prev?.shapes, star = prev?.star ?: false,
+            shapes = prev?.shapes, star = prev?.star ?: false, lists = prev?.lists,
             source = d.source ?: prev?.source, created = prev?.created ?: now, ts = now, raw = prev?.raw,
         )
     }
@@ -148,7 +173,7 @@ object SongbookApp {
             val account = (p.pid ?: "default").lowercase().replace(Regex("[^a-z0-9-]"), "-")
             val s = DotrinoStore(ctx, "songbook-$account")
             s.listThread(SongData.SONGS)
-            val backup = p.vault?.let { VaultBackup(p, s) { k -> k == SongData.SONGS } }
+            val backup = p.vault?.let { VaultBackup(p, s) { k -> k == SongData.SONGS || k == SongData.LISTS } }
             sync = VaultSyncRunner(backup) { onChange?.invoke() }.start()
             profile = p; store = s
         }
@@ -164,13 +189,14 @@ object SongbookApp {
             instruments = SongData.instrumentsOf(sp.getString("instruments", "")!!.split(",")) ?: Look().instruments,
             fontScale = sp.getFloat("fontScale", 1f).toDouble().coerceIn(0.7, 2.0),
             diagrams = sp.getBoolean("diagrams", true),
+            autoStart = sp.getBoolean("autoStart", false),
         )
     }
 
     fun saveLook(context: Context, l: Look) {
         context.getSharedPreferences("songbook.view", Context.MODE_PRIVATE).edit()
             .putString("instruments", l.instruments.joinToString(","))
-            .putFloat("fontScale", l.fontScale.toFloat()).putBoolean("diagrams", l.diagrams).apply()
+            .putFloat("fontScale", l.fontScale.toFloat()).putBoolean("diagrams", l.diagrams).putBoolean("autoStart", l.autoStart).apply()
     }
 
     fun save(s: Song): Song { need().appendMessage(SongData.SONGS, SongData.toEntry(s)); syncSoon(1_500); return s }
@@ -182,6 +208,10 @@ object SongbookApp {
     }
 
     fun remove(id: String) { need().removeMessage(SongData.SONGS, id); syncSoon(1_500) }
+
+    fun lists(): List<SongList> = need().listThread(SongData.LISTS).mapNotNull(SongData::listFrom)
+    fun saveList(l: SongList): SongList { need().appendMessage(SongData.LISTS, SongData.listEntry(l)); syncSoon(1_500); return l }
+    fun removeList(id: String) { need().removeMessage(SongData.LISTS, id); syncSoon(1_500) }
 
     fun syncSoon(wait: Long) { sync?.syncSoon(wait) }
 }

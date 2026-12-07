@@ -20,6 +20,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import com.dotrino.sdk.ui.DotrinoLocale
@@ -61,13 +62,43 @@ class MainActivity : Activity() {
     private var groups: List<Group> = emptyList()
     private var opening: String? = null
     private var pendingIntent: Intent? = null
+    private var lists: List<SongList> = emptyList()
+    /** The list that filters the library (null = all); of this run, like a tab (the PWA: sessionStorage). */
+    private var listFilter: String? = null
+    /** «Reorder» on: the songs of the chosen list in a column with a handle. */
+    private var ordering = false
 
     private var content: FrameLayout? = null
-    private var listHost: LinearLayout? = null
+    private var libHead: LinearLayout? = null
+    private var countLabel: TextView? = null
+    private var libEmpty: TextView? = null
+    private var songListView: ListView? = null
+    private var songAdapter: SongAdapter? = null
+    private var orderScroll: ScrollView? = null
+    private var orderBox: LinearLayout? = null
     private var groupsHost: LinearLayout? = null
     private var songScroll: ScrollView? = null
     private var scrollerBar: LinearLayout? = null
     private var popup: View? = null
+    // The parts of the open song that change without rebuilding it (transpose, variants, speed, instruments).
+    private var songFrame: FrameLayout? = null
+    private var songParsed: Parsed? = null
+    private var keyLabel: TextView? = null
+    private var semisLabel: TextView? = null
+    private var savePill: View? = null
+    private var instBox: LinearLayout? = null
+    private var stripsHost: LinearLayout? = null
+    private class ChordLabel(val view: TextView, val chord: String, val at: String)
+    private val chordLabels = mutableListOf<ChordLabel>()
+    /** What the song view was built from: if a sync brings the same text, only the parts are updated. */
+    private var builtFrom: List<Any?>? = null
+    private var byIdFor: List<Song>? = null
+    private var byIdMap: Map<String, Song> = emptyMap()
+    /** A song by id, from the current list (the adapter's rows can be older after a star or a list). */
+    private fun songById(id: String): Song? {
+        if (byIdFor !== songs) { byIdMap = songs.associateBy { it.id }; byIdFor = songs }
+        return byIdMap[id]
+    }
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(DotrinoLocale.wrap(base))
 
@@ -80,9 +111,9 @@ class MainActivity : Activity() {
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); if (booted) receive(intent) else pendingIntent = intent }
-    override fun onResume() { super.onResume(); if (booted) SongbookApp.syncSoon(0) }
-    override fun onPause() { stopScroll(); tuner?.pause(); super.onPause() }
-    override fun onDestroy() { SongbookApp.onChange = null; stopScroll(); tuner?.close(); scope.cancel(); super.onDestroy() }
+    override fun onResume() { super.onResume(); if (booted) { SongbookApp.syncSoon(0); syncAuto() } }
+    override fun onPause() { stopScroll(); tuner?.pause(); stopAuto(); super.onPause() }
+    override fun onDestroy() { SongbookApp.onChange = null; stopScroll(); tuner?.close(); stopAuto(); scope.cancel(); super.onDestroy() }
 
     // ---------- tuner ----------
 
@@ -97,7 +128,9 @@ class MainActivity : Activity() {
     @Deprecated("Activity without AndroidX")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         @Suppress("DEPRECATION") super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == TunerSheet.PERMISSION_REQUEST) tuner?.onPermission(grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (requestCode == TunerSheet.PERMISSION_REQUEST) tuner?.onPermission(granted)
+        if (requestCode == AutoStart.PERMISSION_REQUEST) auto?.onPermission(granted)
     }
 
     // ---------- «back» ----------
@@ -138,7 +171,7 @@ class MainActivity : Activity() {
         scope.launch {
             try {
                 SongbookApp.boot(this@MainActivity)
-                withContext(Dispatchers.IO) { songs = SongbookApp.list() }
+                withContext(Dispatchers.IO) { songs = SongbookApp.list(); lists = sortLists(SongbookApp.lists()) }
                 look = SongbookApp.look(this@MainActivity)
                 booted = true
                 SongbookApp.onChange = { runOnUiThread { refresh() } }
@@ -158,9 +191,18 @@ class MainActivity : Activity() {
     private fun refresh() {
         if (!booted || isFinishing) return
         songs = SongbookApp.list()
+        lists = sortLists(SongbookApp.lists())
+        if (listFilter != null && lists.none { it.id == listFilter }) { listFilter = null; ordering = false }
         when (view) {
             View_.LIBRARY -> renderList()
-            View_.SONG -> if (currentSong() == null) show(View_.LIBRARY) else show(View_.SONG)
+            View_.SONG -> {
+                val s = currentSong()
+                when {
+                    s == null -> show(View_.LIBRARY)
+                    builtKey(s) == builtFrom -> updateSong()
+                    else -> rebuildSong()
+                }
+            }
             else -> {}
         }
     }
@@ -206,7 +248,7 @@ class MainActivity : Activity() {
         popup = null
         val c = content ?: return
         c.removeAllViews()
-        listHost = null; groupsHost = null; songScroll = null; scrollerBar = null
+        libHead = null; headFor = null; songListView = null; songAdapter = null; orderBox = null; orderScroll = null; libEmpty = null; countLabel = null; groupsHost = null; songScroll = null; scrollerBar = null; songFrame = null; keyLabel = null; semisLabel = null; savePill = null; instBox = null; stripsHost = null; chordLabels.clear(); builtFrom = null
         when (v) {
             View_.LIBRARY -> c.addView(libraryView(), full())
             View_.SONG -> songView()?.let { c.addView(it, full()) } ?: run { view = View_.LIBRARY; c.addView(libraryView(), full()) }
@@ -215,31 +257,51 @@ class MainActivity : Activity() {
             View_.PAGE -> c.addView(pageView(), full())
         }
         syncBack()
+        syncAuto()
     }
 
     // ---------- library ----------
 
     private fun fold(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
 
+    private val coll get() = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(if (I18n.lang == "es") "es" else "en"))
+
+    /**
+     * The songs as the library shows them (the PWA's visibleSongs): the chosen list (in its order),
+     * the text searched and the chosen sort. Also «previous / next» inside a song.
+     */
     private fun visibleSongs(): List<Song> {
         val q = fold(filter.trim())
-        val rows = if (q.isEmpty()) songs else songs.filter { fold("${it.title} ${it.artist}").contains(q) || fold(it.body).contains(q) }
-        val key: (Song) -> String = if (sort == "artist") { s -> fold("${s.artist.ifEmpty { "~" }} ${s.title}") } else { s -> fold(s.title) }
-        val coll = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(if (I18n.lang == "es") "es" else "en"))
+        fun matching(rows: List<Song>) = if (q.isEmpty()) rows else rows.filter { folded(it).let { f -> f.match.contains(q) || f.body.contains(q) } }
+        lists.firstOrNull { it.id == listFilter }?.let { return matching(songsOf(it)) }
+        val rows = matching(songs)
+        val c = coll
+        val keyed = rows.map { s -> s to c.getCollationKey(if (sort == "artist") folded(s).byArtist else folded(s).title) }
         val stars = sort == "star"
-        return rows.sortedWith { a, b -> (if (stars) b.star.compareTo(a.star) else 0).takeIf { it != 0 } ?: coll.compare(key(a), key(b)) }
+        return keyed.sortedWith { a, b -> (if (stars) b.first.star.compareTo(a.first.star) else 0).takeIf { it != 0 } ?: a.second.compareTo(b.second) }.map { it.first }
     }
+
+    /** The folded texts of a song (without accents, lower case), computed once per version of the song. */
+    private class Folded(val ts: Long, val match: String, val body: String, val title: String, val byArtist: String)
+    private val foldCache = HashMap<String, Folded>()
+    private fun folded(s: Song): Folded = foldCache[s.id]?.takeIf { it.ts == s.ts }
+        ?: Folded(s.ts, fold("${s.title} ${s.artist}"), fold(s.body), fold(s.title), fold("${s.artist.ifEmpty { "~" }} ${s.title}")).also { foldCache[s.id] = it }
+
+    /** The songs of a list in its order; those not in the order go last, by title. */
+    private fun songsOf(l: SongList): List<Song> {
+        val c = coll
+        val pos = l.order.withIndex().associate { it.value to it.index }
+        return songs.filter { l.id in (it.lists ?: emptyList()) }.map { it to c.getCollationKey(folded(it).title) }
+            .sortedWith { a, b -> (pos[a.first.id] ?: Int.MAX_VALUE).compareTo(pos[b.first.id] ?: Int.MAX_VALUE).takeIf { it != 0 } ?: a.second.compareTo(b.second) }.map { it.first }
+    }
+
+    private fun sortLists(l: List<SongList>): List<SongList> { val c = coll; return l.sortedWith { a, b -> c.compare(a.name, b.name) } }
 
     private fun libraryView(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         tag = "library"
         val top = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(px(14), px(12), px(14), px(4)) }
-        top.add(field(t("library.filter")).apply {
-            tag = "library-filter"; contentDescription = t("library.filter")
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            setText(filter)
-            onText { filter = it; renderList() }
-        })
+        top.add(searchField(t("library.filter"), filter, "library-filter", { filter = it; refreshRows() }) {})
         top.add(LinearLayout(this@MainActivity).apply {
             addView(pill(t("library.new"), filled = true) { startEdit(Draft(null, "", "", "", "", null)) }.apply { tag = "song-new" })
             addView(pill(t("library.import")) { pickFiles() }.apply { tag = "song-import" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
@@ -247,49 +309,172 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
             addView(pill(t("tuner.open")) { openTuner() }.apply { tag = "open-tuner" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
         }.let { HorizontalScrollView(this@MainActivity).apply { isHorizontalScrollBarEnabled = false; addView(it) } }, top = 10)
+        val head = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(px(10), 0, px(10), 0) }
+        libHead = head
+        top.add(head)
         addView(top)
-        val items = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(px(10), px(4), px(10), px(24)) }
-        listHost = items
-        addView(ScrollView(this@MainActivity).apply { addView(items) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val body = FrameLayout(this@MainActivity)
+        val adapter = SongAdapter()
+        songAdapter = adapter
+        body.addView(ListView(this@MainActivity).apply {
+            tag = "song-list"; this.adapter = adapter
+            divider = null; dividerHeight = 0; selector = android.graphics.drawable.ColorDrawable(0)
+            clipToPadding = false; setPadding(px(10), px(2), px(10), px(24))
+            isVerticalScrollBarEnabled = true
+            songListView = this
+        }, full())
+        body.addView(muted("").apply { tag = "library-empty"; gravity = Gravity.CENTER_HORIZONTAL; setPadding(px(16), px(40), px(16), 0); visibility = View.GONE; libEmpty = this },
+            FrameLayout.LayoutParams(MATCH, WRAP))
+        body.addView(ScrollView(this@MainActivity).apply {
+            visibility = View.GONE; orderScroll = this
+            addView(LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(px(10), px(2), px(10), px(24)); orderBox = this })
+        }, full())
+        addView(body, LinearLayout.LayoutParams(MATCH, 0, 1f))
         renderList()
     }
 
-    private fun renderList() {
-        val host = listHost ?: return
+    /** The whole library: its head (count, sort, lists) and the rows. */
+    private fun renderList() { renderLibHead(); refreshRows() }
+
+    // The head of the library is built once (and again only when the lists themselves change); a
+    // chip that is pressed only changes its marked state and the data of the ListView.
+    private val sortChips = mutableMapOf<String, TextView>()
+    private val listChips = mutableMapOf<String?, TextView>()
+    private var sortRow: View? = null
+    private var reorderChip: TextView? = null
+    private var deleteChip: TextView? = null
+    private var headFor: List<Any?>? = null
+
+    /** The head: the count, the sort or «Reorder», and the chips of the lists. Rebuilt only if the lists change. */
+    private fun renderLibHead() {
+        val host = libHead ?: return
+        val key = listOf(songs.isEmpty(), lists.map { it.id to it.name })
+        if (key == headFor && host.childCount > 0) { paintLibHead(); return }
+        headFor = key
         host.removeAllViews()
-        if (songs.isEmpty()) { host.add(muted(t("library.empty")).apply { tag = "library-empty"; gravity = Gravity.CENTER; setPadding(px(16), px(40), px(16), 0) }); return }
-        val list = visibleSongs()
+        sortChips.clear(); listChips.clear(); countLabel = null; sortRow = null; reorderChip = null; deleteChip = null
+        if (songs.isEmpty()) return
         host.add(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; setPadding(px(4), px(6), px(4), px(4))
-            addView(label(t("library.count", "count" to list.size), 13f, col(R.color.n_muted)), LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(chip(t("library.byTitle"), sort == "title") { sort = "title"; renderList() })
-            addView(chip(t("library.byArtist"), sort == "artist") { sort = "artist"; renderList() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
-            addView(chip("★ " + t("library.byStar"), sort == "star") { sort = "star"; renderList() }.apply { tag = "sort-star" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+            addView(label("", 13f, col(R.color.n_muted)).apply { countLabel = this }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(chip(t("lists.order"), false) { ordering = !ordering; paintLibHead(); refreshRows() }.apply { tag = "list-reorder"; reorderChip = this })
+            addView(LinearLayout(this@MainActivity).apply {
+                sortRow = this
+                for ((i, k) in listOf("title", "artist", "star").withIndex()) {
+                    val text = when (k) { "title" -> t("library.byTitle"); "artist" -> t("library.byArtist"); else -> "★ " + t("library.byStar") }
+                    addView(chip(text, false) { sort = k; paintLibHead(); refreshRows() }.apply { tag = "sort-$k"; sortChips[k] = this },
+                        LinearLayout.LayoutParams(WRAP, WRAP).apply { if (i > 0) marginStart = px(6) })
+                }
+            })
         })
-        if (list.isEmpty()) { host.add(muted(t("library.none")).apply { gravity = Gravity.CENTER; setPadding(px(16), px(40), px(16), 0) }); return }
-        for (s in list) host.add(LinearLayout(this).apply {
+        if (lists.isNotEmpty()) host.add(FlowLayout(this).apply {
+            tag = "list-filter"; contentDescription = t("lists.filter"); setPadding(px(2), px(2), px(2), px(4))
+            fun put(v: View) = addView(v, ViewGroup.MarginLayoutParams(WRAP, WRAP).apply { marginEnd = px(6); bottomMargin = px(6) })
+            fun pick(id: String?) { listFilter = id; ordering = false; paintLibHead(); refreshRows() }
+            put(chip(t("lists.all"), false) { pick(null) }.also { listChips[null] = it })
+            for (l in lists) put(chip(l.name, false) { pick(l.id) }.apply { tag = "list-filter:" + l.name; listChips[l.id] = this })
+            put(chip(t("lists.delete"), false) { lists.firstOrNull { it.id == listFilter }?.let { confirmDeleteList(it) } }.apply { tag = "list-delete"; deleteChip = this })
+        })
+        paintLibHead()
+    }
+
+    /** The marked state of the chips, and which of them are shown. */
+    private fun paintLibHead() {
+        val current = lists.firstOrNull { it.id == listFilter }
+        sortRow?.visibility = if (current == null) View.VISIBLE else View.GONE
+        reorderChip?.let { it.visibility = if (current != null) View.VISIBLE else View.GONE; it.text = if (ordering) t("lists.doneOrdering") else t("lists.order"); markChip(it, ordering) }
+        for ((k, v) in sortChips) markChip(v, sort == k)
+        for ((k, v) in listChips) markChip(v, listFilter == k)
+        deleteChip?.visibility = if (current != null) View.VISIBLE else View.GONE
+    }
+
+    private fun markChip(v: TextView, on: Boolean) {
+        if (v.isSelected == on) return
+        v.isSelected = on
+        v.setTextColor(col(if (on) R.color.n_accent else R.color.n_muted))
+        v.background = rounded(col(if (on) R.color.n_accent_soft else R.color.n_card), px(16), px(1), col(if (on) R.color.n_accent else R.color.n_line))
+    }
+
+    /** The rows: only the data of the adapter changes; the ListView reuses the rows it has. */
+    private fun refreshRows() {
+        val lv = songListView ?: return
+        val empty = libEmpty ?: return
+        val current = lists.firstOrNull { it.id == listFilter }
+        if (songs.isEmpty()) {
+            lv.visibility = View.GONE; orderScroll?.visibility = View.GONE
+            empty.text = t("library.empty"); empty.visibility = View.VISIBLE
+            return
+        }
+        val rows = visibleSongs()
+        countLabel?.text = t("library.count", "count" to rows.size)
+        if (current != null && ordering) {
+            lv.visibility = View.GONE; empty.visibility = View.GONE
+            orderScroll?.visibility = View.VISIBLE
+            orderBox?.let { it.removeAllViews(); orderView(it, current) }
+            return
+        }
+        orderScroll?.visibility = View.GONE; lv.visibility = View.VISIBLE
+        songAdapter?.let { it.rows = rows; it.notifyDataSetChanged() }
+        empty.text = t("library.none"); empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private inner class Holder(val root: View, val row: LinearLayout, val title: TextView, val artist: TextView, val lists: TextView, val star: TextView) { var id = "" }
+
+    /** The rows of the library, reused as they scroll (ViewHolder). */
+    private inner class SongAdapter : android.widget.BaseAdapter() {
+        var rows: List<Song> = emptyList()
+        override fun getCount() = rows.size
+        override fun getItem(p: Int) = rows[p]
+        override fun getItemId(p: Int) = p.toLong()
+        override fun getView(p: Int, convert: View?, parent: ViewGroup): View {
+            val h = convert?.tag as? Holder ?: makeHolder()
+            bindRow(h, songById(rows[p].id) ?: rows[p])
+            return h.root
+        }
+    }
+
+    private fun makeHolder(): Holder {
+        lateinit var h: Holder
+        val title = label("", 15f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        val artist = label("", 13f, col(R.color.n_muted)).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        val listsBtn = listsButton({ h.id }) { renderLibHead(); if (listFilter != null) refreshRows() }
+        val star = starButton({ h.id }) { if (sort == "star" && listFilter == null) refreshRows() }.apply { tag = "song-star" }
+        val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            tag = "song-item:" + s.id
             background = rounded(col(R.color.n_card), px(14), px(1), col(R.color.n_line))
             setPadding(px(14), px(10), px(6), px(10))
             isClickable = true
-            setOnClickListener { openSong(s.id) }
+            setOnClickListener { openSong(h.id) }
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                add(label(s.title, 15f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-                add(label(s.artist.ifEmpty { t("library.noArtist") }, 13f, col(R.color.n_muted)).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, top = 2)
+                add(title)
+                add(artist, top = 2)
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(label(if (s.star) "★" else "☆", 22f, if (s.star) 0xFFE0A800.toInt() else col(R.color.n_muted)).apply {
-                tag = "song-star"; contentDescription = t("library.star"); gravity = Gravity.CENTER
-                minWidth = px(44); minHeight = px(44); isClickable = true
-                setOnClickListener { patch(s) { it.copy(star = !it.star) }; renderList() }
-            })
-        }, top = 6)
+            addView(listsBtn)
+            addView(star)
+        }
+        val root = FrameLayout(this).apply {
+            setPadding(0, px(6), 0, 0)
+            addView(row, FrameLayout.LayoutParams(MATCH, WRAP))
+        }
+        h = Holder(root, row, title, artist, listsBtn, star)
+        root.tag = h
+        return h
     }
+
+    private fun bindRow(h: Holder, s: Song) {
+        h.id = s.id
+        h.row.tag = "song-item:" + s.id
+        h.title.text = s.title
+        h.artist.text = s.artist.ifEmpty { t("library.noArtist") }
+        bindLists(h.lists, s)
+        bindStar(h.star, s)
+    }
+
 
     private fun chip(text: String, on: Boolean, run: () -> Unit) = label(text, 13f, col(if (on) R.color.n_accent else R.color.n_muted)).apply {
         background = rounded(col(if (on) R.color.n_accent_soft else R.color.n_card), px(16), px(1), col(if (on) R.color.n_accent else R.color.n_line))
-        setPadding(px(12), px(5), px(12), px(5)); isClickable = true; setOnClickListener { run() }
+        setPadding(px(12), px(5), px(12), px(5)); isClickable = true; isSelected = on; setOnClickListener { run() }
     }
 
     private fun muted(text: String) = label(text, 15f, col(R.color.n_muted))
@@ -473,7 +658,7 @@ class MainActivity : Activity() {
             transpose = c.transpose ?: it.transpose, speed = c.speed ?: it.speed, shapes = c.shapes ?: it.shapes,
         ) }
         changes = Changes()
-        rebuildSong()
+        updateSong()
     }
 
     private fun slotKey(id: String, chord: String, at: String?) = "$id|$chord" + (at?.let { "@$it" } ?: "")
@@ -492,7 +677,7 @@ class MainActivity : Activity() {
     private fun toggleVariants(id: String, chord: String, at: String?) {
         val slot = Slot(id, chord, at)
         openVariants = if (openVariants == slot) null else slot
-        rebuildSong()
+        updateSong()
     }
 
     private fun pickVariant(s: Song, v: Voicing) {
@@ -500,7 +685,7 @@ class MainActivity : Activity() {
         val base = shown(s).shapes ?: emptyMap()
         change(s, changes.copy(shapes = base + (slotKey(o.id, o.chord, o.at) to SongData.shapeKey(v.frets))))
         openVariants = null
-        rebuildSong()
+        updateSong()
     }
 
     private fun patch(s: Song, f: (Song) -> Song) {
@@ -518,16 +703,25 @@ class MainActivity : Activity() {
         val s = currentSong() ?: return null
         val sv = shown(s)
         val parsed = SongText.parse(s.body)
+        songParsed = parsed
+        builtFrom = builtKey(s)
         val semis = sv.transpose
         val tr = SongText.transposer(parsed.chords, semis)
-        val chords = parsed.chords.map(tr)
-        val key = SongText.displayKey(s.key, parsed.chords, semis)
-        val insts = look.instruments
         val scale = look.fontScale.toFloat()
 
         val frame = FrameLayout(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(14), px(10), px(14), px(110)); tag = "song-view" }
 
+        val (prev, next) = neighbours(s)
+        col.add(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(round("‹", t("song.prev")) { prev?.let { go(it) } }.apply { tag = "song-prev-top"; enable(this, prev != null) })
+            addView(round("›", t("song.next")) { next?.let { go(it) } }.apply { tag = "song-next-top"; enable(this, next != null) },
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f))
+            addView(listsButton({ s.id }) {}.also { bindLists(it, s) })
+            addView(starButton({ s.id }) {}.apply { tag = "song-view-star"; bindStar(this, s) })
+        })
         col.add(LinearLayout(this).apply {
             gravity = Gravity.TOP
             addView(LinearLayout(this@MainActivity).apply {
@@ -536,7 +730,7 @@ class MainActivity : Activity() {
                 if (s.artist.isNotEmpty()) add(label(s.artist, 14f * scale, col(R.color.n_muted)))
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(small(t("song.edit")) { startEdit(Draft(s.id, s.title, s.artist, s.key ?: "", s.body, s.source)) }.apply { tag = "song-edit" })
-            if (!changes.empty) addView(pill(t("song.save"), filled = true) { saveChanges(s) }.apply { tag = "song-save" },
+            addView(pill(t("song.save"), filled = true) { currentSong()?.let { saveChanges(it) } }.apply { tag = "song-save"; savePill = this; visibility = if (changes.empty) View.GONE else View.VISIBLE },
                 LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
             addView(small(t("song.remove"), danger = true) { confirmRemove(s) }.apply { tag = "song-remove" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
         })
@@ -551,8 +745,8 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(px(10), 0, px(10), 0)
                     tag = "transpose-reset"; contentDescription = t("song.reset"); isClickable = true; setOnClickListener { transpose(s, 0) }
                     addView(label(t("song.key"), 11f, col(R.color.n_muted)))
-                    addView(label(key.ifEmpty { "—" }, 16f, bold = true).apply { tag = "key" })
-                    if (semis != 0) addView(label(if (semis > 0) "+$semis" else "$semis", 11f))
+                    addView(label("", 16f, bold = true).apply { tag = "key"; keyLabel = this })
+                    addView(label("", 11f).apply { semisLabel = this })
                 })
                 addView(round("+", t("song.up")) { transpose(s, 1) }.apply { tag = "transpose-up" })
             })
@@ -560,8 +754,8 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(px(6), px(4), px(8), px(4))
                 background = rounded(col(R.color.n_card), px(20), px(1), col(R.color.n_line))
                 tag = "instrument"; contentDescription = t("song.instrument"); isClickable = true
-                setOnClickListener { pickInstruments(s) }
-                for (id in insts) addView(instPill(id, true), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(4) })
+                setOnClickListener { pickInstruments() }
+                addView(LinearLayout(this@MainActivity).apply { instBox = this })
                 addView(label("▾", 14f, col(R.color.n_muted)))
             })
             addView(LinearLayout(this@MainActivity).apply {
@@ -575,10 +769,63 @@ class MainActivity : Activity() {
             })
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), 0, px(2))
-                addView(chip((if (look.diagrams) "✓ " else "") + t("song.diagrams"), look.diagrams) { setLook(look.copy(diagrams = !look.diagrams)); rebuildSong() }.apply { tag = "toggle-diagrams" })
+                lateinit var diag: TextView
+                diag = chip((if (look.diagrams) "✓ " else "") + t("song.diagrams"), look.diagrams) {
+                    setLook(look.copy(diagrams = !look.diagrams))
+                    diag.text = (if (look.diagrams) "✓ " else "") + t("song.diagrams")
+                    diag.setTextColor(col(if (look.diagrams) R.color.n_accent else R.color.n_muted))
+                    diag.background = rounded(col(if (look.diagrams) R.color.n_accent_soft else R.color.n_card), px(16), px(1), col(if (look.diagrams) R.color.n_accent else R.color.n_line))
+                    updateSong()
+                }.apply { tag = "toggle-diagrams" }
+                addView(diag)
             })
         }, top = 10)
 
+        col.add(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; stripsHost = this })
+        renderStrips(s, parsed, tr)
+
+        val sheet = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "song-sheet" }
+        chordLabels.clear()
+        parsed.lines.forEachIndexed { i, line -> sheet.add(lineView(s, i, line, tr, scale)) }
+        s.source?.let { src ->
+            sheet.add(label(t("song.source") + ": " + src, 12f, col(R.color.n_muted)).apply {
+                isClickable = true; setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(src))) }
+            }, top = 28)
+        }
+        col.add(sheet, top = 8)
+        col.add(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(small("‹ " + (prev?.title ?: t("song.prev"))) { prev?.let { go(it) } }.apply {
+                tag = "song-prev"; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; enable(this, prev != null)
+            }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(small((next?.title ?: t("song.next")) + " ›") { next?.let { go(it) } }.apply {
+                tag = "song-next"; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.END; enable(this, next != null)
+            }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = px(8) })
+        }, top = 24)
+
+        val scroll = ScrollView(this).apply { addView(col) }
+        songScroll = scroll
+        frame.addView(scroll, full())
+        frame.addView(label("", 13f, col(R.color.n_muted)).apply {
+            tag = "auto-status"; visibility = View.GONE
+            background = rounded(col(R.color.n_card), px(16), px(1), col(R.color.n_line)); setPadding(px(12), px(4), px(12), px(4))
+            autoNote = this
+        }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(84) })
+        frame.addView(scroller(s), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(16) })
+        songFrame = frame
+        paintSongParts(s, tr)
+        popChord?.let { (chord, at) -> addPopup(frame, s, chord, at) }
+        return frame
+    }
+
+    private fun builtKey(s: Song): List<Any?> = listOf(s.id, s.title, s.artist, s.body, s.key, s.source, s.instrument, s.grips, look.fontScale, neighbours(s).let { (p, n) -> listOf(p?.id, p?.title, n?.id, n?.title) })
+
+    /** The diagrams of the song's chords, one strip per instrument. */
+    private fun renderStrips(s: Song, parsed: Parsed, tr: (String) -> String) {
+        val col = stripsHost ?: return
+        col.removeAllViews()
+        val chords = parsed.chords.map(tr)
+        val insts = look.instruments
         if (look.diagrams && chords.isNotEmpty()) {
             for (id in insts) {
                 if (insts.size > 1) col.add(label(t("instruments.$id"), 12f, col(R.color.n_muted)), top = 10)
@@ -595,21 +842,6 @@ class MainActivity : Activity() {
             }
         }
 
-        val sheet = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "song-sheet" }
-        parsed.lines.forEachIndexed { i, line -> sheet.add(lineView(s, i, line, tr, scale)) }
-        s.source?.let { src ->
-            sheet.add(label(t("song.source") + ": " + src, 12f, col(R.color.n_muted)).apply {
-                isClickable = true; setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(src))) }
-            }, top = 28)
-        }
-        col.add(sheet, top = 8)
-
-        val scroll = ScrollView(this).apply { addView(col) }
-        songScroll = scroll
-        frame.addView(scroll, full())
-        frame.addView(scroller(s), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(16) })
-        popChord?.let { (chord, at) -> addPopup(frame, s, chord, at) }
-        return frame
     }
 
     /** An instrument as a pill (selected = accent). */
@@ -664,10 +896,9 @@ class MainActivity : Activity() {
                     val shown = chord?.let { if (seg.ann) it else tr(it) }
                     addView(label(shown ?: "", size, col(if (seg.ann) R.color.n_muted else R.color.n_accent), bold = !seg.ann).apply {
                         setPadding(0, 0, if (shown != null) px(size * 0.35f) else 0, 0)
-                        if (shown != null && !seg.ann) {
-                            val at = "$index.$j"
-                            isClickable = true; tag = "chord:$shown"; setOnClickListener { showChord(shown, at) }
-                            if (hasOwnShape(s, shown, at)) paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                        if (chord != null && !seg.ann) {
+                            isClickable = true
+                            chordLabels.add(ChordLabel(this, chord, "$index.$j"))
                         }
                         if (only) setPadding(0, 0, px(size * 0.4f), 0)
                     })
@@ -675,6 +906,50 @@ class MainActivity : Activity() {
                 })
             }
         }
+    }
+
+    /** A chord of the lyrics as it is shown now (transposed), and underlined if this occurrence has its own variant. */
+    private fun bindChord(s: Song, c: ChordLabel, tr: (String) -> String) {
+        val shown = tr(c.chord)
+        val v = c.view
+        if (v.text.toString() != shown) v.text = shown
+        v.tag = "chord:$shown"
+        v.setOnClickListener { showChord(shown, c.at) }
+        val under = hasOwnShape(s, shown, c.at)
+        v.paintFlags = if (under) v.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else v.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
+    }
+
+    /** What transposing, a variant, the speed or the instruments change: the key, «Save», the pills, the chords. */
+    private fun paintSongParts(s: Song, tr: (String) -> String) {
+        val parsed = songParsed ?: return
+        val semis = shown(s).transpose
+        keyLabel?.text = SongText.displayKey(s.key, parsed.chords, semis).ifEmpty { "—" }
+        semisLabel?.apply { text = if (semis > 0) "+$semis" else "$semis"; visibility = if (semis != 0) View.VISIBLE else View.GONE }
+        savePill?.visibility = if (changes.empty) View.GONE else View.VISIBLE
+        instBox?.let { box ->
+            box.removeAllViews()
+            for (id in look.instruments) box.addView(instPill(id, true), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(4) })
+        }
+        for (c in chordLabels) bindChord(s, c, tr)
+    }
+
+    /**
+     * Updates the open song in place: only the chords, the diagrams, the key, the scroller and the
+     * window of a chord. The header, the lyrics and the scroll position stay as they are.
+     */
+    private fun updateSong() {
+        val s = currentSong() ?: return
+        val parsed = songParsed
+        val frame = songFrame
+        if (view != View_.SONG || parsed == null || frame == null) { rebuildSong(); return }
+        val tr = SongText.transposer(parsed.chords, shown(s).transpose)
+        renderStrips(s, parsed, tr)
+        paintSongParts(s, tr)
+        popup?.let { frame.removeView(it) }
+        popup = null
+        popChord?.let { (chord, at) -> addPopup(frame, s, chord, at) } ?: syncBack()
+        renderScroller()
+        syncAuto()
     }
 
     private fun splitWords(text: String): List<String> {
@@ -689,7 +964,7 @@ class MainActivity : Activity() {
     private fun showChord(name: String, at: String) {
         popChord = if (popChord?.second == at) null else name to at
         if (openVariants?.at != null) openVariants = null
-        rebuildSong()
+        updateSong()
     }
 
     /** The window of a chord of the lyrics: its diagram on each instrument, and their variants (for THIS occurrence). */
@@ -736,7 +1011,7 @@ class MainActivity : Activity() {
         if (n < -5) n += 12
         if (d == 0) n = 0
         change(s, changes.copy(transpose = n))
-        rebuildSong()
+        updateSong()
     }
 
     /** Repaint the song keeping where the reader was. */
@@ -749,7 +1024,7 @@ class MainActivity : Activity() {
     }
 
     /** The instruments shown, in every song: a sheet of pills to put and take away; the last one stays (disabled). */
-    private fun pickInstruments(s: Song) {
+    private fun pickInstruments() {
         val (dialog, body) = sheet(t("song.instrument"))
         fun render() {
             body.removeAllViews()
@@ -763,7 +1038,7 @@ class MainActivity : Activity() {
                     setOnClickListener {
                         val next = Voicings.IDS.filter { x -> if (x == id) !on else x in insts }
                         setLook(look.copy(instruments = next))
-                        render(); rebuildSong()
+                        render(); updateSong()
                     }
                 }, top = 8, width = WRAP)
             }
@@ -826,6 +1101,7 @@ class MainActivity : Activity() {
 
     private fun startScroll() {
         scrolling = true; lastFrame = 0L; carry = 0f
+        autoUsed = true; syncAuto()
         // The screen does not turn off while you play.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Choreographer.getInstance().postFrameCallback(frameCb)
@@ -853,6 +1129,13 @@ class MainActivity : Activity() {
         val bar = scrollerBar ?: return
         val s = currentSong() ?: return
         bar.removeAllViews()
+        bar.addView(label(t("song.auto"), 13f, col(if (look.autoStart) R.color.n_on_accent else R.color.n_muted), bold = true).apply {
+            tag = "auto-start"; contentDescription = t("song.autoStart"); gravity = Gravity.CENTER
+            isSelected = look.autoStart
+            background = rounded(col(if (look.autoStart) R.color.n_accent else R.color.n_card), px(20), if (look.autoStart) 0 else px(1), col(R.color.n_line))
+            minHeight = px(40); setPadding(px(12), 0, px(12), 0)
+            isClickable = true; setOnClickListener { toggleAuto() }
+        }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(8) })
         bar.addView(round("−", t("song.slower")) { changeSpeed(-1) }.apply { tag = "speed-down" })
         bar.addView(label(if (scrolling) "❚❚" else "▶", 18f, col(R.color.n_on_accent), bold = true).apply {
             tag = "autoscroll"; contentDescription = if (scrolling) t("song.pause") else t("song.play")
@@ -867,7 +1150,8 @@ class MainActivity : Activity() {
     private fun changeSpeed(d: Int) {
         val s = currentSong() ?: return
         change(s, changes.copy(speed = (shown(s).speed + d).coerceIn(1, 10)))
-        rebuildSong()
+        savePill?.visibility = if (changes.empty) View.GONE else View.VISIBLE
+        renderScroller()
     }
 
     // ---------- editor ----------
@@ -940,11 +1224,10 @@ class MainActivity : Activity() {
 
     private fun webView(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(14), px(12), px(14), px(24)); tag = "web" }
-        val q = field(t("web.placeholder")).apply {
-            tag = "web-query"; setText(webQuery)
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-            onText { webQuery = it }
-            setOnEditorActionListener { _, _, _ -> search(); true }
+        val q = searchField(t("web.placeholder"), webQuery, "web-query", { webQuery = it }) { groups = emptyList(); renderGroups() }.apply {
+            val e = findViewWithTag<EditText>("web-query")
+            e.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            e.setOnEditorActionListener { _, _, _ -> search(); true }
         }
         col.add(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -1002,6 +1285,295 @@ class MainActivity : Activity() {
                 if (opening == h.url) add(label(t("web.opening"), 12f))
             }, top = 6)
         }
+    }
+
+    // ---------- lists, star, previous / next ----------
+
+    private fun enable(v: View, on: Boolean) { v.isEnabled = on; v.isClickable = on; v.alpha = if (on) 1f else 0.4f }
+
+    /** Previous and next in the library's order (the chosen list, the search); without the search if the song is not in it. */
+    private fun neighbours(s: Song): Pair<Song?, Song?> {
+        var rows = visibleSongs()
+        if (rows.none { it.id == s.id }) { val q = filter; filter = ""; rows = visibleSongs(); filter = q }
+        val i = rows.indexOfFirst { it.id == s.id }
+        return (if (i > 0) rows[i - 1] else null) to (if (i >= 0 && i < rows.size - 1) rows[i + 1] else null)
+    }
+
+    private fun go(s: Song) {
+        stopScroll()
+        openSong(s.id)
+        songScroll?.post { songScroll?.scrollTo(0, 0) }
+    }
+
+    private fun bindStar(v: TextView, s: Song) {
+        v.text = if (s.star) "★" else "☆"
+        v.setTextColor(if (s.star) 0xFFE0A800.toInt() else col(R.color.n_muted))
+        v.isSelected = s.star
+    }
+
+    /** The star of a song; it repaints itself, and [after] does what else depends on it. */
+    private fun starButton(idOf: () -> String, after: () -> Unit) = label("☆", 22f, col(R.color.n_muted)).apply {
+        contentDescription = t("library.star"); gravity = Gravity.CENTER
+        minWidth = px(44); minHeight = px(44); isClickable = true
+        setOnClickListener {
+            val cur = songs.firstOrNull { it.id == idOf() } ?: return@setOnClickListener
+            patch(cur) { it.copy(star = !it.star) }
+            songs.firstOrNull { it.id == cur.id }?.let { bindStar(this, it) }
+            after()
+        }
+    }
+
+    private fun inLists(s: Song) = (s.lists ?: emptyList()).filter { id -> lists.any { it.id == id } }
+
+    private fun bindLists(v: TextView, s: Song) {
+        val n = inLists(s).size
+        v.text = if (n > 0) "☰ $n" else "☰"
+        v.setTextColor(col(if (n > 0) R.color.n_accent else R.color.n_muted))
+        v.setTypeface(Typeface.create(v.typeface, if (n > 0) Typeface.BOLD else Typeface.NORMAL))
+    }
+
+    /** The lists button of a song: how many it is in, and a dropdown to tick lists and create one. */
+    private fun listsButton(idOf: () -> String, after: () -> Unit): TextView = label("☰", 18f, col(R.color.n_muted)).apply {
+        tag = "song-lists"; contentDescription = t("lists.pick"); gravity = Gravity.CENTER
+        minWidth = px(44); minHeight = px(44); isClickable = true
+        setOnClickListener { v -> val id = idOf(); listMenu(v, id) { songs.firstOrNull { it.id == id }?.let { bindLists(this, it) }; after() } }
+    }
+
+    private fun listMenu(anchor: View, songId: String, after: () -> Unit) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; tag = "song-lists-menu"
+            background = rounded(col(R.color.n_card), px(12), px(1), col(R.color.n_line)); setPadding(px(8), px(8), px(8), px(8))
+            minimumWidth = px(230)
+        }
+        val pop = android.widget.PopupWindow(box, WRAP, WRAP, true).apply {
+            elevation = px(8).toFloat(); isOutsideTouchable = true
+            setOnDismissListener { after() }
+        }
+        fun render() {
+            box.removeAllViews()
+            val song = songs.firstOrNull { it.id == songId } ?: return
+            val mine = inLists(song)
+            if (lists.isEmpty()) box.add(label(t("lists.none"), 13f, col(R.color.n_muted)).apply { setPadding(px(6), px(2), px(6), px(6)) })
+            for (l in lists) box.add(android.widget.CheckBox(this@MainActivity).apply {
+                text = l.name; isChecked = l.id in mine; tag = "list-opt-" + l.name
+                setTextColor(col(R.color.n_text)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setOnClickListener { toggleSongList(songId, l.id); render() }
+            })
+            val name = field(t("lists.newPlaceholder")).apply {
+                tag = "list-new-name"; filters = arrayOf(android.text.InputFilter.LengthFilter(60))
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            }
+            val addBtn = pill(t("lists.add")) { createList((name.text ?: "").toString()) { l -> if (l.id !in inLists(songs.first { it.id == songId })) toggleSongList(songId, l.id); render() } }.apply { tag = "list-new-add" }
+            enable(addBtn, false)
+            name.onText { enable(addBtn, it.isNotBlank()) }
+            name.setOnEditorActionListener { _, _, _ -> if (name.text.isNotBlank()) addBtn.performClick(); true }
+            box.add(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(name, LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(addBtn, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+            }, top = 6)
+        }
+        render()
+        pop.showAsDropDown(anchor, 0, 0, Gravity.END)
+    }
+
+    /** A new list (or the one with that name, ignoring case). */
+    private fun createList(raw: String, then: (SongList) -> Unit) {
+        val n = raw.trim()
+        if (n.isEmpty()) return
+        val coll = coll.apply { strength = java.text.Collator.PRIMARY }
+        lists.firstOrNull { coll.compare(it.name, n) == 0 }?.let { then(it); return }
+        val now = System.currentTimeMillis()
+        val l = SongList(java.util.UUID.randomUUID().toString(), n, emptyList(), now, now)
+        lists = sortLists(lists + l)
+        scope.launch {
+            try { withContext(Dispatchers.IO) { SongbookApp.saveList(l) } } catch (e: Exception) { toast(errorText(e)) }
+        }
+        then(l)
+    }
+
+    /** Put a song in a list or take it out; what is added goes to the end of the list's order. */
+    private fun toggleSongList(songId: String, listId: String) {
+        val s = songs.firstOrNull { it.id == songId } ?: return
+        val cur = s.lists ?: emptyList()
+        val adding = listId !in cur
+        val list = lists.firstOrNull { it.id == listId }
+        if (adding && list != null && songId !in list.order) reorderList(listId, songsOf(list).map { it.id } + songId)
+        val next = if (adding) cur + listId else cur - listId
+        patch(s) { it.copy(lists = next.ifEmpty { null }) }
+    }
+
+    private fun reorderList(listId: String, ids: List<String>) {
+        val l = lists.firstOrNull { it.id == listId } ?: return
+        val saved = l.copy(order = ids, ts = System.currentTimeMillis())
+        lists = sortLists(lists.map { if (it.id == listId) saved else it })
+        scope.launch { try { withContext(Dispatchers.IO) { SongbookApp.saveList(saved) } } catch (e: Exception) { toast(errorText(e)) } }
+    }
+
+    private fun confirmDeleteList(l: SongList) {
+        val (dialog, body) = sheet(t("lists.deleteTitle", "name" to l.name))
+        body.add(label(t("lists.deleteBody"), 15f, col(R.color.n_muted)))
+        body.add(LinearLayout(this).apply {
+            gravity = Gravity.END
+            addView(pill(t("song.cancel")) { dialog.dismiss() })
+            addView(pill(t("lists.deleteConfirm"), filled = true) {
+                dialog.dismiss()
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO) { SongbookApp.removeList(l.id) }
+                        lists = lists.filter { it.id != l.id }
+                        if (listFilter == l.id) { listFilter = null; ordering = false }
+                        for (s in songs.filter { l.id in (it.lists ?: emptyList()) }) patch(s) { it.copy(lists = (it.lists!! - l.id).ifEmpty { null }) }
+                        renderList(); toast(t("lists.deleted"))
+                    } catch (e: Exception) { toast(errorText(e)) }
+                }
+            }.apply { tag = "list-delete-confirm"; background = rounded(col(R.color.n_danger), px(24)) },
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(10) })
+        }, top = 20)
+        dialog.show()
+    }
+
+    /** «Reorder»: the songs of the list with a handle; dragging a row by it moves it, and the order is saved on release. */
+    private fun orderView(host: LinearLayout, l: SongList) {
+        host.add(label(t("lists.orderHint"), 13f, col(R.color.n_muted)).apply { setPadding(px(4), px(2), px(4), px(6)) })
+        val rows = songsOf(l).toMutableList()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "list-order" }
+        host.add(box)
+        fun row(s: Song): View = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; tag = "order-item:" + s.id
+            background = rounded(col(R.color.n_card), px(12), px(1), col(R.color.n_line))
+            setPadding(px(4), px(4), px(12), px(4))
+            val handle = label("⠿", 22f, col(R.color.n_muted)).apply {
+                tag = "drag-handle"; contentDescription = t("lists.dragHandle", "title" to s.title); gravity = Gravity.CENTER
+                minWidth = px(44); minHeight = px(44)
+            }
+            addView(handle)
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(label(s.title, 15f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                if (s.artist.isNotEmpty()) addView(label(s.artist, 13f, col(R.color.n_muted)).apply { maxLines = 1 })
+            }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            // The row follows the finger (translationY) and the others make room; it is placed on release.
+            // The views are not moved during the gesture: taking the touched view out cancels the touch.
+            val me = this
+            var startY = 0f
+            var from = 0
+            var dragging = false
+            fun target(dy: Float): Int { val step = me.height + px(6); return (from + Math.round(dy / step)).coerceIn(0, box.childCount - 1) }
+            handle.setOnTouchListener { _, ev ->
+                when (ev.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        startY = ev.rawY; from = box.indexOfChild(me); dragging = true
+                        me.elevation = px(6).toFloat(); me.parent.requestDisallowInterceptTouchEvent(true); true
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        if (!dragging) return@setOnTouchListener true
+                        val dy = ev.rawY - startY
+                        me.translationY = dy
+                        val to = target(dy)
+                        val step = (me.height + px(6)).toFloat()
+                        for (k in 0 until box.childCount) {
+                            val v = box.getChildAt(k)
+                            if (v === me) continue
+                            v.translationY = when { k in (from + 1)..to -> -step; k in to until from -> step; else -> 0f }
+                        }
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                        // Re-placing the rows below sends this handle a CANCEL: by then it is no longer dragging.
+                        if (!dragging) return@setOnTouchListener true
+                        dragging = false
+                        val to = if (ev.actionMasked == android.view.MotionEvent.ACTION_UP) target(ev.rawY - startY) else from
+                        for (k in 0 until box.childCount) box.getChildAt(k).translationY = 0f
+                        me.elevation = 0f
+                        if (to != from) {
+                            rows.add(to, rows.removeAt(from))
+                            val views = (0 until box.childCount).map { box.getChildAt(it) }.toMutableList()
+                            views.add(to, views.removeAt(from))
+                            box.removeAllViews()
+                            for (v in views) box.addView(v)
+                            reorderList(l.id, rows.map { it.id })
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+        for (s in rows) box.addView(row(s), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = px(6) })
+    }
+
+    /** A search field with a × that empties it (and runs [onClear]). */
+    private fun searchField(hint: String, value: String, testTag: String, onChange: (String) -> Unit, onClear: () -> Unit): FrameLayout {
+        val e = field(hint).apply {
+            tag = testTag; contentDescription = hint
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setText(value); setPadding(paddingLeft, paddingTop, px(44), paddingBottom)
+        }
+        val x = label("×", 22f, col(R.color.n_muted)).apply {
+            tag = "$testTag-clear"; contentDescription = t("search.clear"); gravity = Gravity.CENTER
+            minWidth = px(44); minHeight = px(44); isClickable = true
+            visibility = if (value.isEmpty()) View.GONE else View.VISIBLE
+            setOnClickListener { e.setText(""); onClear(); e.requestFocus() }
+        }
+        e.onText { onChange(it); x.visibility = if (it.isEmpty()) View.GONE else View.VISIBLE }
+        return FrameLayout(this).apply {
+            addView(e, FrameLayout.LayoutParams(MATCH, WRAP))
+            addView(x, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.END or Gravity.CENTER_VERTICAL))
+        }
+    }
+
+    // ---------- auto start ----------
+
+    private var auto: AutoStart? = null
+    private var autoChords: List<String> = emptyList()
+    private var autoNote: TextView? = null
+    /** Once per song opened: after starting (alone or by hand) it does not listen again until another song is opened. */
+    private var autoUsed = false
+    private var autoSong: String? = null
+
+    private fun toggleAuto() {
+        setLook(look.copy(autoStart = !look.autoStart))
+        if (look.autoStart) autoUsed = false
+        renderScroller(); syncAuto()
+    }
+
+    /** Listens while: a song is open, Auto is on, it is not scrolling and it has not started yet. */
+    private fun syncAuto() {
+        val s = currentSong()?.takeIf { view == View_.SONG }
+        if (s?.id != autoSong) { autoSong = s?.id; autoUsed = false }
+        val active = s != null && look.autoStart && !scrolling && !autoUsed && !isFinishing
+        if (!active) { stopAuto(); return }
+        val parsed = SongText.parse(s!!.body)
+        val chords = parsed.chords.map(SongText.transposer(parsed.chords, shown(s).transpose))
+        val a = auto
+        if (a == null) {
+            autoChords = chords
+            auto = AutoStart(this, chords, { st, heard -> paintAuto(st, heard) }) {
+                autoUsed = true; auto = null; paintAuto("off", null)
+                if (!scrolling && view == View_.SONG) startScroll()
+            }.also { it.start() }
+        } else {
+            if (chords != autoChords) { autoChords = chords; a.setChords(chords) }
+            paintAuto(a.status, null)
+        }
+    }
+
+    private fun stopAuto() {
+        auto?.stop(); auto = null
+        paintAuto("off", null)
+    }
+
+    private fun paintAuto(status: String, heard: String?) {
+        val v = autoNote ?: return
+        val text = when (status) {
+            "listening" -> if (heard != null) t("song.autoHeard", "chord" to heard) else t("song.autoListening")
+            "denied" -> t("tuner.denied")
+            "failed" -> t("tuner.noMic")
+            else -> null
+        }
+        v.text = text ?: ""
+        v.visibility = if (text == null) View.GONE else View.VISIBLE
     }
 
     // ---------- small pieces ----------
