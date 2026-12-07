@@ -16,7 +16,7 @@ export const MAX_HZ = 1000
 /** Por debajo de este volumen (RMS) es silencio. */
 export const MIN_RMS = 0.01
 /** Por debajo de esta claridad (0-1) no es una nota. */
-export const MIN_CLARITY = 0.8
+export const MIN_CLARITY = 0.75
 
 /**
  * La frecuencia fundamental de un trozo de sonido.
@@ -130,4 +130,138 @@ export function synth (freq, sampleRate, n, harmonics) {
     out[i] = 0.3 * v
   }
   return out
+}
+
+// —— Contra el ruido ——
+// Dos lecturas: la CROMÁTICA (cualquier nota, rápida, poco filtrada: para ver qué suena aunque
+// esté muy lejos) y la de la CUERDA (filtrada: solo notas cerca de una cuerda, claras y que se
+// repiten, y una aguja suavizada). Antes, el sonido pasa por un filtro de banda que quita el
+// zumbido grave y el siseo agudo.
+
+/** La banda que se deja pasar, en Hz. */
+export const BAND = { low: 60, high: 1500 }
+
+/**
+ * Coeficientes de un filtro de segundo orden (RBJ, Butterworth con Q = 1/√2), normalizados.
+ * @param {'highpass' | 'lowpass'} type @param {number} f0 @param {number} sampleRate
+ */
+export function biquad (type, f0, sampleRate) {
+  const w = (2 * Math.PI * f0) / sampleRate
+  const cos = Math.cos(w)
+  const alpha = Math.sin(w) / (2 * Math.SQRT1_2)
+  const a0 = 1 + alpha
+  const b1 = type === 'lowpass' ? 1 - cos : -(1 + cos)
+  const b0 = type === 'lowpass' ? (1 - cos) / 2 : (1 + cos) / 2
+  return { b0: b0 / a0, b1: b1 / a0, b2: b0 / a0, a1: (-2 * cos) / a0, a2: (1 - alpha) / a0 }
+}
+
+/**
+ * El filtro de banda para un flujo continuo de muestras (paso alto y luego paso bajo). Guarda su
+ * estado entre llamadas: hay que pasarle las muestras seguidas, sin saltos.
+ * @param {number} sampleRate
+ */
+export function createBandFilter (sampleRate) {
+  const stages = [biquad('highpass', BAND.low, sampleRate), biquad('lowpass', BAND.high, sampleRate)].map((c) => ({ c, x1: 0, x2: 0, y1: 0, y2: 0 }))
+  return {
+    /** Filtra en el sitio. @param {Float32Array | Float64Array | number[]} buf */
+    process (buf) {
+      for (const s of stages) {
+        const { b0, b1, b2, a1, a2 } = s.c
+        for (let i = 0; i < buf.length; i++) {
+          const x = buf[i]
+          const y = b0 * x + b1 * s.x1 + b2 * s.x2 - a1 * s.y1 - a2 * s.y2
+          s.x2 = s.x1; s.x1 = x; s.y2 = s.y1; s.y1 = y
+          buf[i] = y
+        }
+      }
+      return buf
+    },
+  }
+}
+
+/** @param {number[]} v */
+const median = (v) => { const s = [...v].sort((a, b) => a - b); return s[Math.floor(s.length / 2)] }
+
+/** Cuánto se sostiene la última lectura cuando la cuerda deja de sonar, en ms. */
+export const HOLD_MS = 1200
+
+/**
+ * La lectura cromática: la mediana de las tres últimas lecturas claras, sin mirar las cuerdas.
+ * @returns {{ push (reading: { freq: number, clarity: number } | null, t: number): { freq: number, midi: number, name: string, cents: number } | null }}
+ */
+export function createChromatic () {
+  /** @type {number[]} */
+  let recent = []
+  /** @type {{ freq: number, midi: number, name: string, cents: number } | null} */
+  let out = null
+  let last = -Infinity
+  return {
+    push (reading, t) {
+      if (reading && reading.clarity >= MIN_CLARITY) {
+        recent.push(reading.freq)
+        if (recent.length > 3) recent.shift()
+        const freq = median(recent)
+        out = { freq, ...noteOf(freq) }
+        last = t
+      } else if (t - last > HOLD_MS) {
+        recent = []
+        out = null
+      }
+      return out
+    },
+  }
+}
+
+/** Lo que pide la lectura de la cuerda. */
+export const STABLE = {
+  /** Claridad mínima (más que la cromática). */
+  clarity: 0.8,
+  /** Lo más lejos de una cuerda que se acepta, en centésimas (3,5 semitonos). */
+  window: 350,
+  /** Cuánto pueden diferir entre sí las lecturas que cuentan como la misma nota. */
+  agree: 40,
+  /** Cuántas de las últimas `of` lecturas tienen que coincidir. */
+  need: 4,
+  of: 7,
+  /** Suavizado de la aguja (0-1: cuánto se mueve hacia la lectura nueva). */
+  smoothing: 0.2,
+}
+
+/**
+ * La lectura de la cuerda, filtrada: descarta lo que no es claro, lo que no está cerca de ninguna
+ * cuerda y lo que no se repite; suaviza la aguja mientras sigue la misma cuerda.
+ * @param {number[]} tuning  MIDI de las cuerdas que se aceptan (una sola si se fijó una cuerda)
+ * @returns {{ push (reading: { freq: number, clarity: number } | null, t: number): { freq: number, index: number, cents: number } | null }}
+ */
+export function createStabilizer (tuning) {
+  /** @type {Array<number | null>} */
+  let cands = []
+  /** @type {{ freq: number, index: number, cents: number } | null} */
+  let out = null
+  let last = -Infinity
+  return {
+    push (reading, t) {
+      const ok = !!reading && reading.clarity >= STABLE.clarity && Math.abs(nearestString(reading.freq, tuning).cents) <= STABLE.window
+      cands.push(ok && reading ? reading.freq : null)
+      if (cands.length > STABLE.of) cands.shift()
+      const vals = /** @type {number[]} */ (cands.filter((v) => v !== null))
+      if (ok && vals.length >= STABLE.need) {
+        const m = median(vals)
+        const agree = vals.filter((v) => Math.abs(centsBetween(v, m)) <= STABLE.agree)
+        if (agree.length >= STABLE.need) {
+          const freq = median(agree)
+          const s = nearestString(freq, tuning)
+          const cents = out && out.index === s.index ? out.cents + STABLE.smoothing * (s.cents - out.cents) : s.cents
+          out = { freq, index: s.index, cents }
+          last = t
+          return out
+        }
+      }
+      if (t - last > HOLD_MS) {
+        out = null
+        if (!vals.length) cands = []
+      }
+      return out
+    },
+  }
 }

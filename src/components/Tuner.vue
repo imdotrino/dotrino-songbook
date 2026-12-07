@@ -4,7 +4,7 @@
 import { computed, ref, onBeforeUnmount } from 'vue'
 import { state } from '../state.js'
 import { INSTRUMENTS, INSTRUMENT_IDS } from '../lib/voicing.js'
-import { detectPitch, noteOf, noteName, nearestString, centsBetween, midiToFreq, tuneDirection } from '../lib/tuner.js'
+import { detectPitch, noteName, midiToFreq, tuneDirection, createChromatic, createStabilizer, BAND } from '../lib/tuner.js'
 import { t } from '../i18n.js'
 
 /** El instrumento que se afina: el primero de los que se ven, si no se elige otro aquí. */
@@ -18,19 +18,29 @@ const locked = ref(/** @type {number | null} */ (null))
 
 /** @type {import('vue').Ref<'idle' | 'starting' | 'on' | 'denied' | 'failed'>} */
 const status = ref('idle')
-/** La última lectura buena, un rato después de que la cuerda deje de sonar. */
-const reading = ref(/** @type {{ freq: number } | null} */ (null))
 
-const target = computed(() => {
-  const r = reading.value
-  if (!r) return null
-  if (locked.value !== null) return { index: locked.value, cents: centsBetween(r.freq, midiToFreq(tuning.value[locked.value])) }
-  return nearestString(r.freq, tuning.value)
-})
-const note = computed(() => (reading.value ? noteOf(reading.value.freq) : null))
+// Dos lecturas (`lib/tuner.js`): la cromática, rápida y de cualquier nota, y la de la cuerda,
+// filtrada (solo cerca de una cuerda, clara, repetida y suavizada).
+/** @type {import('vue').Ref<{ freq: number, name: string, cents: number } | null>} */
+const chromatic = ref(null)
+/** @type {import('vue').Ref<{ freq: number, index: number, cents: number } | null>} */
+const target = ref(null)
+let chroma = createChromatic()
+let stable = createStabilizer(tuning.value)
+/** Con una cuerda fijada, el filtro solo acepta esa. */
+function resetStable () {
+  stable = createStabilizer(locked.value === null ? tuning.value : [tuning.value[locked.value]])
+  target.value = null
+}
+/** El índice de la cuerda en el instrumento (con una fijada, el filtro solo conoce esa). @param {number} i */
+const stringIndex = (i) => (locked.value === null ? i : locked.value)
+
 const direction = computed(() => (target.value ? tuneDirection(target.value.cents) : null))
-/** La aguja: de -50 a +50 centésimas, de 0 % a 100 %. */
-const needle = computed(() => (target.value ? 50 + Math.max(-50, Math.min(50, target.value.cents)) : 50))
+/** Las agujas: de -50 a +50 centésimas, de 0 % a 100 %. @param {number | undefined} c */
+const pos = (c) => (c === undefined ? 50 : 50 + Math.max(-50, Math.min(50, c)))
+const needle = computed(() => pos(target.value?.cents))
+const chromaNeedle = computed(() => pos(chromatic.value?.cents))
+const current = computed(() => (target.value ? strings.value[stringIndex(target.value.index)] : null))
 
 /** @type {MediaStream | null} */
 let stream = null
@@ -42,10 +52,6 @@ let analyser = null
 let buf = null
 /** @type {ReturnType<typeof setInterval> | undefined} */
 let timer
-/** Las últimas frecuencias, para dar la mediana y que la aguja no tiemble. */
-/** @type {number[]} */
-let recent = []
-let lastHeard = 0
 /** Mientras suena la nota de referencia no se escucha: el micrófono la oiría por el altavoz. */
 let mutedUntil = 0
 
@@ -60,11 +66,16 @@ async function start () {
   }
   ctx = new AudioContext()
   await ctx.resume()
+  // El filtro de banda de `lib/tuner.js` (BAND), con los filtros del navegador: el mismo paso
+  // alto y paso bajo de Butterworth (Q en dB: −3,01 dB = 1/√2).
+  const hp = new BiquadFilterNode(ctx, { type: 'highpass', frequency: BAND.low, Q: -3.0103 })
+  const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: BAND.high, Q: -3.0103 })
   analyser = ctx.createAnalyser()
   analyser.fftSize = 2048
-  ctx.createMediaStreamSource(stream).connect(analyser)
+  ctx.createMediaStreamSource(stream).connect(hp).connect(lp).connect(analyser)
   buf = new Float32Array(analyser.fftSize)
-  recent = []
+  chroma = createChromatic()
+  resetStable()
   timer = setInterval(listen, 50)
   status.value = 'on'
 }
@@ -75,16 +86,8 @@ function listen () {
   if (now < mutedUntil) return
   analyser.getFloatTimeDomainData(buf)
   const p = detectPitch(buf, ctx.sampleRate)
-  if (p) {
-    recent.push(p.freq)
-    if (recent.length > 5) recent.shift()
-    const sorted = [...recent].sort((a, b) => a - b)
-    reading.value = { freq: sorted[Math.floor(sorted.length / 2)] }
-    lastHeard = now
-  } else if (now - lastHeard > 1200) {
-    recent = []
-    reading.value = null
-  }
+  chromatic.value = chroma.push(p, now)
+  target.value = stable.push(p, now)
 }
 
 function stop () {
@@ -95,13 +98,15 @@ function stop () {
   ctx?.close().catch((e) => console.warn('[songbook] tuner audio close:', e))
   ctx = null
   analyser = null
-  reading.value = null
+  chromatic.value = null
+  target.value = null
   status.value = 'idle'
 }
 
 /** Tocar una cuerda la fija (y suena su nota); tocarla otra vez vuelve a la que suene. @param {number} i */
 function pickString (i) {
   locked.value = locked.value === i ? null : i
+  resetStable()
   if (locked.value !== null) playTone(midiToFreq(tuning.value[i]))
 }
 
@@ -109,6 +114,7 @@ function pickString (i) {
 function pickInstrument (id) {
   instrument.value = id
   locked.value = null
+  resetStable()
 }
 
 /** La nota de referencia, 1,5 s. @param {number} freq */
@@ -124,7 +130,6 @@ function playTone (freq) {
   osc.connect(gain).connect(c.destination)
   osc.start()
   osc.stop(c.currentTime + 1.55)
-  recent = []
   mutedUntil = performance.now() + 1600
   if (!ctx) osc.onended = () => c.close().catch((e) => console.warn('[songbook] tone audio close:', e))
 }
@@ -151,25 +156,34 @@ onBeforeUnmount(stop)
       </div>
 
       <div class="readout" :class="direction" data-testid="tuner-readout">
-        <div class="note">{{ note ? note.name : '—' }}</div>
+        <div class="note">{{ current ? current.name : '—' }}</div>
         <div class="meter" aria-hidden="true">
           <span class="mid"></span>
           <span class="needle" :style="{ left: needle + '%' }"></span>
         </div>
         <p class="state" role="status" data-testid="tuner-state">
           <template v-if="status !== 'on'">&#8203;</template>
-          <template v-else-if="!target">{{ t('tuner.hint') }}</template>
+          <template v-else-if="!target || !current">{{ t('tuner.hint') }}</template>
           <template v-else>
-            {{ t('tuner.string', { n: strings[target.index].number }) }} ({{ strings[target.index].name }}) ·
-            {{ t('tuner.' + direction) }}
-            <span class="muted">· {{ (target.cents > 0 ? '+' : '') + Math.round(target.cents) }} ¢ · {{ reading?.freq.toFixed(1) }} Hz</span>
+            {{ t('tuner.string', { n: current.number }) }} · {{ t('tuner.' + direction) }}
+            <span class="muted">· {{ (target.cents > 0 ? '+' : '') + Math.round(target.cents) }} ¢</span>
           </template>
         </p>
       </div>
 
+      <div class="chroma" data-testid="tuner-chromatic">
+        <span class="small muted">{{ t('tuner.chromatic') }}</span>
+        <strong class="chroma-note">{{ chromatic ? chromatic.name : '—' }}</strong>
+        <div class="meter thin" aria-hidden="true">
+          <span class="mid"></span>
+          <span class="needle" :style="{ left: chromaNeedle + '%' }"></span>
+        </div>
+        <span class="small muted chroma-num">{{ chromatic ? (chromatic.cents > 0 ? '+' : '') + Math.round(chromatic.cents) + ' ¢ · ' + chromatic.freq.toFixed(1) + ' Hz' : '' }}</span>
+      </div>
+
       <div class="strings" role="group" :aria-label="t('tuner.strings')">
         <button v-for="s in strings" :key="s.i" type="button" class="string"
-          :class="{ on: target?.index === s.i, locked: locked === s.i }" :aria-pressed="locked === s.i"
+          :class="{ on: current?.i === s.i, locked: locked === s.i }" :aria-pressed="locked === s.i"
           :title="t('tuner.reference')" :data-testid="'tuner-string-' + s.i" @click="pickString(s.i)">
           <strong>{{ s.name }}</strong>
           <span class="small muted">{{ s.number }}</span>
@@ -206,6 +220,11 @@ onBeforeUnmount(stop)
 .mid { position: absolute; left: calc(50% - 6%); width: 12%; top: 0; bottom: 0; background: color-mix(in srgb, var(--dt-accent) 18%, transparent); }
 .needle { position: absolute; top: 10%; bottom: 10%; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--dt-text-dim); transition: left .12s linear; }
 .readout.in .needle { background: var(--dt-accent); }
+.chroma { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: .5rem; padding: .4rem .6rem; border: 1px solid var(--dt-line); border-radius: 12px; }
+.chroma-note { min-width: 2.6rem; text-align: center; }
+.chroma-num { min-width: 7.5rem; text-align: right; }
+.meter.thin { height: .9rem; border-radius: 999px; }
+.meter.thin .needle { top: 0; bottom: 0; width: 3px; }
 .state { margin: 0; min-height: 1.4em; text-align: center; }
 .strings { display: flex; justify-content: center; gap: .4rem; flex-wrap: wrap; }
 .string { display: flex; flex-direction: column; align-items: center; min-width: 3.2rem; padding: .4rem .5rem; border-radius: 12px; border: 1px solid var(--dt-line); background: var(--dt-surface); color: var(--dt-text); font: inherit; cursor: pointer; }

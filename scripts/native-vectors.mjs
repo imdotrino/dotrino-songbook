@@ -8,7 +8,7 @@ import { parseChord, transposeChord, chordIntervals, formatChord } from '../src/
 import { parseSong, transposer, displayKey, isChordLine, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor, INSTRUMENT_IDS } from '../src/lib/voicing.js'
 import { parseText, splitName, parseGrips } from '../src/lib/importers.js'
-import { detectPitch, synth, noteOf, nearestString } from '../src/lib/tuner.js'
+import { detectPitch, synth, noteOf, nearestString, createBandFilter, createChromatic, createStabilizer } from '../src/lib/tuner.js'
 import { INSTRUMENTS } from '../src/lib/voicing.js'
 
 export const TARGETS = ['../test-vectors/vectors.json', '../android/app/src/test/resources/vectors.json', '../ios/SongbookTests/vectors.json']
@@ -49,6 +49,14 @@ const TUNER = [
   { freq: 369.99, sampleRate: 48000, n: 2048, harmonics: [1, 0.4], instrument: 'cuatro' },
   { freq: 246.94, sampleRate: 44100, n: 2048, harmonics: [0.5, 1, 0.3], instrument: 'cuatro' },
   { freq: 50, sampleRate: 48000, n: 2048, harmonics: [1], instrument: 'guitar' },
+]
+
+// [frecuencia | null, claridad, ms]: ruido, una cuerda que se repite, saltos de octava, silencio.
+const TUNER_SEQ = [
+  [108.7, 0.95, 0], [300, 0.85, 50], [108.9, 0.95, 100], [null, 0, 150], [108.6, 0.93, 200], [220, 0.95, 250],
+  [108.8, 0.96, 300], [109.5, 0.97, 350], [110, 0.97, 400], [110.1, 0.88, 450], [500, 0.99, 500], [110, 0.98, 550],
+  [null, 0, 600], [null, 0, 1700], [null, 0, 1800], [82.2, 0.95, 1850], [82.3, 0.95, 1900], [82.4, 0.96, 1950],
+  [82.4, 0.96, 2000], [null, 0, 3300],
 ]
 
 const TEXTS = [
@@ -122,7 +130,27 @@ export function build () {
       string: p ? nearestString(p.freq, INSTRUMENTS[instrument].tuning).index : null,
     }
   })
-  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes, tuner }, null, 1) + '\n'
+  // El filtro de banda (respuesta a un impulso, a 48 kHz y 44,1 kHz) y las dos lecturas sobre una
+  // secuencia fija: las nativas tienen que dar lo mismo (margen 1e-9 en el filtro, 1e-6 en ¢).
+  const r9 = (/** @type {number} */ x) => Math.round(x * 1e9) / 1e9
+  const band = [48000, 44100].map((sampleRate) => {
+    const imp = new Float64Array(64); imp[0] = 1
+    return { sampleRate, impulse: Array.from(createBandFilter(sampleRate).process(imp), r9) }
+  })
+  const chroma = createChromatic()
+  const stable = createStabilizer([40, 45, 50, 55, 59, 64])
+  const r6 = (/** @type {number} */ x) => Math.round(x * 1e6) / 1e6
+  const readings = TUNER_SEQ.map(([freq, clarity, t]) => {
+    const r = freq === null ? null : { freq, clarity }
+    const c = chroma.push(r, t)
+    const s = stable.push(r, t)
+    return {
+      freq, clarity, t,
+      chromatic: c ? { freq: r6(c.freq), midi: c.midi, cents: r6(c.cents) } : null,
+      stable: s ? { freq: r6(s.freq), index: s.index, cents: r6(s.cents) } : null,
+    }
+  })
+  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes, tuner, tunerBand: band, tunerReadings: readings }, null, 1) + '\n'
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

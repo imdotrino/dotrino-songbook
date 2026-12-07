@@ -4,7 +4,7 @@ import { parseChord, transposeChord, chordNotes } from '../src/lib/chords.js'
 import { parseSong, isChordLine, transposer, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor } from '../src/lib/voicing.js'
 import { parseText, parseGrips, splitName, readZip } from '../src/lib/importers.js'
-import { detectPitch, synth, noteOf, nearestString, tuneDirection } from '../src/lib/tuner.js'
+import { detectPitch, synth, noteOf, nearestString, tuneDirection, createBandFilter, createStabilizer, createChromatic } from '../src/lib/tuner.js'
 
 const shape = (/** @type {string} */ c, /** @type {string} */ i) => voicingsFor(c, i)[0].frets.map((f) => (f === null ? 'x' : f)).join('')
 
@@ -127,4 +127,27 @@ test('tuner: note, nearest string and direction', () => {
   assert.equal(tuneDirection(s.cents), 'up')
   assert.equal(tuneDirection(3), 'in')
   assert.equal(tuneDirection(12), 'down')
+})
+
+test('tuner: the band filter recovers a note buried in noise', () => {
+  let seed = 1
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1 }
+  const sig = synth(110, 48000, 2048, [1, 0.5])
+  for (let i = 0; i < sig.length; i++) sig[i] += 0.25 * rnd()
+  createBandFilter(48000).process(sig)
+  const p = detectPitch(sig, 48000)
+  assert.ok(p && Math.abs(p.freq - 110) < 1, `${p?.freq}`)
+})
+
+test('tuner: the string reading ignores noise and needs repeats; the chromatic one does not', () => {
+  const st = createStabilizer([40, 45, 50, 55, 59, 64])
+  const ch = createChromatic()
+  assert.equal(st.push({ freq: 108.7, clarity: 0.95 }, 0), null)
+  assert.equal(ch.push({ freq: 300, clarity: 0.85 }, 50)?.name, 'D4')
+  assert.equal(st.push({ freq: 300, clarity: 0.85 }, 50), null)
+  st.push({ freq: 108.9, clarity: 0.95 }, 100)
+  st.push({ freq: 108.6, clarity: 0.93 }, 150)
+  const r = st.push({ freq: 108.8, clarity: 0.9 }, 200)
+  assert.equal(r?.index, 1)
+  assert.equal(st.push(null, 2500), null)
 })
