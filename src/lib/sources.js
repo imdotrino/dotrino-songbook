@@ -41,6 +41,20 @@ function doc (html) {
   return new DOMParser().parseFromString(html, 'text/html')
 }
 
+/**
+ * El primer elemento del PRIMER selector que encuentre algo. Con una lista separada por comas,
+ * querySelector devuelve el primero en el documento que cumpla cualquiera: en LaCuerda eso es
+ * `<pre id="tCode">` (el código de la canción), que va antes que la letra.
+ * @param {ParentNode} root @param {string[]} selectors
+ */
+function pick (root, selectors) {
+  for (const sel of selectors) {
+    const el = root.querySelector(sel)
+    if (el) return el
+  }
+  return null
+}
+
 /** @param {string} s */
 function decodeEntities (s) {
   const t = document.createElement('textarea')
@@ -126,13 +140,13 @@ const cifraClub = {
   },
   parseSong (html, url) {
     const d = doc(html)
-    const pre = d.querySelector('.cifra_cnt pre, .cifra pre, pre')
+    const pre = pick(d, ['.cifra_cnt pre', '.cifra pre', 'pre'])
     if (!pre) return null
     // La página nueva (2026) dice canción y artista en su JSON-LD; la vieja, en h1.t1 y h2.t3.
     const rec = ccRecording(d)
     return {
       title: rec?.title || d.querySelector('h1.t1')?.textContent?.trim() || '',
-      artist: rec?.artist || d.querySelector('h2.t3 a, h2.t3')?.textContent?.trim() || '',
+      artist: rec?.artist || pick(d, ['h2.t3 a', 'h2.t3'])?.textContent?.trim() || '',
       key: (d.querySelector('[data-anchor="--chord-tone"]') || d.querySelector('#cifra_tom a'))?.textContent?.trim() || undefined,
       body: preText(pre),
       url,
@@ -193,12 +207,12 @@ const laCuerda = {
   },
   parseSong (html, url) {
     const d = doc(html)
-    const pre = d.querySelector('#t_body pre, pre')
+    const pre = pick(d, ['#t_body pre', 'pre'])
     if (!pre) return null
     const name = splitName(d.querySelector('h1')?.textContent || d.title || '')
     return {
-      title: d.querySelector('#tH1 h1, h1')?.textContent?.trim() || name.title,
-      artist: d.querySelector('#tH1 h2 a, h2 a')?.textContent?.trim() || name.artist,
+      title: pick(d, ['#tH1 h1', 'h1'])?.textContent?.trim() || name.title,
+      artist: pick(d, ['#tH1 h2 a', 'h2 a'])?.textContent?.trim() || name.artist,
       body: preText(pre),
       url,
     }
