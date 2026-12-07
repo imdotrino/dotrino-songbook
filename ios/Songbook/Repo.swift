@@ -4,7 +4,9 @@ import Foundation
 // What Songbook keeps in the user's store: the SAME shapes as the PWA's src/lib/repo.js, so the
 // vault backup carries them between the PWA and this app.
 //
-//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, shapes?, star?, source?, created, ts }
+//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, shapes?, star?, lists?, source?, created, ts }
+//   songbook.lists   { id, name, order, created, ts }   your lists; each song says which it is in (`lists`)
+//                    and the list keeps their order (`order`, song ids)
 //
 // The instruments shown, the font size and the diagrams are not here: they hold for every song
 // and belong to THIS device (`ViewPrefs`).
@@ -27,6 +29,8 @@ struct Song: Identifiable, Equatable {
     /// `instrument|chord@line.segment` (one occurrence) → frets (`x,3,2,0,1,0`).
     var shapes: [String: String]? = nil
     var star = false
+    /// The ids of the lists it is in.
+    var lists: [String]? = nil
     var source: String?
     var created: Int64
     var ts: Int64
@@ -44,6 +48,8 @@ struct ViewPrefs: Equatable {
     var instruments = ["guitar"]
     var fontScale = 1.0
     var diagrams = true
+    /// Start the auto scroll on its own when the song's first chords are heard.
+    var autoStart = false
 
     static let key = "songbook.view"
 
@@ -59,18 +65,49 @@ struct ViewPrefs: Equatable {
         if !i.isEmpty { out.instruments = i }
         if let f = Repo.num(v["fontScale"]), f.isFinite { out.fontScale = min(2, max(0.7, f)) }
         out.diagrams = v["diagrams"]?.bool != false
+        out.autoStart = v["autoStart"]?.bool == true
         return out
     }
 
     func save(_ d: UserDefaults = .standard) {
         let f = (fontScale * 10).rounded() / 10
         let scale: JSON = f == f.rounded() ? .int(Int64(f)) : .double(f)
-        d.set(JSON.object(["instruments": .array(instruments.map { .string($0) }), "fontScale": scale, "diagrams": .bool(diagrams)]).text, forKey: Self.key)
+        d.set(JSON.object(["instruments": .array(instruments.map { .string($0) }), "fontScale": scale, "diagrams": .bool(diagrams), "autoStart": .bool(autoStart)]).text, forKey: Self.key)
     }
+}
+
+/// One of your lists: a name and the order of its songs (ids; the ones not in it go last).
+struct SongList: Identifiable, Equatable {
+    var id: String
+    var name: String
+    var order: [String]
+    var created: Int64
+    var ts: Int64
 }
 
 enum Repo {
     static let songs = "songbook.songs"
+    static let lists = "songbook.lists"
+
+    /// List ids without repeats; nil if there is none.
+    static func cleanIds(_ v: JSON?) -> [String]? {
+        guard let a = v?.array else { return nil }
+        var seen = Set<String>(), out: [String] = []
+        for x in a { if let s = x.string, !s.isEmpty, !seen.contains(s) { seen.insert(s); out.append(s) } }
+        return out.isEmpty ? nil : out
+    }
+
+    static func list(_ e: JSON) -> SongList? {
+        guard let id = e["id"]?.string, let name = e["name"]?.string, !name.isEmpty else { return nil }
+        let ts = Int64(num(e["ts"]) ?? 0)
+        let created = Int64(num(e["created"]) ?? Double(ts))
+        return SongList(id: id, name: name, order: cleanIds(e["order"]) ?? [], created: created == 0 ? ts : created, ts: ts)
+    }
+
+    static func listEntry(_ l: SongList) -> JSON {
+        .object(["id": .string(l.id), "name": .string(l.name), "order": .array(l.order.map { .string($0) }),
+                 "created": .int(l.created), "ts": .int(l.ts)])
+    }
 
     static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -101,7 +138,7 @@ enum Repo {
                     body: e["body"]?.string.map(SongText.fixChordNames) ?? "",
                     key: e["key"]?.string.flatMap { $0.isEmpty ? nil : $0 }, transpose: transpose, speed: speed,
                     instrument: inst, grips: grips,
-                    shapes: cleanShapes(e["shapes"]), star: e["star"]?.bool == true,
+                    shapes: cleanShapes(e["shapes"]), star: e["star"]?.bool == true, lists: cleanIds(e["lists"]),
                     source: e["source"]?.string, created: created == 0 ? ts : created, ts: ts, raw: raw)
     }
 
@@ -137,6 +174,7 @@ enum Repo {
         put("source", s.source.map { JSON.string($0) })
         put("shapes", s.shapes.map { JSON.object($0.mapValues { JSON.string($0) }) })
         put("star", s.star ? JSON.bool(true) : Optional<JSON>.none)
+        put("lists", s.lists.flatMap { $0.isEmpty ? nil : JSON.array($0.map { .string($0) }) })
         put("grips", s.grips.map { g in
             JSON.array(g.map { JSON.object(["root": .int(Int64($0.root)), "quality": .string($0.quality), "bass": .int(Int64($0.bass)),
                                             "frets": .array($0.frets.map { .int(Int64($0)) })]) })

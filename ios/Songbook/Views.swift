@@ -119,24 +119,54 @@ struct LibraryView: View {
     /// The star when it is on (the PWA's #e0a800).
     static let gold = Color(hex: 0xE0A800)
 
-    private static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil) }
+    @State private var ordering = false
+    @State private var confirmingList = false
 
-    private var list: [Song] {
-        let q = Self.fold(m.filter.jsTrim)
-        let rows = q.isEmpty ? m.songs : m.songs.filter { Self.fold("\($0.title) \($0.artist)").contains(q) || Self.fold($0.body).contains(q) }
-        let key: (Song) -> String = m.sort == .artist ? { Self.fold("\($0.artist.isEmpty ? "~" : $0.artist) \($0.title)") } : { Self.fold($0.title) }
-        let stars = m.sort == .star
-        return rows.sorted { a, b in
-            if stars && a.star != b.star { return a.star }   // starred first
-            return key(a).localizedCompare(key(b)) == .orderedAscending
+    private var list: [Song] { m.visibleSongs() }
+
+    var body: some View {
+        Group {
+            if ordering, let l = m.currentList {
+                VStack(alignment: .leading, spacing: 8) {
+                    listChips
+                    HStack {
+                        Text(t("lists.orderHint")).font(.footnote).foregroundColor(Palette.muted)
+                        Spacer()
+                        Button(t("lists.doneOrdering")) { ordering = false }.buttonStyle(Pill(filled: true, small: true)).accessibilityIdentifier("list-reorder")
+                    }
+                    ListOrderView(m: m, list: l)
+                }.padding(14)
+            } else {
+                library
+            }
+        }
+        .onChange(of: m.listFilter) { _ in ordering = false }
+        .confirmationDialog(t("lists.deleteTitle", ["name": m.currentList?.name ?? ""]), isPresented: $confirmingList, titleVisibility: .visible) {
+            Button(t("lists.deleteConfirm"), role: .destructive) { if let l = m.currentList { m.deleteList(l.id) } }.accessibilityIdentifier("list-delete-confirm")
+            Button(t("song.cancel"), role: .cancel) {}
+        } message: { Text(t("lists.deleteBody")) }
+    }
+
+    /// «All» and one chip per list; with a list chosen, «Delete this list».
+    @ViewBuilder private var listChips: some View {
+        if !m.lists.isEmpty {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                sortChip(t("lists.all"), on: m.listFilter == nil) { m.listFilter = nil }.accessibilityIdentifier("list-filter-all")
+                ForEach(m.lists) { l in
+                    sortChip(l.name, on: m.listFilter == l.id) { m.listFilter = l.id }.accessibilityIdentifier("list-filter-\(l.name)")
+                }
+                if m.currentList != nil && !ordering {
+                    sortChip(t("lists.delete"), on: false) { confirmingList = true }.accessibilityIdentifier("list-delete")
+                }
+            }.accessibilityElement(children: .contain).accessibilityIdentifier("list-filter")
         }
     }
 
-    var body: some View {
+    private var library: some View {
         let rows = list
-        ScrollView {
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
-                field(t("library.filter"), $m.filter, id: "library-filter")
+                searchField(t("library.filter"), $m.filter, id: "library-filter")
                 HStack(spacing: 8) {
                     Button(t("library.new")) { m.startEdit() }.buttonStyle(Pill(filled: true, small: true)).accessibilityIdentifier("song-new")
                     Button(t("library.import")) { picking = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-import")
@@ -145,12 +175,21 @@ struct LibraryView: View {
                 Button(t("tuner.open")) { m.tuner = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("open-tuner")
                 if !m.songs.isEmpty {
                     let count = Text(t("library.count", ["count": rows.count])).font(.footnote).foregroundColor(Palette.muted)
-                    // One row when it fits; on a narrow phone the count goes above the sort chips.
-                    ViewThatFits(in: .horizontal) {
-                        HStack { count; Spacer(); sortChips }
-                        VStack(alignment: .leading, spacing: 6) { count; HStack(spacing: 6) { sortChips } }
-                    }.padding(.top, 6)
+                    if m.currentList != nil {
+                        // A list goes in its own order: «Reorder» instead of the sort chips.
+                        HStack {
+                            count; Spacer()
+                            sortChip(t("lists.order"), on: false) { ordering = true }.accessibilityIdentifier("list-reorder")
+                        }.padding(.top, 6)
+                    } else {
+                        // One row when it fits; on a narrow phone the count goes above the sort chips.
+                        ViewThatFits(in: .horizontal) {
+                            HStack { count; Spacer(); sortChips }
+                            VStack(alignment: .leading, spacing: 6) { count; HStack(spacing: 6) { sortChips } }
+                        }.padding(.top, 6)
+                    }
                 }
+                listChips
                 if m.songs.isEmpty {
                     Text(t("library.empty")).foregroundColor(Palette.muted).multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity).padding(.top, 40).padding(.horizontal, 16).accessibilityIdentifier("library-empty")
@@ -164,11 +203,13 @@ struct LibraryView: View {
                                 Text(s.title).font(.body.bold()).foregroundColor(Palette.text).lineLimit(1)
                                 Text(s.artist.isEmpty ? t("library.noArtist") : s.artist).font(.subheadline).foregroundColor(Palette.muted).lineLimit(1)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 14).padding(.trailing, 48).padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 14).padding(.trailing, 88).padding(.vertical, 10)
                             .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityIdentifier("song-item")
+                        HStack(spacing: 0) {
+                        ListPicker(m: m, songId: s.id)
                         // The star: saved at once, no «Save».
                         Button { m.toggleStar(s.id) } label: {
                             Text(s.star ? "★" : "☆").font(.system(size: 22)).foregroundColor(s.star ? Self.gold : Palette.muted)
@@ -177,6 +218,7 @@ struct LibraryView: View {
                         .buttonStyle(.plain).padding(.trailing, 4)
                         .accessibilityLabel(t("library.star")).accessibilityAddTraits(s.star ? .isSelected : [])
                         .accessibilityIdentifier("song-star")
+                        }
                     }
                 }
             }.padding(14)
@@ -264,7 +306,7 @@ struct WebSearchView: View {
             VStack(alignment: .leading, spacing: 10) {
                 BackRow { m.back() }
                 HStack(spacing: 8) {
-                    field(t("web.placeholder"), $m.webQuery, id: "web-query").submitLabel(.search).onSubmit { Task { await search() } }
+                    searchField(t("web.placeholder"), $m.webQuery, id: "web-query") { groups = [] }.submitLabel(.search).onSubmit { Task { await search() } }
                     Button(t("web.search")) { Task { await search() } }.buttonStyle(Pill(filled: true)).accessibilityIdentifier("web-go")
                 }
                 Text(t("native.searchHint")).font(.footnote).foregroundColor(Palette.muted)

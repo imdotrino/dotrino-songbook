@@ -27,6 +27,10 @@ final class AppModel: ObservableObject {
     @Published var noProfile = false
     @Published var booted = false
     @Published var songs: [Song] = []
+    /// Your lists, sorted by name.
+    @Published var lists: [SongList] = []
+    /// The list that filters the library (nil = all). Like a tab: it does not outlive the app.
+    @Published var listFilter: String?
     /// Instruments, font size and diagrams of THIS device (not synced).
     @Published var view = ViewPrefs.load()
     @Published var screen: Screen = .library
@@ -65,6 +69,13 @@ final class AppModel: ObservableObject {
                     d.body = "[Intro]\nC  G  Am  F\n\n[Verso]\nC              G\nEsta es una letra de prueba\nAm                 F\npara ver los acordes encima\nC          G/B        Am\nde cada sílaba que se canta\n\n{c: Coro}\nLa [F]vida va [G]sonando en [C]Do\nY [Am]vuelve a [Dm7]empezar [G7]otra vez"
                     try s.appendMessage(Repo.songs, Repo.entry(Repo.make(d, id: "demo")))
                 }
+                // A second song, for «previous / next» and the lists.
+                if try !s.listThread(Repo.songs).contains(where: { $0["id"]?.string == "demo2" }) {
+                    var d = SongDraft()
+                    d.title = "Segunda canción"; d.artist = "Otro grupo"
+                    d.body = "Em        D\nOtra letra de prueba\nC         G\npara pasar de una a otra"
+                    try s.appendMessage(Repo.songs, Repo.entry(Repo.make(d, id: "demo2")))
+                }
                 try reload()
                 booted = true
                 if CommandLine.arguments.contains("-demoSong") { open("demo") }
@@ -77,7 +88,7 @@ final class AppModel: ObservableObject {
             let account = (p.pid ?? "default").lowercased().replacingOccurrences(of: "[^a-z0-9-]", with: "-", options: .regularExpression)
             let s = try DotrinoStore(app: "songbook-" + account)
             store = s
-            if p.vault != nil { backup = VaultBackup(profile: p, store: s, owns: { $0 == Repo.songs }) }
+            if p.vault != nil { backup = VaultBackup(profile: p, store: s, owns: { $0 == Repo.songs || $0 == Repo.lists }) }
             topbarProfile = p.topbar
             try reload()
             booted = true
@@ -96,13 +107,15 @@ final class AppModel: ObservableObject {
     func reboot() async {
         loop?.cancel(); syncTask?.cancel()
         store = nil; backup = nil; booted = false; noProfile = false; problem = nil
-        songs = []; currentId = nil; draft = nil; screen = .library; topbarProfile = nil
+        songs = []; lists = []; listFilter = nil; currentId = nil; draft = nil; screen = .library; topbarProfile = nil
         await boot()
     }
 
     private func reload() throws {
         guard let s = store else { return }
         songs = try s.listThread(Repo.songs).compactMap(Repo.song)
+        lists = Self.sorted(try s.listThread(Repo.lists).compactMap(Repo.list))
+        if let f = listFilter, !lists.contains(where: { $0.id == f }) { listFilter = nil }
     }
 
     // MARK: the backup (silent, as in the PWA: the store does it)
@@ -121,6 +134,8 @@ final class AppModel: ObservableObject {
     }
 
     private func wrote() { syncSoon(1.5) }
+    fileprivate func listsWrote() { wrote() }
+    fileprivate var storeForLists: DotrinoStore? { store }
 
     func say(_ msg: String) { toast = msg }
 
@@ -243,6 +258,115 @@ final class AppModel: ObservableObject {
     func setView(_ f: (inout ViewPrefs) -> Void) {
         f(&view)
         view.save()
+    }
+}
+
+
+// MARK: - Lists and the library order (the PWA's src/state.js)
+
+extension AppModel {
+    static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil) }
+
+    static func sorted(_ l: [SongList]) -> [SongList] {
+        l.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    var currentList: SongList? { lists.first { $0.id == listFilter } }
+
+    /// The songs of a list in its order; those not in the order go last, by title.
+    func songs(of list: SongList) -> [Song] {
+        let pos: (Song) -> Int = { list.order.firstIndex(of: $0.id) ?? Int.max }
+        return songs.filter { $0.lists?.contains(list.id) == true }.sorted { a, b in
+            let pa = pos(a), pb = pos(b)
+            if pa != pb { return pa < pb }
+            return Self.fold(a.title).localizedCompare(Self.fold(b.title)) == .orderedAscending
+        }
+    }
+
+    /// The songs as the library shows them: the chosen list (in its order), the text searched and
+    /// the chosen sort. The library and «previous / next» inside a song use it.
+    func visibleSongs(ignoreQuery: Bool = false) -> [Song] {
+        let q = ignoreQuery ? "" : Self.fold(filter.jsTrim)
+        let matching: ([Song]) -> [Song] = { rows in
+            q.isEmpty ? rows : rows.filter { Self.fold("\($0.title) \($0.artist)").contains(q) || Self.fold($0.body).contains(q) }
+        }
+        if let l = currentList { return matching(songs(of: l)) }
+        let rows = matching(songs)
+        let key: (Song) -> String = sort == .artist ? { Self.fold("\($0.artist.isEmpty ? "~" : $0.artist) \($0.title)") } : { Self.fold($0.title) }
+        let stars = sort == .star
+        return rows.sorted { a, b in
+            if stars && a.star != b.star { return a.star }
+            return key(a).localizedCompare(key(b)) == .orderedAscending
+        }
+    }
+
+    /// The previous and next song in the library order.
+    func neighbours(_ id: String) -> (prev: Song?, next: Song?) {
+        var rows = visibleSongs()
+        if !rows.contains(where: { $0.id == id }) { rows = visibleSongs(ignoreQuery: true) }
+        guard let i = rows.firstIndex(where: { $0.id == id }) else { return (nil, nil) }
+        return (i > 0 ? rows[i - 1] : nil, i < rows.count - 1 ? rows[i + 1] : nil)
+    }
+
+    private func saveList(_ l: SongList) throws -> SongList {
+        var l = l
+        l.ts = Repo.now()
+        guard let s = storeForLists else { throw SongbookError(description: "songbook: not booted", code: "not-booted") }
+        try s.appendMessage(Repo.lists, Repo.listEntry(l))
+        listsWrote()
+        return l
+    }
+
+    /// Creates a list and returns it; if one with that name exists, returns that one.
+    @discardableResult
+    func createList(_ name: String) -> SongList? {
+        let n = name.jsTrim
+        if n.isEmpty { return nil }
+        if let same = lists.first(where: { $0.name.compare(n, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) { return same }
+        do {
+            let now = Repo.now()
+            let l = try saveList(SongList(id: UUID().uuidString.lowercased(), name: n, order: [], created: now, ts: now))
+            lists = Self.sorted(lists + [l])
+            return l
+        } catch { print("songbook: create list failed:", error); say(errorText(error)); return nil }
+    }
+
+    /// Puts a song in a list or takes it out. What is added goes at the end of the list's order.
+    func toggleSongList(_ songId: String, _ listId: String) {
+        guard let s = songs.first(where: { $0.id == songId }) else { return }
+        let cur = s.lists ?? []
+        let adding = !cur.contains(listId)
+        if adding, let l = lists.first(where: { $0.id == listId }), !l.order.contains(songId) {
+            reorderList(listId, songs(of: l).map(\.id) + [songId])
+        }
+        let next = adding ? cur + [listId] : cur.filter { $0 != listId }
+        patch(songId) { $0.lists = next.isEmpty ? nil : next }
+    }
+
+    /// Saves a list's order.
+    func reorderList(_ listId: String, _ songIds: [String]) {
+        guard var l = lists.first(where: { $0.id == listId }) else { return }
+        l.order = songIds
+        do {
+            let saved = try saveList(l)
+            lists = Self.sorted(lists.map { $0.id == listId ? saved : $0 })
+        } catch { print("songbook: reorder list failed:", error); say(errorText(error)) }
+    }
+
+    /// Deletes a list (the songs stay; they are only taken out of it).
+    func deleteList(_ id: String) {
+        do {
+            guard let s = storeForLists else { return }
+            try s.removeMessage(Repo.lists, id: id)
+            listsWrote()
+            lists.removeAll { $0.id == id }
+            if listFilter == id { listFilter = nil }
+            for song in songs where song.lists?.contains(id) == true {
+                let next = (song.lists ?? []).filter { $0 != id }
+                patch(song.id) { $0.lists = next.isEmpty ? nil : next }
+            }
+            say(t("lists.deleted"))
+        } catch { print("songbook: delete list failed:", error); say(errorText(error)) }
     }
 }
 

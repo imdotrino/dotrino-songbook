@@ -106,6 +106,10 @@ struct SongScreen: View {
     @StateObject private var session = SongSession()
     @State private var playing = false
     @State private var confirming = false
+    /// Starting on its own: listens once per opened song; after a play (its own or by hand) it does
+    /// not start again until the song is opened again.
+    @StateObject private var auto = AutoStartEngine()
+    @State private var autoUsed = false
 
     var body: some View {
         if let song = m.current {
@@ -116,13 +120,21 @@ struct SongScreen: View {
                 AutoScroll(playing: playing, pxPerSecond: 6 + Double(l.speed) * 7, onEnd: { stop() }) {
                     SongBody(m: m, session: session, l: l, parsed: parsed, tr: tr, onDelete: { confirming = true })
                 }
-                scroller(l)
+                VStack(spacing: 8) {
+                    autoNote
+                    scroller(l)
+                }
                 if let pop = session.popChord {
                     Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { session.closePop() }
                     popup(pop, l)
                 }
             }
-            .onDisappear { stop() }
+            .onDisappear { stop(); auto.close() }
+            .onAppear { syncAuto(parsed.chords.map(tr)) }
+            .onChange(of: m.view.autoStart) { _ in syncAuto(parsed.chords.map(tr)) }
+            .onChange(of: playing) { on in if on { autoUsed = true }; syncAuto(parsed.chords.map(tr)) }
+            .onChange(of: m.tuner) { _ in syncAuto(parsed.chords.map(tr)) }
+            .onChange(of: l.semis) { _ in auto.setChords(parsed.chords.map(tr)) }
             .confirmationDialog(t("song.removeTitle", ["title": song.title]), isPresented: $confirming, titleVisibility: .visible) {
                 Button(t("song.removeConfirm"), role: .destructive) { m.delete(song.id) }.accessibilityIdentifier("remove-confirm")
                 Button(t("song.cancel"), role: .cancel) {}
@@ -160,8 +172,53 @@ struct SongScreen: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("chord-pop")
     }
 
+    private var autoActive: Bool { m.view.autoStart && !playing && !autoUsed && !m.tuner }
+
+    /// Opens or closes the microphone of the auto start as it becomes active or not.
+    private func syncAuto(_ chords: [String]) {
+        if autoActive {
+            if auto.status == .off {
+                auto.onStart = { if !playing { play() } }
+                auto.open(chords)
+            }
+        } else {
+            auto.close()
+            auto.status = .off
+        }
+    }
+
+    @ViewBuilder private var autoNote: some View {
+        if autoActive && auto.status != .off {
+            let text: String = {
+                switch auto.status {
+                case .listening: return auto.heard.map { t("song.autoHeard", ["chord": $0]) } ?? t("song.autoListening")
+                case .denied: return t("tuner.denied")
+                default: return t("tuner.noMic")
+                }
+            }()
+            Text(text).font(.footnote).foregroundColor(Palette.muted).multilineTextAlignment(.center)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .background(Capsule().fill(Palette.card)).overlay(Capsule().stroke(Palette.line))
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("auto-status")
+        }
+    }
+
     private func scroller(_ l: SongLogic) -> some View {
         HStack(spacing: 8) {
+            Button {
+                // `.onChange(of: m.view.autoStart)` opens or closes the microphone.
+                if !m.view.autoStart { autoUsed = false }
+                m.setView { $0.autoStart.toggle() }
+            } label: {
+                Text(t("song.auto")).font(.footnote.weight(.bold))
+                    .foregroundColor(m.view.autoStart ? Palette.onAccent : Palette.muted)
+                    .padding(.horizontal, 12).frame(height: 40)
+                    .background(Capsule().fill(m.view.autoStart ? Palette.accent : Palette.card))
+                    .overlay(Capsule().stroke(m.view.autoStart ? Palette.accent : Palette.line))
+            }
+            .buttonStyle(.plain).accessibilityLabel(t("song.autoStart"))
+            .accessibilityAddTraits(m.view.autoStart ? .isSelected : []).accessibilityIdentifier("auto-start")
             RoundButton(label: "−", help: t("song.slower"), id: "speed-down") { session.setSpeed(max(1, l.speed - 1), l.song) }
             Button { playing ? stop() : play() } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 20)).foregroundColor(Palette.onAccent)
@@ -237,6 +294,21 @@ struct SongBody: View {
                     if !song.artist.isEmpty { Text(song.artist).font(.system(size: 16 * scale)).foregroundColor(Palette.muted) }
                 }
                 Spacer()
+                let nb = m.neighbours(song.id)
+                HStack(spacing: 4) {
+                    navButton("‹", t("song.prev"), "song-prev-top", nb.prev)
+                    navButton("›", t("song.next"), "song-next-top", nb.next)
+                    ListPicker(m: m, songId: song.id)
+                    Button { m.toggleStar(song.id) } label: {
+                        Text(song.star ? "★" : "☆").font(.system(size: 22)).foregroundColor(song.star ? LibraryView.gold : Palette.muted)
+                            .frame(width: 40, height: 40).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(t("library.star")).accessibilityAddTraits(song.star ? .isSelected : [])
+                    .accessibilityIdentifier("song-view-star")
+                }
+            }
+            HStack(spacing: 8) {
+                Spacer()
                 Button(t("song.edit")) { m.edit(song) }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-edit")
                 // Only while there are changes: transpose, speed and variants are
                 // written to the song here, not when they are touched.
@@ -254,12 +326,34 @@ struct SongBody: View {
                   isOwn: { c, at in l.instruments.contains { l.hasOwnShape($0, c, at) } },
                   onChord: { c, at in session.showChord(c, at) })
                 .accessibilityElement(children: .contain).accessibilityIdentifier("song-sheet")   // contain: the chords keep their own id
+            let nb = m.neighbours(song.id)
+            HStack {
+                Button { if let p = nb.prev { m.open(p.id) } } label: {
+                    Text("‹ " + (nb.prev?.title ?? t("song.prev"))).lineLimit(1)
+                }.buttonStyle(Pill(small: true)).disabled(nb.prev == nil).opacity(nb.prev == nil ? 0.4 : 1).accessibilityIdentifier("song-prev")
+                Spacer(minLength: 12)
+                Button { if let n = nb.next { m.open(n.id) } } label: {
+                    Text((nb.next?.title ?? t("song.next")) + " ›").lineLimit(1)
+                }.buttonStyle(Pill(small: true)).disabled(nb.next == nil).opacity(nb.next == nil ? 0.4 : 1).accessibilityIdentifier("song-next")
+            }
+            .padding(.top, 24)
+            .accessibilityElement(children: .contain).accessibilityLabel(t("song.navigation"))
             if let src = song.source, let url = URL(string: src) {
                 Link(destination: url) { Text("\(t("song.source")): \(src)").font(.footnote).foregroundColor(Palette.muted).multilineTextAlignment(.leading) }
                     .padding(.top, 20)
             }
         }
         .padding(14).padding(.bottom, 96)
+    }
+
+    /// Previous / next in the library order (the list chosen, the search).
+    private func navButton(_ label: String, _ help: String, _ id: String, _ target: Song?) -> some View {
+        Button { if let s = target { m.open(s.id) } } label: {
+            Text(label).font(.title2.weight(.bold)).foregroundColor(Palette.accent)
+                .frame(width: 36, height: 40).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(target == nil).opacity(target == nil ? 0.35 : 1)
+        .accessibilityLabel(help).accessibilityIdentifier(id)
     }
 
     /// One instrument's diagrams. A tap opens that chord's variants below, for the whole song.

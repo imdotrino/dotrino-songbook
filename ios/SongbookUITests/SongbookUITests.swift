@@ -169,5 +169,56 @@ final class SongbookUITests: XCTestCase {
         app.buttons["tuner-close"].tap()
         XCTAssertFalse(app.buttons["tuner-start"].waitForExistence(timeout: 2), "the tuner stays open")
     }
-}
 
+    /// Clear the search, a list from a row (created in its menu), filter by it, delete it;
+    /// inside a song: star, «next» and «previous», and the «Auto» button.
+    func testListsClearAndNavigation() {
+        let app = launch()
+        let filter = app.textFields["library-filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        filter.tap(); filter.typeText("zzzz")
+        let clear = app.buttons["library-filter-clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 3), "no clear button")
+        clear.tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 2)
+
+        app.buttons["song-lists"].firstMatch.tap()
+        let name = app.textFields["list-new-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap(); name.typeText("Ensayo")
+        app.buttons["list-new-add"].tap()
+        XCTAssertTrue(app.buttons["list-opt-Ensayo"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["list-opt-Ensayo"].isSelected, "the new list is ticked")
+        shot(app, "6-lists-menu")
+        app.tap()   // closes the popover
+        let chip = app.buttons["list-filter-Ensayo"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 3))
+        chip.tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 1, "the list has one song")
+        XCTAssertTrue(app.buttons["list-reorder"].exists)
+        XCTAssertFalse(app.buttons["sort-star"].exists, "no sort chips with a list")
+        shot(app, "7-list-filter")
+        app.buttons["list-delete"].tap()
+        let confirm = app.buttons["list-delete-confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        XCTAssertFalse(app.buttons["list-filter-Ensayo"].waitForExistence(timeout: 2))
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 2)
+
+        app.buttons["song-item"].firstMatch.tap()
+        let first = app.staticTexts["Canción de prueba"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["song-prev-top"].isEnabled)
+        app.buttons["song-next-top"].tap()
+        XCTAssertTrue(app.staticTexts["Segunda canción"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["song-prev-top"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let star = app.buttons["song-view-star"]
+        star.tap()
+        XCTAssertTrue(star.isSelected)
+        star.tap()
+        let auto = app.buttons["auto-start"]
+        XCTAssertTrue(auto.exists)
+        shot(app, "8-song-nav")
+    }
+}

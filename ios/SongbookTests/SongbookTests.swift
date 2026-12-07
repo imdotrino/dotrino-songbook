@@ -355,4 +355,71 @@ final class SongbookTests: XCTestCase {
             } else { XCTAssertNil(gs, "step \(k) stable") }
         }
     }
+
+    /// The chord templates are the PWA's (vectors.json, `listenTemplates`).
+    func testListenTemplates() {
+        let cases = list("listenTemplates")
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            let name = c["name"] as! String
+            let got = Listen.template(name)
+            if let want = c["template"] as? [NSNumber] {
+                guard let got else { XCTFail("\(name): no template"); continue }
+                for k in 0..<12 { XCTAssertEqual(got[k], want[k].doubleValue, accuracy: 1e-6, "\(name) \(k)") }
+            } else { XCTAssertNil(got, name) }
+        }
+    }
+
+    /// The chroma of a synthetic chord (MIDI notes, 5 harmonics falling as 1/h^1.5, 8192 samples at
+    /// 48 kHz) is the PWA's (vectors.json, `listenChroma`).
+    func testListenChroma() {
+        let cases = list("listenChroma")
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            let name = c["name"] as! String
+            let notes = (c["notes"] as! [NSNumber]).map(\.intValue)
+            let want = (c["chroma"] as! [NSNumber]).map(\.doubleValue)
+            var x = [Double](repeating: 0, count: 8192)
+            for i in 0..<x.count {
+                var v = 0.0
+                for m in notes {
+                    let f = 440 * pow(2, Double(m - 69) / 12)
+                    for h in 1...5 { v += sin(2 * Double.pi * f * Double(h) * Double(i) / 48000) / pow(Double(h), 1.5) }
+                }
+                x[i] = 0.05 * v
+            }
+            let got = Listen.chroma(Listen.spectrum(x), sampleRate: 48000, n: 8192)
+            for k in 0..<12 { XCTAssertEqual(got[k], want[k], accuracy: 1e-6, "\(name) \(k)") }
+        }
+    }
+
+    /// The listener says what the PWA's says over a fixed sequence (vectors.json, `listenSeq`).
+    func testListenSequence() {
+        let chroma = Dictionary(uniqueKeysWithValues: list("listenChroma").map { ($0["name"] as! String, ($0["chroma"] as! [NSNumber]).map(\.doubleValue)) })
+        let song = (Self.v["listenSong"] as! [String])
+        let l = Listen.ChordListener(song)
+        let cases = list("listenSeq")
+        XCTAssertFalse(cases.isEmpty)
+        var started = false
+        for (k, c) in cases.enumerated() {
+            let t = (c["t"] as! NSNumber).doubleValue
+            let r = l.push((c["chord"] as? String).flatMap { chroma[$0] }, t)
+            let out = c["out"] as! [String: Any]
+            XCTAssertEqual(r.heard, out["heard"] as? String, "step \(k) heard")
+            XCTAssertEqual(r.start, out["start"] as? Bool, "step \(k) start")
+            started = started || r.start
+        }
+        XCTAssertTrue(started, "the sequence should start the scroll")
+    }
+
+    /// The list ids of a song: unique, not empty, nil when there is none (repo.js `cleanIds`).
+    func testCleanIds() {
+        XCTAssertEqual(Repo.cleanIds(.array([.string("a"), .string(""), .string("a"), .string("b"), .int(3)])), ["a", "b"])
+        XCTAssertNil(Repo.cleanIds(.array([])))
+        XCTAssertNil(Repo.cleanIds(nil))
+        var song = Repo.song(.object(["id": .string("x"), "title": .string("T"), "lists": .array([.string("l1"), .string("l1")])]))!
+        XCTAssertEqual(song.lists, ["l1"])
+        song.lists = nil
+        XCTAssertNil(Repo.entry(song)["lists"])
+    }
 }
