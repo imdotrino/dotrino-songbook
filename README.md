@@ -35,6 +35,8 @@ npm run build
 
 Para probar la extensión: `chrome://extensions` → modo desarrollador → «Cargar sin empaquetar»
 → carpeta `extension/` (en Firefox: `about:debugging` → «Cargar complemento temporal»).
+La extensión solo atiende a `https://songbook.dotrino.com`: para probarla contra `npm run dev`,
+añade `https://localhost/*` a `content_scripts.matches` y a `APP_ORIGINS` de `bg.js` sin commitearlo.
 
 ## Despliegue
 

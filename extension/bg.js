@@ -7,7 +7,7 @@ const APP = 'https://songbook.dotrino.com/'
 // Los sitios y sus subdominios (Ultimate Guitar manda a es.ultimate-guitar.com, de., …).
 const ALLOWED = ['cifraclub.com', 'cifraclub.com.br', 'solr.sscdn.co', 'ultimate-guitar.com', 'lacuerda.net']
 const allowed = (host) => ALLOWED.some((d) => host === d || host.endsWith('.' + d))
-const APP_ORIGINS = new Set(['https://songbook.dotrino.com', 'https://localhost', 'http://localhost'])
+const APP_ORIGINS = new Set(['https://songbook.dotrino.com'])
 const MAX_BYTES = 3 * 1024 * 1024
 
 function fromApp (sender) {
