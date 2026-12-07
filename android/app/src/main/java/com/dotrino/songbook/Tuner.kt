@@ -22,6 +22,7 @@ import android.widget.TextView
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.pow
@@ -39,7 +40,7 @@ object TunerCore {
     const val MIN_HZ = 60.0
     const val MAX_HZ = 1000.0
     const val MIN_RMS = 0.01
-    const val MIN_CLARITY = 0.8
+    const val MIN_CLARITY = 0.75
     const val IN_TUNE_CENTS = 5.0
 
     data class Pitch(val freq: Double, val clarity: Double)
@@ -122,6 +123,112 @@ object TunerCore {
     /** "in" in tune, "up" tune it up, "down" tune it down. */
     fun tuneDirection(cents: Double) = if (abs(cents) <= IN_TUNE_CENTS) "in" else if (cents < 0) "up" else "down"
 
+    // —— Against noise (the PWA's tuner.js) ——
+    // Two readings: the CHROMATIC one (any note, quick, barely filtered) and the STRING one
+    // (filtered: only clear notes near a string that repeat, with a smoothed needle). Before both,
+    // a band filter takes off the low hum and the high hiss.
+
+    const val BAND_LOW = 60.0
+    const val BAND_HIGH = 1500.0
+    const val HOLD_MS = 1200.0
+
+    /** Thresholds of the string reading (STABLE in the PWA). */
+    object Stable {
+        const val CLARITY = 0.8
+        const val WINDOW = 350.0
+        const val AGREE = 40.0
+        const val NEED = 4
+        const val OF = 7
+        const val SMOOTHING = 0.2
+    }
+
+    class Coeffs(val b0: Double, val b1: Double, val b2: Double, val a1: Double, val a2: Double)
+
+    /** A second-order filter (RBJ, Butterworth with Q = 1/√2), normalized. */
+    fun biquad(lowpass: Boolean, f0: Double, sampleRate: Double): Coeffs {
+        val w = (2 * PI * f0) / sampleRate
+        val c = cos(w)
+        val alpha = sin(w) / (2 * sqrt(0.5))
+        val a0 = 1 + alpha
+        val b1 = if (lowpass) 1 - c else -(1 + c)
+        val b0 = if (lowpass) (1 - c) / 2 else (1 + c) / 2
+        return Coeffs(b0 / a0, b1 / a0, b0 / a0, (-2 * c) / a0, (1 - alpha) / a0)
+    }
+
+    /** The band filter for a CONTINUOUS stream (high-pass, then low-pass); it keeps its state between calls. */
+    class BandFilter(sampleRate: Double) {
+        private class Stage(val c: Coeffs) { var x1 = 0.0; var x2 = 0.0; var y1 = 0.0; var y2 = 0.0 }
+        private val stages = listOf(Stage(biquad(false, BAND_LOW, sampleRate)), Stage(biquad(true, BAND_HIGH, sampleRate)))
+        /** Filters in place. */
+        fun process(buf: DoubleArray): DoubleArray {
+            for (s in stages) {
+                val c = s.c
+                for (i in buf.indices) {
+                    val x = buf[i]
+                    val y = c.b0 * x + c.b1 * s.x1 + c.b2 * s.x2 - c.a1 * s.y1 - c.a2 * s.y2
+                    s.x2 = s.x1; s.x1 = x; s.y2 = s.y1; s.y1 = y
+                    buf[i] = y
+                }
+            }
+            return buf
+        }
+    }
+
+    private fun median(v: List<Double>): Double = v.sorted()[v.size / 2]
+
+    data class Chroma(val freq: Double, val midi: Int, val name: String, val cents: Double)
+    data class Reading(val freq: Double, val index: Int, val cents: Double)
+
+    /** The chromatic reading: the median of the last three clear readings, strings aside. */
+    class Chromatic {
+        private val recent = ArrayList<Double>()
+        private var out: Chroma? = null
+        private var last = Double.NEGATIVE_INFINITY
+        fun push(reading: Pitch?, t: Double): Chroma? {
+            if (reading != null && reading.clarity >= MIN_CLARITY) {
+                recent.add(reading.freq); if (recent.size > 3) recent.removeAt(0)
+                val f = median(recent)
+                val n = noteOf(f)
+                out = Chroma(f, n.midi, n.name, n.cents)
+                last = t
+            } else if (t - last > HOLD_MS) {
+                recent.clear(); out = null
+            }
+            return out
+        }
+    }
+
+    /** The string reading, filtered; [tuning] = the strings accepted (one when a string is locked). */
+    class Stabilizer(private val tuning: List<Int>) {
+        private val cands = ArrayList<Double?>()
+        private var out: Reading? = null
+        private var last = Double.NEGATIVE_INFINITY
+        fun push(reading: Pitch?, t: Double): Reading? {
+            val ok = reading != null && reading.clarity >= Stable.CLARITY && abs(nearestString(reading.freq, tuning).cents) <= Stable.WINDOW
+            cands.add(if (ok) reading!!.freq else null)
+            if (cands.size > Stable.OF) cands.removeAt(0)
+            val vals = cands.filterNotNull()
+            if (ok && vals.size >= Stable.NEED) {
+                val m = median(vals)
+                val agree = vals.filter { abs(centsBetween(it, m)) <= Stable.AGREE }
+                if (agree.size >= Stable.NEED) {
+                    val f = median(agree)
+                    val s = nearestString(f, tuning)
+                    val prev = out
+                    val cents = if (prev != null && prev.index == s.index) prev.cents + Stable.SMOOTHING * (s.cents - prev.cents) else s.cents
+                    out = Reading(f, s.index, cents)
+                    last = t
+                    return out
+                }
+            }
+            if (t - last > HOLD_MS) {
+                out = null
+                if (vals.isEmpty()) cands.clear()
+            }
+            return out
+        }
+    }
+
     /** A test tone: the sum of the harmonics of [freq] (the tests and the vectors use it). */
     fun synth(freq: Double, sampleRate: Double, n: Int, harmonics: List<Double>): DoubleArray = DoubleArray(n) { i ->
         var v = 0.0
@@ -151,20 +258,33 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
     private var locked: Int? = null
     /** idle, on, denied, failed */
     private var status = "idle"
-    private var freq: Double? = null
+    /** The two readings (TunerCore): chromatic, quick and of any note; and the string's, filtered. */
+    private var chroma = TunerCore.Chromatic()
+    private var stable = TunerCore.Stabilizer(tuning)
+    private var chromatic: TunerCore.Chroma? = null
+    private var target: TunerCore.Reading? = null
 
     @Volatile private var running = false
     private var thread: Thread? = null
     private var record: AudioRecord? = null
     private var track: AudioTrack? = null
     @Volatile private var mutedUntil = 0L
-    private val recent = ArrayList<Double>()
-    private var lastHeard = 0L
 
     private lateinit var noteView: TextView
     private lateinit var needle: Needle
     private lateinit var stateView: TextView
     private lateinit var stringsRow: LinearLayout
+    private lateinit var chromaNote: TextView
+    private lateinit var chromaNeedle: Needle
+    private lateinit var chromaNum: TextView
+
+    /** With a string locked the filter accepts only that one. */
+    private fun resetStable() {
+        stable = TunerCore.Stabilizer(locked?.let { listOf(tuning[it]) } ?: tuning)
+        target = null
+    }
+    /** The string's index in the instrument (with one locked, the filter only knows that one). */
+    private fun stringIndex(i: Int) = locked ?: i
 
     init {
         val (d, b) = activity.sheet(t("tuner.title"))
@@ -184,7 +304,7 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
                     tag = "tuner-instrument-$id"
                     background = rounded(a.col(if (on) R.color.n_accent else R.color.n_card), a.px(16), if (on) 0 else a.px(1), a.col(R.color.n_line))
                     setPadding(a.px(12), a.px(5), a.px(12), a.px(5)); isClickable = true
-                    setOnClickListener { instrument = id; locked = null; render() }
+                    setOnClickListener { instrument = id; locked = null; resetStable(); render() }
                 }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.px(6) })
             }
         }.let { android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(it) } })
@@ -195,6 +315,20 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
         body.add(needle, top = 6)
         stateView = a.label("", 15f).apply { gravity = Gravity.CENTER; tag = "tuner-state"; minLines = 2 }
         body.add(stateView, top = 8)
+
+        // The chromatic row: label, note, thin needle, cents and Hz.
+        chromaNote = a.label("—", 15f, bold = true).apply { gravity = Gravity.CENTER; minWidth = a.px(40) }
+        chromaNeedle = Needle(thin = true).apply { minimumHeight = a.px(14) }
+        chromaNum = a.label("", 12f, a.col(R.color.n_muted)).apply { gravity = Gravity.END; minWidth = a.px(96) }
+        body.add(LinearLayout(a).apply {
+            tag = "tuner-chromatic"; gravity = Gravity.CENTER_VERTICAL
+            background = rounded(a.col(R.color.n_card), a.px(12), a.px(1), a.col(R.color.n_line))
+            setPadding(a.px(10), a.px(6), a.px(10), a.px(6))
+            addView(a.label(t("tuner.chromatic"), 12f, a.col(R.color.n_muted)))
+            addView(chromaNote, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.px(8); marginEnd = a.px(8) })
+            addView(chromaNeedle, LinearLayout.LayoutParams(0, a.px(14), 1f))
+            addView(chromaNum, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.px(8) })
+        }, top = 8)
 
         stringsRow = LinearLayout(a).apply {
             gravity = Gravity.CENTER
@@ -226,26 +360,29 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
         paint()
     }
 
-    /** The reading on screen, without rebuilding the sheet. */
+    /** The readings on screen, without rebuilding the sheet. */
     private fun paint() {
-        val f = freq
-        val target = f?.let { fr -> locked?.let { TunerCore.Nearest(it, TunerCore.centsBetween(fr, TunerCore.midiToFreq(tuning[it]))) } ?: TunerCore.nearestString(fr, tuning) }
-        val dir = target?.let { TunerCore.tuneDirection(it.cents) }
-        noteView.text = f?.let { TunerCore.noteOf(it).name } ?: "—"
+        val tg = target
+        val current = tg?.let { stringIndex(it.index) }
+        val dir = tg?.let { TunerCore.tuneDirection(it.cents) }
+        noteView.text = current?.let { TunerCore.noteName(tuning[it]) } ?: "—"
         noteView.setTextColor(activity.col(if (dir == "in") R.color.n_accent else R.color.n_text))
-        needle.set(target?.cents, dir == "in")
+        needle.set(tg?.cents, dir == "in")
         stateView.text = when {
             status != "on" -> ""
-            target == null || f == null -> t("tuner.hint")
+            tg == null || current == null -> t("tuner.hint")
             else -> {
-                val c = target.cents.roundToInt()
-                t("tuner.string", "n" to (tuning.size - target.index)) + " (" + TunerCore.noteName(tuning[target.index]) + ") · " +
-                    t("tuner.$dir") + " · " + (if (c > 0) "+$c" else "$c") + " ¢ · " + String.format(java.util.Locale.ROOT, "%.1f", f) + " Hz"
+                val c = tg.cents.roundToInt()
+                t("tuner.string", "n" to (tuning.size - current)) + " · " + t("tuner.$dir") + " · " + (if (c > 0) "+$c" else "$c") + " ¢"
             }
         }
+        val ch = chromatic
+        chromaNote.text = ch?.name ?: "—"
+        chromaNeedle.set(ch?.cents, false)
+        chromaNum.text = ch?.let { val c = it.cents.roundToInt(); (if (c > 0) "+$c" else "$c") + " ¢ · " + String.format(java.util.Locale.ROOT, "%.1f", it.freq) + " Hz" } ?: ""
         // The strings: the one that sounds gets the accent outline, the locked one is filled.
         for (i in 0 until stringsRow.childCount) {
-            val on = target?.index == i; val isLocked = locked == i
+            val on = current == i; val isLocked = locked == i
             stringsRow.getChildAt(i).background = rounded(activity.col(if (isLocked) R.color.n_accent else R.color.n_card), activity.px(12),
                 activity.px(if (on || isLocked) 2 else 1), activity.col(if (on || isLocked) R.color.n_accent else R.color.n_line))
         }
@@ -253,6 +390,7 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
 
     private fun pickString(i: Int) {
         locked = if (locked == i) null else i
+        resetStable()
         locked?.let { playTone(TunerCore.midiToFreq(tuning[it])) }
         render()
     }
@@ -279,7 +417,7 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
             android.util.Log.e("songbook", "tuner microphone", e); rec.release(); status = "failed"; render(); return
         }
         record = rec
-        recent.clear(); freq = null
+        chroma = TunerCore.Chromatic(); resetStable(); chromatic = null
         running = true
         status = "on"
         thread = Thread({ listen(rec) }, "songbook-tuner").also { it.start() }
@@ -290,10 +428,15 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
         if (granted) start() else { status = "denied"; render() }
     }
 
-    /** Reads hops of 1024 samples and analyzes the last 2048: about 21 readings a second. */
+    /**
+     * Reads hops of 1024 samples, passes them through the band filter (the stream is continuous, so
+     * the filter keeps its state) and analyzes the last 2048: about 21 readings a second.
+     */
     private fun listen(rec: AudioRecord) {
         val window = DoubleArray(WINDOW)
         val hop = FloatArray(HOP)
+        val filtered = DoubleArray(HOP)
+        val band = TunerCore.BandFilter(RATE.toDouble())
         while (running) {
             var got = 0
             while (got < HOP && running) {
@@ -301,24 +444,21 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
                 if (r < 0) { main.post { if (running) { stop(); status = "failed"; render() } }; return }
                 got += r
             }
+            for (i in 0 until HOP) filtered[i] = hop[i].toDouble()
+            band.process(filtered)
             System.arraycopy(window, HOP, window, 0, WINDOW - HOP)
-            for (i in 0 until HOP) window[WINDOW - HOP + i] = hop[i].toDouble()
-            if (SystemClock.uptimeMillis() < mutedUntil) continue
+            System.arraycopy(filtered, 0, window, WINDOW - HOP, HOP)
+            val now = SystemClock.uptimeMillis()
+            if (now < mutedUntil) continue
             val p = TunerCore.detectPitch(window, RATE.toDouble())
-            main.post { if (running) heard(p?.freq) }
+            main.post { if (running) heard(p, now.toDouble()) }
         }
     }
 
-    private fun heard(f: Double?) {
-        val now = SystemClock.uptimeMillis()
-        if (now < mutedUntil) return
-        if (f != null) {
-            recent.add(f); if (recent.size > 5) recent.removeAt(0)
-            freq = recent.sorted()[recent.size / 2]
-            lastHeard = now
-        } else if (now - lastHeard > 1200) {
-            recent.clear(); freq = null
-        }
+    private fun heard(p: TunerCore.Pitch?, t: Double) {
+        if (SystemClock.uptimeMillis() < mutedUntil) return
+        chromatic = chroma.push(p, t)
+        target = stable.push(p, t)
         paint()
     }
 
@@ -340,7 +480,6 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
         t.write(pcm, 0, n)
         t.play()
         track = t
-        recent.clear()
         mutedUntil = SystemClock.uptimeMillis() + 1600
     }
 
@@ -352,7 +491,7 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
         record?.let { runCatching { it.stop() }; it.release() }
         record = null
         thread = null
-        freq = null
+        chromatic = null; target = null
         if (status == "on") status = "idle"
     }
 
@@ -364,22 +503,23 @@ class TunerSheet(private val activity: Activity, startInstrument: String, privat
     }
 
     /** The needle: from -50 to +50 cents; the band in the middle is «in tune». */
-    private inner class Needle : View(activity) {
+    private inner class Needle(private val thin: Boolean = false) : View(activity) {
         private var cents: Double? = null
         private var inTune = false
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         init { tag = "tuner-needle" }
         fun set(c: Double?, ok: Boolean) { cents = c; inTune = ok; invalidate() }
         override fun onDraw(c: Canvas) {
-            val w = width.toFloat(); val h = height.toFloat(); val r = activity.px(12).toFloat()
+            val w = width.toFloat(); val h = height.toFloat(); val r = if (thin) h / 2 else activity.px(12).toFloat()
             p.style = Paint.Style.FILL; p.color = activity.col(R.color.n_card2)
             c.drawRoundRect(0f, 0f, w, h, r, r, p)
             p.color = activity.col(R.color.n_accent_soft)
             c.drawRect(w * 0.44f, 0f, w * 0.56f, h, p)
             val x = w * ((50 + (cents ?: 0.0).coerceIn(-50.0, 50.0)) / 100).toFloat()
             p.color = activity.col(if (inTune) R.color.n_accent else R.color.n_muted)
-            val nw = activity.px(4).toFloat()
-            c.drawRoundRect(x - nw / 2, h * 0.1f, x + nw / 2, h * 0.9f, nw / 2, nw / 2, p)
+            val nw = activity.px(if (thin) 3 else 4).toFloat()
+            val pad = if (thin) 0f else h * 0.1f
+            c.drawRoundRect(x - nw / 2, pad, x + nw / 2, h - pad, nw / 2, nw / 2, p)
         }
     }
 }

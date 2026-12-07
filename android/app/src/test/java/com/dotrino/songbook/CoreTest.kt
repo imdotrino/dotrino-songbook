@@ -215,4 +215,40 @@ canción &amp; letra</pre></div>"""
         assertEquals("in", TunerCore.tuneDirection(3.0))
         assertEquals("down", TunerCore.tuneDirection(12.0))
     }
+
+    @Test fun tunerBand() {
+        for (e in v["tunerBand"]!!.jsonArray.map { it.jsonObject }) {
+            val sr = e["sampleRate"]!!.jsonPrimitive.content.toDouble()
+            val want = e["impulse"]!!.jsonArray.map { it.jsonPrimitive.content.toDouble() }
+            val imp = DoubleArray(want.size).also { it[0] = 1.0 }
+            val got = TunerCore.BandFilter(sr).process(imp)
+            want.forEachIndexed { i, w -> org.junit.Assert.assertEquals("$sr [$i]", w, got[i], 1e-9) }
+        }
+    }
+
+    @Test fun tunerReadings() {
+        val chroma = TunerCore.Chromatic()
+        val stable = TunerCore.Stabilizer(listOf(40, 45, 50, 55, 59, 64))
+        val list = v["tunerReadings"]!!.jsonArray.map { it.jsonObject }
+        check(list.isNotEmpty())
+        for (e in list) {
+            val f = s(e["freq"])?.toDouble()
+            val t = e["t"]!!.jsonPrimitive.content.toDouble()
+            val r = f?.let { TunerCore.Pitch(it, e["clarity"]!!.jsonPrimitive.content.toDouble()) }
+            val c = chroma.push(r, t)
+            val st = stable.push(r, t)
+            val wc = e["chromatic"] as? JsonObject
+            if (wc == null) assertNull("t=$t chromatic", c) else {
+                org.junit.Assert.assertEquals("t=$t chroma freq", wc["freq"]!!.jsonPrimitive.content.toDouble(), c!!.freq, 1e-6)
+                assertEquals("t=$t chroma midi", wc["midi"]!!.jsonPrimitive.int, c.midi)
+                org.junit.Assert.assertEquals("t=$t chroma cents", wc["cents"]!!.jsonPrimitive.content.toDouble(), c.cents, 1e-6)
+            }
+            val ws = e["stable"] as? JsonObject
+            if (ws == null) assertNull("t=$t stable", st) else {
+                org.junit.Assert.assertEquals("t=$t stable freq", ws["freq"]!!.jsonPrimitive.content.toDouble(), st!!.freq, 1e-6)
+                assertEquals("t=$t stable index", ws["index"]!!.jsonPrimitive.int, st.index)
+                org.junit.Assert.assertEquals("t=$t stable cents", ws["cents"]!!.jsonPrimitive.content.toDouble(), st.cents, 1e-6)
+            }
+        }
+    }
 }
