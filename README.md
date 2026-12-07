@@ -7,13 +7,13 @@ Uso: [wiki.dotrino.com/apps/cancionero](https://wiki.dotrino.com/apps/cancionero
 Cancionero en `https://songbook.dotrino.com/`: acordes sobre la letra, transposición, diagramas
 para guitarra, ukelele y cuatro venezolano (los instrumentos que se ven valen para todas las
 canciones y se guardan en el aparato), afinador con el micrófono, desplazamiento automático (con
-la pantalla encendida, y que puede arrancar solo al oír los acordes de la canción), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
+la pantalla encendida, y que puede arrancar solo al oír los acordes de la canción), listas (las tuyas, ordenables, con filtro y canción anterior y siguiente), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
 búsqueda en Cifra Club, Ultimate Guitar y LaCuerda mediante una extensión del navegador.
 
 ## Piezas
 
 - **App** (Vite + Vue): `src/`. Las canciones viven en el almacén del usuario
-  (`@dotrino/store`, hilo `songbook.songs`), con respaldo cifrado en su bóveda.
+  (`@dotrino/store`, hilos `songbook.songs` y `songbook.lists`), con respaldo cifrado en su bóveda.
 - **Núcleo sin dependencias** (`src/lib/`): `chords.js` (leer y transponer acordes, también
   Do-Re-Mi y notación brasileña), `song.js` (texto → líneas, acordes sobre su sílaba),
   `voicing.js` (digitaciones calculadas por búsqueda en el mástil, sin tablas copiadas),

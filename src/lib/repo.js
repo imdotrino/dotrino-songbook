@@ -1,6 +1,8 @@
 // Qué guarda Songbook en el almacén del usuario (@dotrino/store, obligatorio §4).
 //
-//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, shapes?, source?, created, ts }
+//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, shapes?, star?, lists?, source?, created, ts }
+//   songbook.lists   { id, name, order?, created, ts }   tus listas; cada canción dice en cuáles está
+//                    (`lists`) y la lista guarda en qué orden van (`order`, ids de canción)
 //
 // Los instrumentos que se ven, el tamaño de letra y los diagramas no van aquí: valen para todas
 // las canciones y son de este aparato (`view.js`).
@@ -16,6 +18,7 @@ import { INSTRUMENT_IDS } from './voicing.js'
 import { fixChordNames } from './song.js'
 
 export const SONGS = 'songbook.songs'
+export const LISTS = 'songbook.lists'
 
 /**
  * @typedef {import('./importers.js').Grip} Grip
@@ -32,6 +35,7 @@ export const SONGS = 'songbook.songs'
  * @property {Record<string,string>} [shapes]  la variante elegida de cada acorde: `instrumento|acorde` → trastes (`x,3,2,0,1,0`)
  * @property {string} [source]
  * @property {boolean} [star]  marcada con estrella en la lista
+ * @property {string[]} [lists]  los ids de las listas en las que está
  * @property {number} created
  * @property {number} ts
  */
@@ -41,6 +45,13 @@ function cleanShapes (v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
   const out = Object.fromEntries(Object.entries(v).filter(([k, x]) => typeof x === 'string' && /^[a-z]+\|.+$/.test(k)))
   return Object.keys(out).length ? out : undefined
+}
+
+/** Ids de lista sin repetir; undefined si no hay ninguno. @param {unknown} v */
+function cleanIds (v) {
+  if (!Array.isArray(v)) return undefined
+  const ids = [...new Set(v.filter((x) => typeof x === 'string' && x))]
+  return ids.length ? ids : undefined
 }
 
 /** Los trastes de una variante como texto, para guardarla. @param {Array<number|null>} frets */
@@ -60,6 +71,7 @@ function toSong (e) {
     grips: Array.isArray(e.grips) ? e.grips : undefined,
     shapes: cleanShapes(e.shapes),
     star: e.star === true ? true : undefined,
+    lists: cleanIds(e.lists),
     source: typeof e.source === 'string' ? e.source : undefined,
     created: Number(e.created || e.ts || 0),
     ts: Number(e.ts || 0),
@@ -74,7 +86,7 @@ function toSong (e) {
  */
 export async function onSongsChanged (fn) {
   const store = await getStore()
-  return store.on('vault', (/** @type {{ changed?: string[] }} */ e) => { if (e?.changed?.includes(SONGS)) fn() })
+  return store.on('vault', (/** @type {{ changed?: string[] }} */ e) => { if (e?.changed?.includes(SONGS) || e?.changed?.includes(LISTS)) fn() })
 }
 
 /** @returns {Promise<Song[]>} */
@@ -110,6 +122,38 @@ export async function saveSong (draft) {
 export async function saveMany (songs) {
   const store = await getStore()
   await store.importThreads({ [SONGS]: songs.map(strip) }, 'merge')
+}
+
+/**
+ * @typedef {object} SongList
+ * @property {string} id
+ * @property {string} name
+ * @property {string[]} order  el orden de sus canciones (ids); las que no están van al final
+ * @property {number} created
+ * @property {number} ts
+ */
+
+/** @returns {Promise<SongList[]>} */
+export async function listLists () {
+  const store = await getStore()
+  return (await store.listThread(LISTS))
+    .map((e) => ({ id: String(e.id), name: typeof e.name === 'string' ? e.name : '', order: cleanIds(e.order) || [], created: Number(e.created || e.ts || 0), ts: Number(e.ts || 0) }))
+    .filter((l) => l.name)
+}
+
+/** @param {{ id?: string, name: string, order?: string[], created?: number }} l @returns {Promise<SongList>} */
+export async function saveList (l) {
+  const now = Date.now()
+  const list = { id: l.id || crypto.randomUUID(), name: l.name.trim(), order: [...(l.order || [])], created: l.created || now, ts: now }
+  const store = await getStore()
+  await store.appendMessage(LISTS, list)
+  return list
+}
+
+/** @param {string} id */
+export async function removeList (id) {
+  const store = await getStore()
+  await store.removeMessage(LISTS, id)
 }
 
 /** @param {string} id */

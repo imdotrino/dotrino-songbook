@@ -1,7 +1,7 @@
 // Estado de la app y las acciones que lo cambian.
 import { reactive } from 'vue'
 import { loadView, saveView } from './lib/view.js'
-import { listSongs, onSongsChanged, saveSong, saveMany, removeSong, makeSong } from './lib/repo.js'
+import { listSongs, onSongsChanged, saveSong, saveMany, removeSong, makeSong, listLists, saveList, removeList } from './lib/repo.js'
 import { readFiles, parseText } from './lib/importers.js'
 import { t, errorText } from './i18n.js'
 
@@ -25,6 +25,10 @@ export const state = reactive({
   bootError: null,
   /** @type {Song[]} */
   songs: [],
+  /** @type {import('./lib/repo.js').SongList[]} */
+  lists: [],
+  /** La lista que filtra la biblioteca (null = todas). En `sessionStorage`, como una pestaña (§4). */
+  listFilter: readListFilter(),
   /** Instrumentos, tamaño de letra y diagramas: de este aparato (`lib/view.js`). */
   look: loadView(),
   /** @type {'library' | 'song' | 'edit' | 'web'} */
@@ -60,10 +64,15 @@ export async function boot () {
   state.booting = true
   state.bootError = null
   try {
-    state.songs = await listSongs()
+    const [songs, lists] = await Promise.all([listSongs(), listLists()])
+    state.songs = songs
+    state.lists = sortLists(lists)
+    if (state.listFilter && !lists.some((l) => l.id === state.listFilter)) setListFilter(null)
     if (!unwatch) {
       unwatch = await onSongsChanged(() => {
-        listSongs().then((s) => { state.songs = s }).catch((e) => console.error('[songbook] reload after vault sync:', e))
+        Promise.all([listSongs(), listLists()])
+          .then(([s, l]) => { state.songs = s; state.lists = sortLists(l) })
+          .catch((e) => console.error('[songbook] reload after vault sync:', e))
       })
     }
   } catch (e) {
@@ -202,4 +211,134 @@ export function setView (patch) {
 export function reviewText (text, title = '') {
   const d = parseText(text, title)
   reviewDraft(d)
+}
+
+// —— Listas ——
+
+/** @param {import('./lib/repo.js').SongList[]} l */
+function sortLists (l) {
+  return l.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+}
+
+/** @returns {string | null} */
+function readListFilter () {
+  try { return sessionStorage.getItem('songbook.list') || null } catch { return null }
+}
+
+/** @param {string | null} id */
+export function setListFilter (id) {
+  state.listFilter = id
+  try {
+    if (id) sessionStorage.setItem('songbook.list', id)
+    else sessionStorage.removeItem('songbook.list')
+  } catch (e) {
+    console.warn('[songbook] list filter not kept:', e)
+  }
+}
+
+/**
+ * Crea una lista y devuelve la nueva; si ya hay una con ese nombre, devuelve esa.
+ * @param {string} name
+ */
+export async function createList (name) {
+  const n = name.trim()
+  if (!n) return null
+  const same = state.lists.find((l) => l.name.localeCompare(n, undefined, { sensitivity: 'base' }) === 0)
+  if (same) return same
+  try {
+    const list = await saveList({ name: n })
+    state.lists = sortLists([...state.lists, list])
+    return list
+  } catch (e) {
+    console.error('[songbook] create list:', e)
+    toast(errorText(e), 'error')
+    return null
+  }
+}
+
+/**
+ * Pone o quita una canción de una lista.
+ * @param {string} songId @param {string} listId
+ */
+export function toggleSongList (songId, listId) {
+  const s = state.songs.find((x) => x.id === songId)
+  if (!s) return
+  const cur = s.lists || []
+  const adding = !cur.includes(listId)
+  const next = adding ? [...cur, listId] : cur.filter((x) => x !== listId)
+  // Lo que se añade va al final del orden de la lista.
+  const list = state.lists.find((l) => l.id === listId)
+  if (adding && list && !list.order.includes(songId)) {
+    const inOrder = visibleSongsOf(list).map((x) => x.id)
+    reorderList(listId, [...inOrder, songId])
+  }
+  return patchSong(songId, { lists: next.length ? next : undefined })
+}
+
+/**
+ * Borra una lista (las canciones se quedan; solo dejan de estar en ella).
+ * @param {string} id
+ */
+export async function deleteList (id) {
+  try {
+    await removeList(id)
+    state.lists = state.lists.filter((l) => l.id !== id)
+    if (state.listFilter === id) setListFilter(null)
+    for (const s of state.songs.filter((x) => x.lists?.includes(id))) {
+      const next = /** @type {string[]} */ (s.lists).filter((x) => x !== id)
+      await patchSong(s.id, { lists: next.length ? next : undefined })
+    }
+    toast(t('lists.deleted'))
+  } catch (e) {
+    console.error('[songbook] delete list:', e)
+    toast(errorText(e), 'error')
+  }
+}
+
+/** @param {string} s */
+const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/**
+ * Las canciones como se ven en la biblioteca: la lista elegida (en su orden), el texto buscado y
+ * el orden elegido. Lo usan la biblioteca y «anterior / siguiente» dentro de una canción.
+ * @param {{ ignoreQuery?: boolean }} [o]
+ * @returns {Song[]}
+ */
+export function visibleSongs ({ ignoreQuery = false } = {}) {
+  const list = state.lists.find((l) => l.id === state.listFilter) || null
+  const q = ignoreQuery ? '' : fold(state.filter.trim())
+  /** @param {Song[]} rows */
+  const matching = (rows) => (q ? rows.filter((s) => fold(`${s.title} ${s.artist}`).includes(q) || fold(s.body).includes(q)) : rows)
+  if (list) return matching(visibleSongsOf(list))
+  const rows = matching(state.songs.slice())
+  const title = (/** @type {Song} */ s) => fold(s.title)
+  const key = state.sort === 'artist' ? (/** @type {Song} */ s) => fold(`${s.artist || '~'} ${s.title}`) : title
+  const stars = state.sort === 'star'
+  return rows.sort((a, b) => (stars ? Number(!!b.star) - Number(!!a.star) : 0) || key(a).localeCompare(key(b)))
+}
+
+/**
+ * Guarda el orden de una lista.
+ * @param {string} listId @param {string[]} songIds
+ */
+export async function reorderList (listId, songIds) {
+  const list = state.lists.find((l) => l.id === listId)
+  if (!list) return
+  try {
+    const saved = await saveList({ ...list, order: songIds })
+    state.lists = sortLists(state.lists.map((l) => (l.id === listId ? saved : l)))
+  } catch (e) {
+    console.error('[songbook] reorder list:', e)
+    toast(errorText(e), 'error')
+  }
+}
+
+/**
+ * Las canciones de una lista en su orden; las que no están en el orden, al final por título.
+ * @param {import('./lib/repo.js').SongList} list
+ */
+function visibleSongsOf (list) {
+  const pos = (/** @type {Song} */ s) => { const i = list.order.indexOf(s.id); return i < 0 ? Infinity : i }
+  return state.songs.filter((s) => s.lists?.includes(list.id))
+    .sort((a, b) => (pos(a) - pos(b)) || fold(a.title).localeCompare(fold(b.title)))
 }

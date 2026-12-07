@@ -1,13 +1,14 @@
 <script setup>
 // Una canción: acordes sobre la letra, transponer, instrumento, diagramas y desplazamiento solo.
 import { computed, ref, onBeforeUnmount, watch } from 'vue'
-import { state, currentSong, patchSong, editSong, deleteSong, setView } from '../state.js'
+import { state, currentSong, patchSong, editSong, deleteSong, setView, visibleSongs, openSong } from '../state.js'
 import { parseSong, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
 import { t } from '../i18n.js'
 import ChordDiagram from './ChordDiagram.vue'
 import { useAutoStart } from './autoStart.js'
+import ListPicker from './ListPicker.vue'
 
 const song = computed(() => currentSong())
 const parsed = computed(() => parseSong(song.value?.body || ''))
@@ -205,6 +206,20 @@ function closePop () {
   if (openVariants.value?.at) openVariants.value = null
 }
 
+// —— Anterior / siguiente: en el orden de la biblioteca (la lista elegida, la búsqueda) ——
+const neighbours = computed(() => {
+  let rows = visibleSongs()
+  if (!rows.some((s) => s.id === song.value?.id)) rows = visibleSongs({ ignoreQuery: true })
+  const i = rows.findIndex((s) => s.id === song.value?.id)
+  return { prev: i > 0 ? rows[i - 1] : null, next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null }
+})
+/** @param {import('../lib/repo.js').Song | null} s */
+function go (s) {
+  if (!s) return
+  openSong(s.id)
+  scrollTo({ top: 0 })
+}
+
 // —— Eliminar con diálogo propio (nada de confirm()) ——
 const confirming = ref(false)
 </script>
@@ -217,6 +232,11 @@ const confirming = ref(false)
         <p v-if="song.artist" class="artist muted">{{ song.artist }}</p>
       </div>
       <div class="head-actions">
+        <button class="icon-btn" :disabled="!neighbours.prev" :aria-label="t('song.prev')" :title="t('song.prev')" data-testid="song-prev-top" @click="go(neighbours.prev)">‹</button>
+        <button class="icon-btn" :disabled="!neighbours.next" :aria-label="t('song.next')" :title="t('song.next')" data-testid="song-next-top" @click="go(neighbours.next)">›</button>
+        <ListPicker :song-id="song.id" align="left" />
+        <button type="button" class="star" :class="{ on: song.star }" :aria-pressed="!!song.star" :aria-label="t('library.star')" :title="t('library.star')"
+          data-testid="song-view-star" @click="patchSong(song.id, { star: !song.star || undefined })">{{ song.star ? '★' : '☆' }}</button>
         <button class="btn small-btn" data-testid="song-edit" @click="editSong(song)">{{ t('song.edit') }}</button>
         <button v-if="unsaved" class="btn primary small-btn" data-testid="song-save" @click="saveChanges">{{ t('song.save') }}</button>
         <button class="btn small-btn danger" data-testid="song-remove" @click="confirming = true">{{ t('song.remove') }}</button>
@@ -295,6 +315,14 @@ const confirming = ref(false)
           </span>
         </p>
       </template>
+      <nav class="nav-songs" :aria-label="t('song.navigation')">
+        <button class="btn small-btn" :disabled="!neighbours.prev" data-testid="song-prev" @click="go(neighbours.prev)">
+          ‹ {{ neighbours.prev ? neighbours.prev.title : t('song.prev') }}
+        </button>
+        <button class="btn small-btn" :disabled="!neighbours.next" data-testid="song-next" @click="go(neighbours.next)">
+          {{ neighbours.next ? neighbours.next.title : t('song.next') }} ›
+        </button>
+      </nav>
       <p v-if="song.source" class="source small muted">{{ t('song.source') }}: <a :href="song.source" target="_blank" rel="noopener noreferrer">{{ song.source }}</a></p>
     </div>
 
@@ -351,7 +379,10 @@ const confirming = ref(false)
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
 .title { font-size: 1.4em; margin: 0; }
 .artist { margin: 0; }
-.head-actions { display: flex; gap: .5rem; }
+.head-actions { display: flex; gap: .5rem; align-items: center; }
+.star { width: 2.2rem; height: 2.2rem; border: 0; background: none; font-size: 1.35rem; line-height: 1; color: var(--dt-text-dim); cursor: pointer; border-radius: 999px; }
+.star:hover { background: var(--dt-accent-soft); }
+.star.on { color: #e0a800; }
 .small-btn { padding: .4rem .9rem; font-size: .9rem; }
 .controls { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: .75rem 0; padding: .6rem .9rem; font-size: 1rem; }
 .group { display: flex; align-items: center; gap: .35rem; }
@@ -385,6 +416,9 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .chord-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .text { white-space: pre; }
 .tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; overflow-x: auto; background: var(--dt-surface-2); border-radius: 10px; padding: .5rem .75rem; margin: .4em 0; }
+.nav-songs { display: flex; justify-content: space-between; gap: .75rem; margin-top: 2rem; }
+.nav-songs .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn:disabled { opacity: .4; cursor: default; }
 .source { margin-top: 2rem; word-break: break-all; }
 .pop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / .25); z-index: 30; font-size: 1.3rem; }
 .pop-card { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: .6rem; max-width: min(96vw, 46rem); max-height: 90vh; overflow: auto; padding: .8rem; border-radius: 16px; background: var(--dt-surface); font-size: 1rem; }
