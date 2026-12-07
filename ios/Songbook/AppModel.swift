@@ -26,7 +26,7 @@ final class AppModel: ObservableObject {
     @Published var problem: String?
     @Published var noProfile = false
     @Published var booted = false
-    @Published var songs: [Song] = [] { didSet { refreshVisible() } }
+    @Published var songs: [Song] = [] { didSet { sortedAll = [:]; refreshVisible() } }
     /// Your lists, sorted by name.
     @Published var lists: [SongList] = [] { didSet { refreshVisible() } }
     /// The list that filters the library (nil = all). Like a tab: it does not outlive the app.
@@ -36,6 +36,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var visible: [Song] = []
     /// Each song's folded texts (no accents, lower case), made once and again only when it changes.
     var searchKeys: [String: SearchKey] = [:]
+    /// Every song in each sort, made once while the songs stay the same: typing a search only
+    /// filters it.
+    private var sortedAll: [Sort: [Song]] = [:]
     /// Instruments, font size and diagrams of THIS device (not synced).
     @Published var view = ViewPrefs.load()
     @Published var screen: Screen = .library
@@ -296,8 +299,9 @@ extension AppModel {
     /// A song's folded texts: for the search and for the sort.
     struct SearchKey {
         let title: String, artist: String, body: String, ts: Int64
-        /// Title + artist + lyrics, folded.
-        let text: String
+        /// Title + artist + lyrics, folded, as UTF-8 bytes: searched with memmem (String.contains
+        /// goes through Foundation and took 16 ms for 300 songs on each key typed).
+        let text: [UInt8]
         let byTitle: String
         let byArtist: String
     }
@@ -306,7 +310,7 @@ extension AppModel {
     func searchKey(_ s: Song) -> SearchKey {
         if let k = searchKeys[s.id], k.ts == s.ts, k.title == s.title, k.artist == s.artist, k.body == s.body { return k }
         let k = SearchKey(title: s.title, artist: s.artist, body: s.body, ts: s.ts,
-                          text: Self.fold("\(s.title) \(s.artist)") + "\n" + Self.fold(s.body),
+                          text: Array((Self.fold("\(s.title) \(s.artist)") + "\n" + Self.fold(s.body)).utf8),
                           byTitle: Self.fold(s.title),
                           byArtist: Self.fold("\(s.artist.isEmpty ? "~" : s.artist) \(s.title)"))
         searchKeys[s.id] = k
@@ -342,15 +346,27 @@ extension AppModel {
     /// the chosen sort. The library and «previous / next» inside a song use it.
     func visibleSongs(ignoreQuery: Bool = false, computing: Bool = false) -> [Song] {
         if !ignoreQuery && !computing { return visible }
-        let q = ignoreQuery ? "" : Self.fold(filter.jsTrim)
+        let q = Array((ignoreQuery ? "" : Self.fold(filter.jsTrim)).utf8)
         let matching: ([Song]) -> [Song] = { rows in
-            q.isEmpty ? rows : rows.filter { self.searchKey($0).text.contains(q) }
+            q.isEmpty ? rows : rows.filter { Self.contains(self.searchKey($0).text, q) }
         }
         if let l = currentList { return matching(songs(of: l)) }
-        let rows = matching(songs)
+        return matching(sortedSongs(sort))
+    }
+
+    /// Does `hay` contain `needle`? Bytes of folded UTF-8: a match of bytes is a match of text.
+    nonisolated static func contains(_ hay: [UInt8], _ needle: [UInt8]) -> Bool {
+        if needle.isEmpty { return true }
+        if needle.count > hay.count { return false }
+        return hay.withUnsafeBytes { h in needle.withUnsafeBytes { n in memmem(h.baseAddress, h.count, n.baseAddress, n.count) != nil } }
+    }
+
+    /// Every song in one sort (cached until the songs change).
+    private func sortedSongs(_ sort: Sort) -> [Song] {
+        if let done = sortedAll[sort] { return done }
         let byArtist = sort == .artist, stars = sort == .star
         var keyed: [(s: Song, k: String)] = []
-        for song in rows {
+        for song in songs {
             let k = searchKey(song)
             keyed.append((s: song, k: byArtist ? k.byArtist : k.byTitle))
         }
@@ -358,7 +374,9 @@ extension AppModel {
             if stars && a.s.star != b.s.star { return a.s.star }
             return a.k.localizedCompare(b.k) == .orderedAscending
         }
-        return keyed.map { $0.s }
+        let out = keyed.map { $0.s }
+        sortedAll[sort] = out
+        return out
     }
 
     /// The previous and next song in the library order.

@@ -461,7 +461,10 @@ final class SongbookTests: XCTestCase {
         m.filter = "Corazon"
         let hits = m.visible.count
         XCTAssertGreaterThan(hits, 0)
-        XCTAssertTrue(m.visible.allSatisfy { m.searchKey($0).text.contains("corazon") })
+        XCTAssertTrue(m.visible.allSatisfy { String(decoding: m.searchKey($0).text, as: UTF8.self).contains("corazon") })
+        XCTAssertTrue(AppModel.contains(Array("ñandu y acción".utf8), Array("accion".utf8)) == false, "the search text is folded first")
+        XCTAssertTrue(AppModel.contains(Array("abc".utf8), Array("bc".utf8)))
+        XCTAssertFalse(AppModel.contains(Array("ab".utf8), Array("abc".utf8)))
         m.filter = "pajaro"
         XCTAssertEqual(m.visible.count, 0)
         m.songs[5].body += "\nun pájaro"
