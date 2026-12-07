@@ -27,8 +27,6 @@ import java.util.UUID
 data class Song(
     val id: String, val title: String, val artist: String, val body: String,
     val key: String? = null, val transpose: Int = 0, val speed: Int = 3,
-    /** The instruments shown at once (one strip each); null = the prefs' ones. */
-    val instruments: List<String>? = null,
     /** The instrument of the imported grips (`grips` only fit that one). */
     val instrument: String? = null,
     val grips: List<Grip>? = null,
@@ -40,16 +38,15 @@ data class Song(
     val raw: JsonObject? = null,
 )
 
-/** In the store (travels with the account): only the default instruments. */
-data class Prefs(val instruments: List<String> = listOf("guitar"))
-
-/** How a song looks on THIS device (the PWA's src/lib/view.js): not synced. */
-data class Look(val fontScale: Double = 1.0, val diagrams: Boolean = true)
+/**
+ * How songs look on THIS device (the PWA's src/lib/view.js): the instruments shown (the same in
+ * every song), font size and diagrams. Not synced: each device plays its own instrument.
+ */
+data class Look(val instruments: List<String> = listOf("guitar"), val fontScale: Double = 1.0, val diagrams: Boolean = true)
 
 /** The shapes in the store, the SAME as the PWA's src/lib/repo.js (so each reads what the other writes). */
 object SongData {
     const val SONGS = "songbook.songs"
-    const val PREFS = "songbook.prefs"
 
     private fun num(o: JsonObject, k: String): Double? = (o[k] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()
     private fun str(o: JsonObject, k: String): String? = (o[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
@@ -70,7 +67,6 @@ object SongData {
             key = str(e, "key")?.takeIf { it.isNotEmpty() },
             transpose = tr?.takeIf { it == Math.floor(it) }?.toInt() ?: 0,
             speed = sp?.let { it.coerceIn(1.0, 10.0).toInt() } ?: 3,
-            instruments = instrumentsOf(e["instruments"]),
             instrument = str(e, "instrument")?.takeIf { it in Voicings.IDS },
             grips = grips,
             shapes = (e["shapes"] as? JsonObject)?.mapNotNull { (k, v) ->
@@ -86,15 +82,14 @@ object SongData {
 
     private val SHAPE_KEY = Regex("^[a-z]+\\|.+$")
 
-    /** The known instruments of a stored list, in the canonical order; null if none. */
-    fun instrumentsOf(v: kotlinx.serialization.json.JsonElement?): List<String>? {
-        val got = (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }?.toSet() ?: return null
-        return Voicings.IDS.filter { it in got }.takeIf { it.isNotEmpty() }
-    }
+    /** The known instruments of a list, in the canonical order; null if none. */
+    fun instrumentsOf(got: Collection<String>): List<String>? = Voicings.IDS.filter { it in got }.takeIf { it.isNotEmpty() }
 
     /** The frets of a variant as text, to store it (`shapeKey` in the PWA). */
     fun shapeKey(frets: List<Int?>) = frets.joinToString(",") { it?.toString() ?: "x" }
 
+    // `instruments` stays here although songs no longer have it (they are of the device now, in
+    // [Look]): listed as known, an old song's list is dropped when it is written back, as the PWA does.
     private val KNOWN = setOf("id", "title", "artist", "body", "key", "transpose", "speed", "instruments", "instrument", "grips", "shapes", "star", "source", "created", "ts")
 
     fun toEntry(s: Song): JsonObject = buildJsonObject {
@@ -103,7 +98,6 @@ object SongData {
         put("id", s.id); put("title", s.title); put("artist", s.artist); put("body", s.body)
         s.key?.let { put("key", it) }
         put("transpose", s.transpose); put("speed", s.speed)
-        s.instruments?.let { l -> put("instruments", JsonArray(l.map { JsonPrimitive(it) })) }
         s.instrument?.let { put("instrument", it) }
         s.shapes?.let { m -> put("shapes", buildJsonObject { m.forEach { (k, v) -> put(k, v) } }) }
         if (s.star) put("star", true)
@@ -116,15 +110,6 @@ object SongData {
         put("created", s.created); put("ts", s.ts)
     }
 
-    fun prefsFrom(rows: List<JsonObject>): Prefs {
-        val p = rows.filter { (it["id"] as? JsonPrimitive)?.content == "prefs" }.maxByOrNull { num(it, "ts") ?: 0.0 } ?: return Prefs()
-        return instrumentsOf(p["instruments"])?.let { Prefs(it) } ?: Prefs()
-    }
-
-    fun prefsEntry(p: Prefs) = buildJsonObject {
-        put("id", "prefs"); put("instruments", JsonArray(p.instruments.map { JsonPrimitive(it) })); put("ts", System.currentTimeMillis())
-    }
-
     /** A new or changed song from a draft (`makeSong` in the PWA): rewriting raises `ts`. */
     fun make(d: SongDraft, prev: Song? = null): Song {
         val now = System.currentTimeMillis()
@@ -132,7 +117,7 @@ object SongData {
             id = prev?.id ?: UUID.randomUUID().toString(), title = d.title, artist = d.artist, body = SongText.fixChordNames(d.body),
             key = d.key?.takeIf { it.isNotEmpty() }, transpose = d.transpose ?: prev?.transpose ?: 0, speed = (d.speed ?: prev?.speed ?: 3).coerceIn(1, 10),
             instrument = (d.instrument ?: prev?.instrument)?.takeIf { it in Voicings.IDS }, grips = d.grips ?: prev?.grips,
-            instruments = prev?.instruments, shapes = prev?.shapes, star = prev?.star ?: false,
+            shapes = prev?.shapes, star = prev?.star ?: false,
             source = d.source ?: prev?.source, created = prev?.created ?: now, ts = now, raw = prev?.raw,
         )
     }
@@ -172,12 +157,11 @@ object SongbookApp {
     private fun need(): DotrinoStore = store ?: throw IllegalStateException("songbook: not booted")
 
     fun list(): List<Song> = need().listThread(SongData.SONGS).map(SongData::fromEntry)
-    fun prefs(): Prefs = SongData.prefsFrom(need().listThread(SongData.PREFS))
-
-    /** Font size and diagrams: of this device, not synced (the PWA keeps them in localStorage). */
+    /** Instruments, font size and diagrams: of this device, not synced (the PWA keeps them in localStorage). */
     fun look(context: Context): Look {
         val sp = context.getSharedPreferences("songbook.view", Context.MODE_PRIVATE)
         return Look(
+            instruments = SongData.instrumentsOf(sp.getString("instruments", "")!!.split(",")) ?: Look().instruments,
             fontScale = sp.getFloat("fontScale", 1f).toDouble().coerceIn(0.7, 2.0),
             diagrams = sp.getBoolean("diagrams", true),
         )
@@ -185,9 +169,9 @@ object SongbookApp {
 
     fun saveLook(context: Context, l: Look) {
         context.getSharedPreferences("songbook.view", Context.MODE_PRIVATE).edit()
+            .putString("instruments", l.instruments.joinToString(","))
             .putFloat("fontScale", l.fontScale.toFloat()).putBoolean("diagrams", l.diagrams).apply()
     }
-    fun savePrefs(p: Prefs) = need().appendMessage(SongData.PREFS, SongData.prefsEntry(p))
 
     fun save(s: Song): Song { need().appendMessage(SongData.SONGS, SongData.toEntry(s)); syncSoon(1_500); return s }
 

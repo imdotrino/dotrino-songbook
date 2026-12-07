@@ -183,14 +183,36 @@ canción &amp; letra</pre></div>"""
             "instruments":["ukulele","guitar"],"shapes":{"guitar|C":"x,3,2,0,1,0","guitar|C@0.0":"x,3,5,5,5,3"},"star":true,
             "future":{"x":1},"created":1,"ts":2}""").jsonObject
         val song = SongData.fromEntry(e)
-        assertEquals(listOf("guitar", "ukulele"), song.instruments)
         assertEquals(true, song.star)
         assertEquals("x,3,5,5,5,3", song.shapes!!["guitar|C@0.0"])
         val out = SongData.toEntry(song.copy(transpose = 2))
         assertEquals(e["future"], out["future"])
         assertEquals(e["shapes"], out["shapes"])
+        assertNull(out["instruments"])   // of the device now (Look), not of the song
         assertEquals(true, out["star"]!!.jsonPrimitive.booleanOrNull)
         assertEquals(2, out["transpose"]!!.jsonPrimitive.int)
         assertNull(SongData.toEntry(song.copy(star = false))["star"])
+    }
+
+    /** The tuner gives what the PWA gives: same tone (synth), frequency within ±0.05 Hz, same note and string. */
+    @Test fun tuner() {
+        val list = v["tuner"]!!.jsonArray
+        check(list.isNotEmpty())
+        for (e in list.map { it.jsonObject }) {
+            val f = e["freq"]!!.jsonPrimitive.content.toDouble()
+            val sr = e["sampleRate"]!!.jsonPrimitive.content.toDouble()
+            val h = e["harmonics"]!!.jsonArray.map { it.jsonPrimitive.content.toDouble() }
+            val p = TunerCore.detectPitch(TunerCore.synth(f, sr, e["n"]!!.jsonPrimitive.int, h), sr)
+            val want = s(e["detected"])?.toDouble()
+            if (want == null) { assertNull("$f", p); continue }
+            org.junit.Assert.assertEquals("$f", want, p!!.freq, 0.05)
+            assertEquals("$f note", e["note"]!!.jsonObject["midi"]!!.jsonPrimitive.int, TunerCore.noteOf(p.freq).midi)
+            assertEquals("$f name", s(e["note"]!!.jsonObject["name"]), TunerCore.noteOf(p.freq).name)
+            val inst = Voicings.INSTRUMENTS.getValue(s(e["instrument"])!!)
+            assertEquals("$f string", e["string"]!!.jsonPrimitive.int, TunerCore.nearestString(p.freq, inst.tuning).index)
+        }
+        assertEquals("up", TunerCore.tuneDirection(-20.0))
+        assertEquals("in", TunerCore.tuneDirection(3.0))
+        assertEquals("down", TunerCore.tuneDirection(12.0))
     }
 }

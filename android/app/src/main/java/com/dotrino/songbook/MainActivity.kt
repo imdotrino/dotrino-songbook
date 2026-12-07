@@ -50,7 +50,6 @@ class MainActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var booted = false
     private var songs: List<Song> = emptyList()
-    private var prefs = Prefs()
     private var look = Look()
     private var view = View_.LIBRARY
     private var currentId: String? = null
@@ -82,8 +81,24 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); if (booted) receive(intent) else pendingIntent = intent }
     override fun onResume() { super.onResume(); if (booted) SongbookApp.syncSoon(0) }
-    override fun onPause() { stopScroll(); super.onPause() }
-    override fun onDestroy() { SongbookApp.onChange = null; stopScroll(); scope.cancel(); super.onDestroy() }
+    override fun onPause() { stopScroll(); tuner?.pause(); super.onPause() }
+    override fun onDestroy() { SongbookApp.onChange = null; stopScroll(); tuner?.close(); scope.cancel(); super.onDestroy() }
+
+    // ---------- tuner ----------
+
+    private var tuner: TunerSheet? = null
+
+    /** The tuner, over whatever screen; it starts on the first instrument shown. Back closes it (it is a dialog). */
+    private fun openTuner() {
+        tuner?.close()
+        tuner = TunerSheet(this, look.instruments.first()) { tuner = null }.also { it.show() }
+    }
+
+    @Deprecated("Activity without AndroidX")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        @Suppress("DEPRECATION") super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == TunerSheet.PERMISSION_REQUEST) tuner?.onPermission(grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
 
     // ---------- «back» ----------
 
@@ -123,7 +138,7 @@ class MainActivity : Activity() {
         scope.launch {
             try {
                 SongbookApp.boot(this@MainActivity)
-                withContext(Dispatchers.IO) { songs = SongbookApp.list(); prefs = SongbookApp.prefs() }
+                withContext(Dispatchers.IO) { songs = SongbookApp.list() }
                 look = SongbookApp.look(this@MainActivity)
                 booted = true
                 SongbookApp.onChange = { runOnUiThread { refresh() } }
@@ -230,6 +245,7 @@ class MainActivity : Activity() {
             addView(pill(t("library.import")) { pickFiles() }.apply { tag = "song-import" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
             addView(pill(t("library.web")) { webQuery = filter.trim(); groups = emptyList(); show(View_.WEB); if (webQuery.isNotEmpty()) search() }.apply { tag = "web-search" },
                 LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
+            addView(pill(t("tuner.open")) { openTuner() }.apply { tag = "open-tuner" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
         }.let { HorizontalScrollView(this@MainActivity).apply { isHorizontalScrollBarEnabled = false; addView(it) } }, top = 10)
         addView(top)
         val items = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(px(10), px(4), px(10), px(24)) }
@@ -416,13 +432,13 @@ class MainActivity : Activity() {
     }
 
     // —— Cambios sin guardar ——
-    // Tono, velocidad, instrumentos y variantes se cambian aquí y se ven al momento, pero se guardan en
-    // la canción solo con «Guardar» (junto a «Eliminar»), igual que la PWA. Volver a dejar algo como
-    // estaba lo quita de los cambios. Tamaño de letra y diagramas son de este aparato ([look]).
+    // Tono, velocidad y variantes se cambian aquí y se ven al momento, pero se guardan en la canción
+    // solo con «Guardar» (junto a «Eliminar»), igual que la PWA. Volver a dejar algo como estaba lo
+    // quita de los cambios. Instrumentos, tamaño de letra y diagramas son de este aparato ([look]) y
+    // valen al momento para todas las canciones.
     private data class Changes(
-        val transpose: Int? = null, val speed: Int? = null,
-        val instruments: List<String>? = null, val shapes: Map<String, String>? = null,
-    ) { val empty get() = transpose == null && speed == null && instruments == null && shapes == null }
+        val transpose: Int? = null, val speed: Int? = null, val shapes: Map<String, String>? = null,
+    ) { val empty get() = transpose == null && speed == null && shapes == null }
 
     /** A chord whose variants are open: in the strip of `id` (`at` null) or one occurrence in the lyrics. */
     private data class Slot(val id: String, val chord: String, val at: String?)
@@ -436,11 +452,9 @@ class MainActivity : Activity() {
     private fun shown(s: Song) = s.copy(
         transpose = changes.transpose ?: s.transpose,
         speed = changes.speed ?: s.speed,
-        instruments = changes.instruments ?: s.instruments,
         shapes = changes.shapes ?: s.shapes,
     )
 
-    private fun instrumentsOf(s: Song) = shown(s).instruments ?: prefs.instruments
     /** The own grips are only for the instrument they were saved with. */
     private fun gripsFor(s: Song, id: String) = if (s.instrument == id) s.grips ?: emptyList() else emptyList()
 
@@ -448,7 +462,6 @@ class MainActivity : Activity() {
         changes = Changes(
             transpose = c.transpose?.takeIf { it != s.transpose },
             speed = c.speed?.takeIf { it != s.speed },
-            instruments = c.instruments?.takeIf { it != (s.instruments ?: prefs.instruments) || s.instruments == null && it != prefs.instruments },
             shapes = c.shapes?.takeIf { it != (s.shapes ?: emptyMap<String, String>()) },
         )
     }
@@ -457,10 +470,8 @@ class MainActivity : Activity() {
         val c = changes
         if (c.empty) return
         patch(s) { it.copy(
-            transpose = c.transpose ?: it.transpose, speed = c.speed ?: it.speed,
-            instruments = c.instruments ?: it.instruments, shapes = c.shapes ?: it.shapes,
+            transpose = c.transpose ?: it.transpose, speed = c.speed ?: it.speed, shapes = c.shapes ?: it.shapes,
         ) }
-        c.instruments?.let { setPrefs(prefs.copy(instruments = it)) }
         changes = Changes()
         rebuildSong()
     }
@@ -476,7 +487,7 @@ class MainActivity : Activity() {
     }
 
     private fun hasOwnShape(s: Song, chord: String, at: String) =
-        instrumentsOf(s).any { shown(s).shapes?.containsKey(slotKey(it, chord, at)) == true }
+        look.instruments.any { shown(s).shapes?.containsKey(slotKey(it, chord, at)) == true }
 
     private fun toggleVariants(id: String, chord: String, at: String?) {
         val slot = Slot(id, chord, at)
@@ -501,11 +512,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun setPrefs(p: Prefs) {
-        prefs = p
-        scope.launch { try { withContext(Dispatchers.IO) { SongbookApp.savePrefs(p) } } catch (e: Exception) { android.util.Log.w("songbook", "prefs", e) } }
-    }
-
     private fun setLook(l: Look) { look = l; SongbookApp.saveLook(this, l) }
 
     private fun songView(): View? {
@@ -516,7 +522,7 @@ class MainActivity : Activity() {
         val tr = SongText.transposer(parsed.chords, semis)
         val chords = parsed.chords.map(tr)
         val key = SongText.displayKey(s.key, parsed.chords, semis)
-        val insts = instrumentsOf(s)
+        val insts = look.instruments
         val scale = look.fontScale.toFloat()
 
         val frame = FrameLayout(this)
@@ -562,6 +568,10 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), px(12), px(2))
                 addView(round("A−", t("song.smaller")) { font(-0.1) })
                 addView(round("A+", t("song.bigger")) { font(0.1) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+            })
+            addView(LinearLayout(this@MainActivity).apply {
+                gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), px(12), px(2))
+                addView(chip(t("tuner.open"), false) { openTuner() }.apply { tag = "open-tuner" })
             })
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), 0, px(2))
@@ -684,7 +694,7 @@ class MainActivity : Activity() {
 
     /** The window of a chord of the lyrics: its diagram on each instrument, and their variants (for THIS occurrence). */
     private fun addPopup(frame: FrameLayout, s: Song, chord: String, at: String) {
-        val insts = instrumentsOf(s)
+        val insts = look.instruments
         val back = FrameLayout(this).apply {
             setBackgroundColor(0x40000000); isClickable = true; tag = "chord-popup"
             setOnClickListener { closePopup() }
@@ -738,12 +748,12 @@ class MainActivity : Activity() {
         if (playing) startScroll()
     }
 
-    /** The instruments shown: a sheet of pills to put and take away; the last one stays (disabled). */
+    /** The instruments shown, in every song: a sheet of pills to put and take away; the last one stays (disabled). */
     private fun pickInstruments(s: Song) {
         val (dialog, body) = sheet(t("song.instrument"))
         fun render() {
             body.removeAllViews()
-            val insts = instrumentsOf(s)
+            val insts = look.instruments
             for (id in Voicings.IDS) {
                 val on = id in insts
                 val last = on && insts.size == 1
@@ -752,7 +762,7 @@ class MainActivity : Activity() {
                     isClickable = !last
                     setOnClickListener {
                         val next = Voicings.IDS.filter { x -> if (x == id) !on else x in insts }
-                        change(s, changes.copy(instruments = next))
+                        setLook(look.copy(instruments = next))
                         render(); rebuildSong()
                     }
                 }, top = 8, width = WRAP)
