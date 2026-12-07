@@ -72,7 +72,8 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(variants.waitForExistence(timeout: 3), "no variants under the strip")
         shot(app, "2-strip-variants")
         variants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 1).tap()
-        XCTAssertFalse(variants.exists, "picking a variant leaves the list open")
+        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: variants)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 2), .completed, "picking a variant leaves the list open")
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()   // open again
         XCTAssertTrue(variants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 1).isSelected, "the strip did not keep the variant")
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()   // close
@@ -229,5 +230,22 @@ final class SongbookUITests: XCTestCase {
         shot(app, "8-song-nav")
         app.buttons["back"].tap()
         app.buttons["library-filter-clear"].tap()
+    }
+
+    /// The library with 300 songs (`-demo300`): how long changing the sort and typing a search take.
+    func testLibrarySpeed300() {
+        let app = launch(["-demo300"])
+        let filter = app.textFields["library-filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 60))
+        let opts = XCTMeasureOptions(); opts.iterationCount = 5
+        measure(metrics: [XCTClockMetric()], options: opts) {
+            app.buttons["sort-artist"].tap()
+            app.buttons["sort-star"].tap()
+            app.buttons["sort-title"].tap()
+            filter.tap(); filter.typeText("corazon")
+            app.buttons["library-filter-clear"].tap()
+            XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 10))
+        }
     }
 }

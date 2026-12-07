@@ -422,4 +422,33 @@ final class SongbookTests: XCTestCase {
         song.lists = nil
         XCTAssertNil(Repo.entry(song)["lists"])
     }
+
+    /// 300 invented songs, like `-demo300`.
+    static func many() -> [Song] {
+        let words = ["luna", "camino", "río", "canción", "noche", "corazón", "mañana", "viento", "fuego", "mar", "ciudad", "tiempo"]
+        let chords = ["C", "G", "Am", "F", "Em", "D", "Bm", "E7"]
+        return (0..<300).map { i in
+            var d = SongDraft()
+            d.title = "\(words[i % 12].capitalized) \(words[(i / 12) % 12]) \(i)"
+            d.artist = "Grupo \(i % 37)"
+            d.body = (0..<40).map { k in
+                k % 2 == 0 ? "\(chords[(i + k) % 8])       \(chords[(i + k + 3) % 8])" : "Línea \(k) de la \(words[(i + k) % 12]) número \(i), con acentos: ñandú, acción"
+            }.joined(separator: "\n")
+            return Repo.make(d, id: "many\(i)")
+        }
+    }
+
+    /// What one change of the library costs with 300 songs: the three sorts and a search typed
+    /// letter by letter («corazon»), each as the library computes it.
+    @MainActor func testLibraryFilterSpeed() {
+        let m = AppModel()
+        m.songs = Self.many()
+        let opts = XCTMeasureOptions(); opts.iterationCount = 5
+        measure(metrics: [XCTClockMetric()], options: opts) {
+            for s in [AppModel.Sort.artist, .star, .title] { m.sort = s; _ = m.visibleSongs() }
+            for n in 1...7 { m.filter = String("corazon".prefix(n)); _ = m.visibleSongs() }
+            m.filter = ""
+            _ = m.visibleSongs()
+        }
+    }
 }

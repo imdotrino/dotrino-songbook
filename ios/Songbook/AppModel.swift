@@ -61,16 +61,31 @@ final class AppModel: ObservableObject {
         // for the simulator's screenshots. `-demoSong` opens the song.
         if CommandLine.arguments.contains("-demo") {
             do {
-                let s = try DotrinoStore(app: "songbook-demo")
+                // `-demo300`: a store of its own with 300 invented songs, to measure the library.
+                let many = CommandLine.arguments.contains("-demo300")
+                let s = try DotrinoStore(app: many ? "songbook-demo300" : "songbook-demo")
                 store = s
-                if try s.listThread(Repo.songs).isEmpty {
+                if many, try s.listThread(Repo.songs).count < 300 {
+                    let words = ["luna", "camino", "río", "canción", "noche", "corazón", "mañana", "viento", "fuego", "mar", "ciudad", "tiempo"]
+                    let chords = ["C", "G", "Am", "F", "Em", "D", "Bm", "E7"]
+                    for i in 0..<300 {
+                        var d = SongDraft()
+                        d.title = "\(words[i % 12].capitalized) \(words[(i / 12) % 12]) \(i)"
+                        d.artist = "Grupo \(i % 37)"
+                        d.body = (0..<40).map { k in
+                            k % 2 == 0 ? "\(chords[(i + k) % 8])       \(chords[(i + k + 3) % 8])" : "Línea \(k) de la \(words[(i + k) % 12]) número \(i), con acentos: ñandú, acción"
+                        }.joined(separator: "\n")
+                        try s.appendMessage(Repo.songs, Repo.entry(Repo.make(d, id: "many\(i)")))
+                    }
+                }
+                if !many, try s.listThread(Repo.songs).isEmpty {
                     var d = SongDraft()
                     d.title = "Canción de prueba"; d.artist = "Grupo de ejemplo"; d.speed = 4
                     d.body = "[Intro]\nC  G  Am  F\n\n[Verso]\nC              G\nEsta es una letra de prueba\nAm                 F\npara ver los acordes encima\nC          G/B        Am\nde cada sílaba que se canta\n\n{c: Coro}\nLa [F]vida va [G]sonando en [C]Do\nY [Am]vuelve a [Dm7]empezar [G7]otra vez"
                     try s.appendMessage(Repo.songs, Repo.entry(Repo.make(d, id: "demo")))
                 }
                 // A second song, for «previous / next» and the lists.
-                if try !s.listThread(Repo.songs).contains(where: { $0["id"]?.string == "demo2" }) {
+                if !many, try !s.listThread(Repo.songs).contains(where: { $0["id"]?.string == "demo2" }) {
                     var d = SongDraft()
                     d.title = "Segunda canción"; d.artist = "Otro grupo"
                     d.body = "Em        D\nOtra letra de prueba\nC         G\npara pasar de una a otra"

@@ -232,8 +232,8 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private var sortChips: some View {
-        sortChip(t("library.byTitle"), on: m.sort == .title) { m.sort = .title }
-        sortChip(t("library.byArtist"), on: m.sort == .artist) { m.sort = .artist }
+        sortChip(t("library.byTitle"), on: m.sort == .title) { m.sort = .title }.accessibilityIdentifier("sort-title")
+        sortChip(t("library.byArtist"), on: m.sort == .artist) { m.sort = .artist }.accessibilityIdentifier("sort-artist")
         sortChip("★ " + t("library.byStar"), on: m.sort == .star) { m.sort = .star }.accessibilityIdentifier("sort-star")
     }
 
