@@ -40,7 +40,7 @@ final class AppModel: ObservableObject {
     /// filters it.
     private var sortedAll: [Sort: [Song]] = [:]
     /// Instruments, font size and diagrams of THIS device (not synced).
-    @Published var view = ViewPrefs.load()
+    @Published var view = AppModel.firstView()
     @Published var screen: Screen = .library
     /// The tuner, open over whatever screen.
     @Published var tuner = false
@@ -284,6 +284,17 @@ final class AppModel: ObservableObject {
     }
 }
 
+
+extension AppModel {
+    /// This device's view prefs. `-resetView` (debug builds only, the UI tests) starts from the
+    /// defaults, so one test's «Auto» or font size does not reach the next.
+    static func firstView() -> ViewPrefs {
+        #if DEBUG
+        if CommandLine.arguments.contains("-resetView") { UserDefaults.standard.removeObject(forKey: "songbook.view") }
+        #endif
+        return ViewPrefs.load()
+    }
+}
 
 // MARK: - Lists and the library order (the PWA's src/state.js)
 

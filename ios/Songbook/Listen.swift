@@ -205,6 +205,9 @@ final class AutoStartEngine: ObservableObject {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .mixWithOthers])
             try s.setActive(true)
+            // Without a microphone, touching inputNode makes Core Audio abort the app (seen in the
+            // simulator on a Mac with no input): ask first.
+            guard s.isInputAvailable else { throw SongbookError(description: "no audio input", code: "no-mic") }
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.channelCount > 0, format.sampleRate > 0 else { throw SongbookError(description: "no audio input", code: "no-mic") }
@@ -218,7 +221,7 @@ final class AutoStartEngine: ObservableObject {
             try engine.start()
         } catch {
             print("songbook: auto start microphone:", error)
-            engine.inputNode.removeTap(onBus: 0)
+            if AVAudioSession.sharedInstance().isInputAvailable { engine.inputNode.removeTap(onBus: 0) }
             status = .failed
             return
         }
@@ -243,8 +246,10 @@ final class AutoStartEngine: ObservableObject {
         timer?.invalidate()
         timer = nil
         let wasOn = engine.isRunning
-        if wasOn { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        if wasOn {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+        }
         heard = nil
         if status == .listening { status = .off }
         if wasOn {

@@ -7,7 +7,7 @@ final class SongbookUITests: XCTestCase {
 
     private func launch(_ args: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo"] + args
+        app.launchArguments = ["-demo", "-resetView"] + args
         app.launch()
         return app
     }
@@ -225,9 +225,17 @@ final class SongbookUITests: XCTestCase {
         star.tap()
         XCTAssertTrue(star.isSelected)
         star.tap()
+        // «Auto» listens (or says there is no microphone) and the app keeps going; off again.
         let auto = app.buttons["auto-start"]
         XCTAssertTrue(auto.exists)
+        auto.tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(NSPredicate(format: "label IN {'Allow', 'OK', 'Permitir'}")).firstMatch
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        XCTAssertTrue(app.descendants(matching: .any)["auto-status"].waitForExistence(timeout: 5), "no auto start status")
+        XCTAssertTrue(auto.isSelected)
         shot(app, "8-song-nav")
+        auto.tap()
+        XCTAssertFalse(auto.isSelected)
         app.buttons["back"].tap()
         app.buttons["library-filter-clear"].tap()
     }

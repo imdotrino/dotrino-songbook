@@ -297,6 +297,8 @@ final class TunerEngine: ObservableObject {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
             try s.setActive(true)
+            // Without a microphone, touching inputNode makes Core Audio abort the app: ask first.
+            guard s.isInputAvailable else { throw SongbookError(description: "no audio input", code: "no-mic") }
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.channelCount > 0, format.sampleRate > 0 else { throw SongbookError(description: "no audio input", code: "no-mic") }
@@ -311,7 +313,7 @@ final class TunerEngine: ObservableObject {
             try engine.start()
         } catch {
             print("songbook: tuner microphone:", error)
-            engine.inputNode.removeTap(onBus: 0)
+            if AVAudioSession.sharedInstance().isInputAvailable { engine.inputNode.removeTap(onBus: 0) }
             status = .failed
             return
         }
@@ -343,8 +345,10 @@ final class TunerEngine: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
-        if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        if engine.isRunning {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+        }
         chromatic = nil
         stable = nil
         if status != .denied && status != .failed { status = .idle }
