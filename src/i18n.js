@@ -61,6 +61,7 @@ export const messages = {
       noShape: 'Sin digitación',
     },
     instruments: { guitar: 'Guitarra', ukulele: 'Ukelele', cuatro: 'Cuatro venezolano' },
+    search: { clear: 'Borrar la búsqueda' },
     tuner: {
       open: 'Afinador',
       title: 'Afinador',
@@ -194,6 +195,7 @@ export const messages = {
       noShape: 'No shape',
     },
     instruments: { guitar: 'Guitar', ukulele: 'Ukulele', cuatro: 'Venezuelan cuatro' },
+    search: { clear: 'Clear the search' },
     tuner: {
       open: 'Tuner',
       title: 'Tuner',

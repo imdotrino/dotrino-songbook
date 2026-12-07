@@ -1,6 +1,7 @@
 <script setup>
 // Buscar una canción en Cifra Club, Ultimate Guitar y LaCuerda a la vez, y traerla.
 // Lo descarga la extensión desde tu navegador; la app solo lee lo que llega.
+import SearchField from './SearchField.vue'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { state, reviewDraft, startEdit, toast } from '../state.js'
 import { SOURCES, parseAnyPage } from '../lib/sources.js'
@@ -57,7 +58,7 @@ onMounted(() => { if (state.webQuery.trim()) search() })
 <template>
   <section class="web" data-testid="web">
     <form class="bar" @submit.prevent="search">
-      <input v-model="state.webQuery" type="search" :placeholder="t('web.placeholder')" :aria-label="t('web.placeholder')" :disabled="!hasExt" data-testid="web-query" />
+      <SearchField v-model="state.webQuery" :placeholder="t('web.placeholder')" :disabled="!hasExt" testid="web-query" @cleared="groups = []" />
       <button class="btn primary" type="submit" :disabled="!hasExt" data-testid="web-go">{{ t('web.search') }}</button>
     </form>
 

@@ -530,7 +530,6 @@ struct TunerSheet: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
-        .accessibilityIdentifier("tuner-chromatic")
     }
 
     /// From -50 to +50 cents; the band in the middle is «in tune».

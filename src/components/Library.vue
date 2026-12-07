@@ -1,5 +1,6 @@
 <script setup>
 // Tus canciones: filtrar, ordenar, crear, importar y buscar en internet.
+import SearchField from './SearchField.vue'
 import { computed, ref } from 'vue'
 import { state, openSong, startEdit, importFiles, patchSong } from '../state.js'
 import { t } from '../i18n.js'
@@ -42,7 +43,7 @@ function searchWeb () {
 <template>
   <section class="library" data-testid="library">
     <div class="bar">
-      <input v-model="state.filter" type="search" :placeholder="t('library.filter')" :aria-label="t('library.filter')" data-testid="library-filter" />
+      <SearchField v-model="state.filter" :placeholder="t('library.filter')" testid="library-filter" />
       <div class="actions">
         <button class="btn primary" data-testid="song-new" @click="startEdit()">{{ t('library.new') }}</button>
         <button class="btn" :disabled="importing" data-testid="song-import" @click="fileInput?.click()">{{ t('library.import') }}</button>
