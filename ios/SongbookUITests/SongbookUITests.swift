@@ -190,7 +190,9 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(app.buttons["list-opt-Ensayo"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["list-opt-Ensayo"].isSelected, "the new list is ticked")
         shot(app, "6-lists-menu")
-        app.tap()   // closes the popover
+        // Closes the popover: a tap on the empty part of the top bar (the center would open a song).
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.09)).tap()
+        XCTAssertFalse(app.textFields["list-new-name"].waitForExistence(timeout: 2), "the lists menu did not close")
         let chip = app.buttons["list-filter-Ensayo"]
         XCTAssertTrue(chip.waitForExistence(timeout: 3))
         chip.tap()
