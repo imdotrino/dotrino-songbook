@@ -21,6 +21,7 @@ struct RootView: View {
         .background(Palette.bg.ignoresSafeArea())
         .task { await m.boot() }
         .onChange(of: scene) { phase in if phase == .active { m.syncSoon(0) } }
+        .sheet(isPresented: $m.tuner) { TunerSheet(instrument: m.view.instruments.first ?? "guitar") }
         .fullScreenCover(isPresented: Binding(get: { profileWeb != nil }, set: { if !$0 { profileWeb = nil } })) {
             if let u = profileWeb { DotrinoWebSheet(url: u) { profileWeb = nil; Task { await m.reboot() } } }
         }
@@ -141,6 +142,7 @@ struct LibraryView: View {
                     Button(t("library.import")) { picking = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-import")
                     Button(t("library.web")) { m.webQuery = m.filter.jsTrim; m.screen = .web }.buttonStyle(Pill(small: true)).accessibilityIdentifier("web-search")
                 }
+                Button(t("tuner.open")) { m.tuner = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("open-tuner")
                 if !m.songs.isEmpty {
                     let count = Text(t("library.count", ["count": rows.count])).font(.footnote).foregroundColor(Palette.muted)
                     // One row when it fits; on a narrow phone the count goes above the sort chips.

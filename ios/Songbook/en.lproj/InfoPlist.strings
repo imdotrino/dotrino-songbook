@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "Dotrino Songbook";
 "CFBundleName" = "Dotrino Songbook";
 "NSCameraUsageDescription" = "To scan your vault's pairing code.";
+"NSMicrophoneUsageDescription" = "The tuner listens to the string you play. The sound is analyzed on the iPhone; it is not stored or sent.";

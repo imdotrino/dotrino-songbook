@@ -4,13 +4,13 @@ import Foundation
 // What Songbook keeps in the user's store: the SAME shapes as the PWA's src/lib/repo.js, so the
 // vault backup carries them between the PWA and this app.
 //
-//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instruments?, instrument?, grips?, shapes?, star?, source?, created, ts }
-//   songbook.prefs   { id: 'prefs', instruments, ts }
+//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, shapes?, star?, source?, created, ts }
 //
-// The font size and the diagrams are not here: they belong to THIS device's screen (`ViewPrefs`).
+// The instruments shown, the font size and the diagrams are not here: they hold for every song
+// and belong to THIS device (`ViewPrefs`).
 //
-// `instruments`: the ones shown at once (their diagrams, one strip each). The song's `instrument`
-// is the one of its own fingerings (`grips`, from smartChord): they are only valid for it.
+// The song's `instrument` is the one of its own fingerings (`grips`, from smartChord): they are
+// only valid for it.
 
 struct Song: Identifiable, Equatable {
     var id: String
@@ -20,8 +20,6 @@ struct Song: Identifiable, Equatable {
     var key: String?
     var transpose: Int
     var speed: Int
-    /// The ones shown in this song; without them, the prefs' ones.
-    var instruments: [String]? = nil
     /// The instrument of the own fingerings (`grips`).
     var instrument: String?
     var grips: [Grip]?
@@ -37,15 +35,13 @@ struct Song: Identifiable, Equatable {
     var raw: [String: JSON] = [:]
 }
 
-struct Prefs: Equatable {
-    /// At least one.
-    var instruments = ["guitar"]
-}
-
-/// How a song looks on THIS device: font size and diagrams. They hold for every song and do not
-/// travel to the other devices (a phone and a tablet want different sizes): UserDefaults, the
-/// same key as the PWA's `localStorage` (src/lib/view.js).
+/// How a song looks on THIS device: the instruments shown, font size and diagrams. They hold for
+/// every song and do not travel to the other devices (a phone and a tablet want different sizes,
+/// and each device plays its own instrument): UserDefaults, the same key and shape as the PWA's
+/// `localStorage` (src/lib/view.js).
 struct ViewPrefs: Equatable {
+    /// At least one, in the order of `Voicings.ids`.
+    var instruments = ["guitar"]
     var fontScale = 1.0
     var diagrams = true
 
@@ -59,6 +55,8 @@ struct ViewPrefs: Equatable {
             return ViewPrefs()
         }
         var out = ViewPrefs()
+        let i = Repo.cleanInstruments(v["instruments"])
+        if !i.isEmpty { out.instruments = i }
         if let f = Repo.num(v["fontScale"]), f.isFinite { out.fontScale = min(2, max(0.7, f)) }
         out.diagrams = v["diagrams"]?.bool != false
         return out
@@ -67,13 +65,12 @@ struct ViewPrefs: Equatable {
     func save(_ d: UserDefaults = .standard) {
         let f = (fontScale * 10).rounded() / 10
         let scale: JSON = f == f.rounded() ? .int(Int64(f)) : .double(f)
-        d.set(JSON.object(["fontScale": scale, "diagrams": .bool(diagrams)]).text, forKey: Self.key)
+        d.set(JSON.object(["instruments": .array(instruments.map { .string($0) }), "fontScale": scale, "diagrams": .bool(diagrams)]).text, forKey: Self.key)
     }
 }
 
 enum Repo {
     static let songs = "songbook.songs"
-    static let prefs = "songbook.prefs"
 
     static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -100,17 +97,16 @@ enum Repo {
         }
         let ts = Int64(num(e["ts"]) ?? 0)
         let created = Int64(num(e["created"]) ?? Double(ts))
-        let instruments = cleanInstruments(e["instruments"])
         return Song(id: id, title: e["title"]?.string ?? "", artist: e["artist"]?.string ?? "",
                     body: e["body"]?.string.map(SongText.fixChordNames) ?? "",
                     key: e["key"]?.string.flatMap { $0.isEmpty ? nil : $0 }, transpose: transpose, speed: speed,
-                    instruments: instruments.isEmpty ? nil : instruments, instrument: inst, grips: grips,
+                    instrument: inst, grips: grips,
                     shapes: cleanShapes(e["shapes"]), star: e["star"]?.bool == true,
                     source: e["source"]?.string, created: created == 0 ? ts : created, ts: ts, raw: raw)
     }
 
     /// The valid instruments of a list, without repeats and in the order of `Voicings.ids`. Empty
-    /// if none is left: whoever uses it decides (the song uses the prefs).
+    /// if none is left: whoever uses it decides (the view prefs use guitar).
     static func cleanInstruments(_ v: JSON?) -> [String] {
         guard let a = v?.array else { return [] }
         let names = a.compactMap(\.string)
@@ -135,7 +131,8 @@ enum Repo {
         // An empty optional field is REMOVED (not written as null): `JSON` takes `nil` as a literal.
         func put(_ k: String, _ v: JSON?) { if let v { o[k] = v } else { o.removeValue(forKey: k) } }
         put("key", s.key.map { JSON.string($0) })
-        put("instruments", s.instruments.map { JSON.array($0.map { JSON.string($0) }) })
+        // The instruments are no longer per song (they are this device's, `ViewPrefs`).
+        o.removeValue(forKey: "instruments")
         put("instrument", s.instrument.map { JSON.string($0) })
         put("source", s.source.map { JSON.string($0) })
         put("shapes", s.shapes.map { JSON.object($0.mapValues { JSON.string($0) }) })
@@ -156,13 +153,4 @@ enum Repo {
                     created: created ?? now, ts: now)
     }
 
-    static func prefs(_ rows: [JSON]) -> Prefs {
-        guard let p = rows.filter({ $0["id"]?.string == "prefs" }).max(by: { (num($0["ts"]) ?? 0) < (num($1["ts"]) ?? 0) }) else { return Prefs() }
-        let i = cleanInstruments(p["instruments"])
-        return i.isEmpty ? Prefs() : Prefs(instruments: i)
-    }
-
-    static func entry(_ p: Prefs) -> JSON {
-        .object(["id": "prefs", "instruments": .array(p.instruments.map { .string($0) }), "ts": .int(now())])
-    }
 }

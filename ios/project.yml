@@ -16,8 +16,8 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: P7G853375S
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: 0.1.13
-    CURRENT_PROJECT_VERSION: 6
+    MARKETING_VERSION: 0.1.16
+    CURRENT_PROJECT_VERSION: 7
 packages:
   DotrinoNative:
     path: ../native
@@ -41,6 +41,8 @@ targets:
         # dotrino-native usa la cámara para leer el código de emparejar con la bóveda; sin el texto,
         # App Store Connect rechaza el binario (ITMS-90683). Inglés en en.lproj/InfoPlist.strings.
         NSCameraUsageDescription: "Para escanear el código de emparejamiento de tu bóveda."
+        # El afinador (Tuner.swift). Inglés en en.lproj/InfoPlist.strings.
+        NSMicrophoneUsageDescription: "El afinador escucha la cuerda que tocas. El sonido se analiza en el iPhone y no se guarda ni se envía."
         # La versión sale de MARKETING_VERSION / CURRENT_PROJECT_VERSION (§16.3).
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

@@ -63,7 +63,8 @@ final class SongbookUITests: XCTestCase {
         picker.tap()
         let ukeStrip = app.descendants(matching: .any)["chord-strip-ukulele"]
         XCTAssertTrue(ukeStrip.waitForExistence(timeout: 3), "no ukulele strip")
-        XCTAssertTrue(app.buttons["song-save"].exists, "a change without Save")
+        // The instruments are this device's, for every song: no Save for them.
+        XCTAssertFalse(app.buttons["song-save"].exists, "the instruments are not a change of the song")
 
         let guitarStrip = app.descendants(matching: .any)["chord-strip-guitar"]
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()
@@ -91,9 +92,9 @@ final class SongbookUITests: XCTestCase {
         app.buttons["song-save"].tap()
         XCTAssertFalse(app.buttons["song-save"].waitForExistence(timeout: 2), "Save stays after saving")
 
-        // Leave the demo store as it was: guitar only, saved.
+        // Leave the device as it was: guitar only.
         picker.tap(); uke.tap(); picker.tap()
-        if app.buttons["song-save"].waitForExistence(timeout: 2) { app.buttons["song-save"].tap() }
+        XCTAssertFalse(app.buttons["song-save"].waitForExistence(timeout: 1), "the instruments are not a change of the song")
 
         app.buttons["back"].tap()
         let star = app.buttons["song-star"].firstMatch
@@ -146,6 +147,23 @@ final class SongbookUITests: XCTestCase {
         }
         XCTAssertTrue(body.waitForExistence(timeout: 20), "the song did not reach the editor")
         XCTAssertTrue((body.value as? String ?? "").contains("Em"), "the body has no chords")
+    }
+
+    /// The tuner opens from the library and closes; without microphone permission in the test it
+    /// only checks the sheet and the strings of the instrument.
+    func testTunerSheet() {
+        let app = launch()
+        let open = app.buttons["open-tuner"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        open.tap()
+        XCTAssertTrue(app.buttons["tuner-start"].waitForExistence(timeout: 5), "no tuner")
+        XCTAssertTrue(app.buttons["tuner-string-0"].exists)
+        XCTAssertTrue(app.buttons["tuner-string-5"].exists, "guitar has six strings")
+        app.buttons["tuner-instrument-ukulele"].tap()
+        XCTAssertFalse(app.buttons["tuner-string-4"].exists, "ukulele has four strings")
+        shot(app, "tuner")
+        app.buttons["tuner-close"].tap()
+        XCTAssertFalse(app.buttons["tuner-start"].waitForExistence(timeout: 2), "the tuner stays open")
     }
 }
 

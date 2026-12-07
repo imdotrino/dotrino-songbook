@@ -166,7 +166,6 @@ final class SongbookTests: XCTestCase {
         var d = Importers.parseText("{x_sccrd_g:9;m;9§2;0;0;0}\n{x_sccrd_tr:2}\nAm\nletra", "Grupo - Tema.sccrd")
         d.instrument = "ukulele"
         var s = Repo.make(d)
-        s.instruments = ["guitar", "cuatro"]
         s.shapes = ["guitar|Am": "x,0,2,2,1,0", "cuatro|Am@3.1": "2,2,2,0"]
         s.star = true
         var back = Repo.song(Repo.entry(s))
@@ -194,9 +193,17 @@ final class SongbookTests: XCTestCase {
     func testCleanInstrumentsAndPrefs() throws {
         XCTAssertEqual(Repo.cleanInstruments(try JSON.parse("[\"cuatro\",\"x\",\"guitar\",\"cuatro\"]")), ["guitar", "cuatro"])
         XCTAssertEqual(Repo.cleanInstruments(try JSON.parse("\"guitar\"")), [])
-        XCTAssertEqual(Repo.prefs([]), Prefs(instruments: ["guitar"]))
-        XCTAssertEqual(Repo.prefs([try JSON.parse("{\"id\":\"prefs\",\"instruments\":[\"ukulele\"],\"ts\":2}")]), Prefs(instruments: ["ukulele"]))
-        XCTAssertEqual(Repo.prefs([try JSON.parse("{\"id\":\"prefs\",\"instrument\":\"ukulele\",\"ts\":2}")]), Prefs(instruments: ["guitar"]))
+        // The instruments shown are this device's, with the view prefs (the PWA's localStorage).
+        let d = UserDefaults(suiteName: "songbook-tests-\(UUID().uuidString)")!
+        XCTAssertEqual(ViewPrefs.load(d).instruments, ["guitar"])
+        var v = ViewPrefs(); v.instruments = ["ukulele", "cuatro"]; v.fontScale = 1.2
+        v.save(d)
+        XCTAssertEqual(ViewPrefs.load(d), v)
+        d.set("{\"instruments\":[\"x\"],\"fontScale\":1,\"diagrams\":false}", forKey: ViewPrefs.key)
+        XCTAssertEqual(ViewPrefs.load(d).instruments, ["guitar"])
+        XCTAssertFalse(ViewPrefs.load(d).diagrams)
+        XCTAssertEqual(SongSession.toggled("guitar", ["guitar"]), nil)
+        XCTAssertEqual(SongSession.toggled("cuatro", ["guitar"]), ["guitar", "cuatro"])
     }
 
     /// Font size and diagrams: this device only (UserDefaults, as the PWA's localStorage).
@@ -277,5 +284,34 @@ final class SongbookTests: XCTestCase {
         XCTAssertEqual(r?.title, "Tema")
         XCTAssertEqual(r?.artist, "Grupo")
         XCTAssertEqual(r?.body, "intro\nG     D\nletra aqui")
+    }
+
+    /// The tuner answers what the PWA's src/lib/tuner.js answers (vectors.json, `tuner`). The
+    /// signal is generated here with the same formula; the frequency is compared within 0.05 Hz.
+    func testTunerVectors() {
+        let cases = list("tuner")
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            let f = (c["freq"] as! NSNumber).doubleValue
+            let sr = (c["sampleRate"] as! NSNumber).doubleValue
+            let n = int(c["n"])!
+            let h = (c["harmonics"] as! [NSNumber]).map(\.doubleValue)
+            let inst = c["instrument"] as! String
+            let p = Tuner.detectPitch(Tuner.synth(f, sr, n, h), sampleRate: sr)
+            if let want = c["detected"] as? NSNumber {
+                guard let p else { XCTFail("\(f) Hz: no pitch"); continue }
+                XCTAssertEqual(p.freq, want.doubleValue, accuracy: 0.05, "\(f) Hz")
+                let note = c["note"] as! [String: Any]
+                XCTAssertEqual(Tuner.noteOf(p.freq).midi, int(note["midi"]), "\(f) Hz midi")
+                XCTAssertEqual(Tuner.noteOf(p.freq).name, note["name"] as? String, "\(f) Hz name")
+                XCTAssertEqual(Tuner.nearestString(p.freq, Voicings.instruments[inst]!.tuning).index, int(c["string"]), "\(f) Hz string")
+            } else {
+                XCTAssertNil(p, "\(f) Hz")
+            }
+        }
+        XCTAssertNil(Tuner.detectPitch([Double](repeating: 0, count: 2048), sampleRate: 48000))
+        XCTAssertEqual(Tuner.direction(3), .inTune)
+        XCTAssertEqual(Tuner.direction(-12), .up)
+        XCTAssertEqual(Tuner.direction(12), .down)
     }
 }

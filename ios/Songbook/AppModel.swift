@@ -27,10 +27,11 @@ final class AppModel: ObservableObject {
     @Published var noProfile = false
     @Published var booted = false
     @Published var songs: [Song] = []
-    @Published var prefs = Prefs()
-    /// Font size and diagrams of THIS device (not synced).
+    /// Instruments, font size and diagrams of THIS device (not synced).
     @Published var view = ViewPrefs.load()
     @Published var screen: Screen = .library
+    /// The tuner, open over whatever screen.
+    @Published var tuner = false
     @Published var currentId: String?
     @Published var draft: Draft?
     @Published var toast: String?
@@ -102,7 +103,6 @@ final class AppModel: ObservableObject {
     private func reload() throws {
         guard let s = store else { return }
         songs = try s.listThread(Repo.songs).compactMap(Repo.song)
-        prefs = Repo.prefs(try s.listThread(Repo.prefs))
     }
 
     // MARK: the backup (silent, as in the PWA: the store does it)
@@ -226,26 +226,18 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Saves the song page's pending changes (the «Save» button). Instruments that changed also
-    /// become the default for the songs that have none.
+    /// Saves the song page's pending changes (the «Save» button).
     func saveChanges(_ id: String, _ c: SongChanges) {
         if c.isEmpty { return }
         patch(id) { s in
             if let v = c.transpose { s.transpose = v }
             if let v = c.speed { s.speed = v }
-            if let v = c.instruments { s.instruments = v }
             if let v = c.shapes { s.shapes = v }
         }
-        if let i = c.instruments { setPrefs { $0.instruments = i } }
     }
 
     /// The star of a song in the library: saved at once.
     func toggleStar(_ id: String) { patch(id) { $0.star.toggle() } }
-
-    func setPrefs(_ f: (inout Prefs) -> Void) {
-        f(&prefs)
-        do { try need().appendMessage(Repo.prefs, Repo.entry(prefs)) } catch { print("songbook: prefs failed:", error) }
-    }
 
     /// This device's view prefs: written at once, never to the store.
     func setView(_ f: (inout ViewPrefs) -> Void) {
@@ -259,8 +251,7 @@ final class AppModel: ObservableObject {
 struct SongChanges: Equatable {
     var transpose: Int?
     var speed: Int?
-    var instruments: [String]?
     var shapes: [String: String]?
 
-    var isEmpty: Bool { transpose == nil && speed == nil && instruments == nil && shapes == nil }
+    var isEmpty: Bool { transpose == nil && speed == nil && shapes == nil }
 }

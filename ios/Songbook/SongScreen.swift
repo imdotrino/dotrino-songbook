@@ -20,13 +20,11 @@ struct PopChord: Equatable {
 struct SongLogic {
     let song: Song
     let changes: SongChanges
-    /// The prefs' instruments: for a song that has none of its own.
-    let defaults: [String]
+    /// The instruments shown at once: the same for every song, this device's (`ViewPrefs`).
+    let instruments: [String]
 
     var semis: Int { changes.transpose ?? song.transpose }
     var speed: Int { changes.speed ?? song.speed }
-    /// The instruments shown at once: the song's, or the prefs'.
-    var instruments: [String] { changes.instruments ?? song.instruments ?? defaults }
     var shapes: [String: String]? { changes.shapes ?? song.shapes }
 
     /// The own fingerings are only valid for the instrument they were saved with.
@@ -60,7 +58,6 @@ final class SongSession: ObservableObject {
     // A value set back to the saved one is no longer a change.
     func setTranspose(_ n: Int, _ song: Song) { changes.transpose = n == song.transpose ? nil : n }
     func setSpeed(_ n: Int, _ song: Song) { changes.speed = n == song.speed ? nil : n }
-    func setInstruments(_ v: [String], _ song: Song) { changes.instruments = v == song.instruments ? nil : v }
     func setShapes(_ v: [String: String], _ song: Song) { changes.shapes = v == song.shapes ? nil : v }
 
     func isOpen(_ id: String, _ chord: String, _ at: String? = nil) -> Bool {
@@ -83,12 +80,12 @@ final class SongSession: ObservableObject {
         openVariants = nil
     }
 
-    /// Adds or removes an instrument. The last one is not removed (its pill is disabled): with
-    /// none there would be no diagrams to show.
-    func toggleInstrument(_ id: String, _ l: SongLogic) {
-        let on = l.instruments.contains(id)
-        if on && l.instruments.count == 1 { return }
-        setInstruments(Voicings.ids.filter { $0 == id ? !on : l.instruments.contains($0) }, l.song)
+    /// The instruments after adding or removing `id`; nil for the last one shown (its pill is
+    /// disabled): with none there would be no diagrams to show.
+    nonisolated static func toggled(_ id: String, _ current: [String]) -> [String]? {
+        let on = current.contains(id)
+        if on && current.count == 1 { return nil }
+        return Voicings.ids.filter { $0 == id ? !on : current.contains($0) }
     }
 
     func showChord(_ chord: String, _ at: String) {
@@ -112,7 +109,7 @@ struct SongScreen: View {
 
     var body: some View {
         if let song = m.current {
-            let l = SongLogic(song: song, changes: session.changes, defaults: m.prefs.instruments)
+            let l = SongLogic(song: song, changes: session.changes, instruments: m.view.instruments)
             let parsed = SongText.parse(song.body)
             let tr = SongText.transposer(parsed.chords, l.semis)
             ZStack(alignment: .bottom) {
@@ -241,7 +238,7 @@ struct SongBody: View {
                 }
                 Spacer()
                 Button(t("song.edit")) { m.edit(song) }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-edit")
-                // Only while there are changes: transpose, speed, instruments and variants are
+                // Only while there are changes: transpose, speed and variants are
                 // written to the song here, not when they are touched.
                 if !session.changes.isEmpty {
                     Button(t("song.save")) { save() }.buttonStyle(Pill(filled: true, small: true)).accessibilityIdentifier("song-save")
@@ -316,6 +313,7 @@ struct SongBody: View {
                 RoundButton(label: "A−", help: t("song.smaller"), id: "font-down") { font(-0.1) }
                 RoundButton(label: "A+", help: t("song.bigger"), id: "font-up") { font(0.1) }
             }
+            Button(t("tuner.open")) { m.tuner = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("open-tuner")
             Toggle(isOn: Binding(get: { m.view.diagrams }, set: { v in m.setView { $0.diagrams = v } })) {
                 Text(t("song.diagrams")).foregroundColor(Palette.text)
             }.toggleStyle(.switch).tint(Palette.accent).fixedSize().accessibilityIdentifier("toggle-diagrams")
@@ -331,7 +329,10 @@ struct SongBody: View {
             ForEach(Voicings.ids, id: \.self) { id in
                 let on = l.instruments.contains(id)
                 let locked = on && l.instruments.count == 1
-                Button { session.toggleInstrument(id, l) } label: {
+                Button {
+                    // For every song and at once: it does not wait for «Save».
+                    if let next = SongSession.toggled(id, l.instruments) { m.setView { $0.instruments = next } }
+                } label: {
                     Text((on ? "✓ " : "+ ") + t("instruments.\(id)")).font(.subheadline)
                         .foregroundColor(on ? Palette.onAccent : Palette.text)
                         .padding(.horizontal, 12).padding(.vertical, 5)

@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "Dotrino Cancionero";
 "CFBundleName" = "Dotrino Cancionero";
 "NSCameraUsageDescription" = "Para escanear el código de emparejamiento de tu bóveda.";
+"NSMicrophoneUsageDescription" = "El afinador escucha la cuerda que tocas. El sonido se analiza en el iPhone y no se guarda ni se envía.";
