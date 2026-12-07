@@ -162,6 +162,7 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tuner-start"].waitForExistence(timeout: 5), "no tuner")
         XCTAssertTrue(app.buttons["tuner-string-0"].exists)
         XCTAssertTrue(app.buttons["tuner-string-5"].exists, "guitar has six strings")
+        XCTAssertTrue(app.staticTexts["tuner-chromatic-note"].exists, "no chromatic reading")
         app.buttons["tuner-instrument-ukulele"].tap()
         XCTAssertFalse(app.buttons["tuner-string-4"].exists, "ukulele has four strings")
         shot(app, "tuner")

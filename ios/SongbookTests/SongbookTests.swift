@@ -314,4 +314,45 @@ final class SongbookTests: XCTestCase {
         XCTAssertEqual(Tuner.direction(-12), .up)
         XCTAssertEqual(Tuner.direction(12), .down)
     }
+
+    /// The band filter gives the PWA's impulse response (vectors.json, `tunerBand`).
+    func testTunerBandVectors() {
+        let cases = list("tunerBand")
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            let sr = (c["sampleRate"] as! NSNumber).doubleValue
+            let want = (c["impulse"] as! [NSNumber]).map(\.doubleValue)
+            var imp = [Double](repeating: 0, count: want.count)
+            imp[0] = 1
+            Tuner.BandFilter(sampleRate: sr).process(&imp)
+            for (k, w) in want.enumerated() { XCTAssertEqual(imp[k], w, accuracy: 1e-9, "\(sr) Hz sample \(k)") }
+        }
+    }
+
+    /// The chromatic and string readings give the PWA's answers over a fixed sequence
+    /// (vectors.json, `tunerReadings`).
+    func testTunerReadingsVectors() {
+        let cases = list("tunerReadings")
+        XCTAssertFalse(cases.isEmpty)
+        let chroma = Tuner.Chromatic()
+        let stable = Tuner.Stabilizer([40, 45, 50, 55, 59, 64])
+        for (k, c) in cases.enumerated() {
+            let t = (c["t"] as! NSNumber).doubleValue
+            let r = (c["freq"] as? NSNumber).map { Tuner.Pitch(freq: $0.doubleValue, clarity: (c["clarity"] as! NSNumber).doubleValue) }
+            let gc = chroma.push(r, t)
+            let gs = stable.push(r, t)
+            if let w = c["chromatic"] as? [String: Any] {
+                guard let gc else { XCTFail("step \(k): no chromatic"); continue }
+                XCTAssertEqual(gc.freq, (w["freq"] as! NSNumber).doubleValue, accuracy: 1e-6, "step \(k) chromatic freq")
+                XCTAssertEqual(gc.midi, int(w["midi"]), "step \(k) chromatic midi")
+                XCTAssertEqual(gc.cents, (w["cents"] as! NSNumber).doubleValue, accuracy: 1e-6, "step \(k) chromatic cents")
+            } else { XCTAssertNil(gc, "step \(k) chromatic") }
+            if let w = c["stable"] as? [String: Any] {
+                guard let gs else { XCTFail("step \(k): no stable"); continue }
+                XCTAssertEqual(gs.freq, (w["freq"] as! NSNumber).doubleValue, accuracy: 1e-6, "step \(k) stable freq")
+                XCTAssertEqual(gs.index, int(w["index"]), "step \(k) stable index")
+                XCTAssertEqual(gs.cents, (w["cents"] as! NSNumber).doubleValue, accuracy: 1e-6, "step \(k) stable cents")
+            } else { XCTAssertNil(gs, "step \(k) stable") }
+        }
+    }
 }

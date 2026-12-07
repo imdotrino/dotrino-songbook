@@ -15,7 +15,7 @@ enum Tuner {
     /// Below this volume (RMS) it is silence.
     static let minRms = 0.01
     /// Below this clarity (0-1) it is not a note.
-    static let minClarity = 0.8
+    static let minClarity = 0.75
     /// How many cents off a string still counts as in tune.
     static let inTuneCents = 5.0
 
@@ -112,6 +112,126 @@ enum Tuner {
             return 0.3 * v
         }
     }
+
+    // MARK: Against noise
+    // Two readings: the CHROMATIC one (any note, fast, lightly filtered: to see what plays even when
+    // it is far off) and the STRING one (filtered: only notes near a string, clear and repeated, and
+    // a smoothed needle). Before that, the sound goes through a band filter that removes the low hum
+    // and the high hiss.
+
+    /// The band let through, in Hz.
+    static let bandLow = 60.0
+    static let bandHigh = 1500.0
+
+    struct Biquad { let b0, b1, b2, a1, a2: Double }
+
+    /// Second-order filter coefficients (RBJ, Butterworth with Q = 1/√2), normalized.
+    static func biquad(lowpass: Bool, _ f0: Double, _ sampleRate: Double) -> Biquad {
+        let w = (2 * Double.pi * f0) / sampleRate
+        let c = cos(w)
+        let alpha = sin(w) / (2 * 0.5.squareRoot())
+        let a0 = 1 + alpha
+        let b1 = lowpass ? 1 - c : -(1 + c)
+        let b0 = lowpass ? (1 - c) / 2 : (1 + c) / 2
+        return Biquad(b0: b0 / a0, b1: b1 / a0, b2: b0 / a0, a1: (-2 * c) / a0, a2: (1 - alpha) / a0)
+    }
+
+    /// The band filter for a continuous stream (high-pass, then low-pass). It keeps its state between
+    /// calls: the samples must come in order, without gaps.
+    final class BandFilter {
+        private struct Stage { let c: Biquad; var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0 }
+        private var stages: [Stage]
+        init(sampleRate: Double) {
+            stages = [Stage(c: Tuner.biquad(lowpass: false, Tuner.bandLow, sampleRate)),
+                      Stage(c: Tuner.biquad(lowpass: true, Tuner.bandHigh, sampleRate))]
+        }
+        func process(_ buf: inout [Double]) {
+            for k in stages.indices {
+                var s = stages[k]
+                let c = s.c
+                for i in buf.indices {
+                    let x = buf[i]
+                    let y = c.b0 * x + c.b1 * s.x1 + c.b2 * s.x2 - c.a1 * s.y1 - c.a2 * s.y2
+                    s.x2 = s.x1; s.x1 = x; s.y2 = s.y1; s.y1 = y
+                    buf[i] = y
+                }
+                stages[k] = s
+            }
+        }
+    }
+
+    static func median(_ v: [Double]) -> Double { let s = v.sorted(); return s[s.count / 2] }
+
+    /// How long the last reading is held after the string stops, in ms.
+    static let holdMs = 1200.0
+
+    struct ChromaticReading: Equatable { let freq: Double; let midi: Int; let name: String; let cents: Double }
+
+    /// The chromatic reading: the median of the last three clear readings, regardless of strings.
+    final class Chromatic {
+        private var recent: [Double] = []
+        private var out: ChromaticReading?
+        private var last = -Double.infinity
+        func push(_ r: Pitch?, _ t: Double) -> ChromaticReading? {
+            if let r, r.clarity >= Tuner.minClarity {
+                recent.append(r.freq)
+                if recent.count > 3 { recent.removeFirst() }
+                let f = Tuner.median(recent)
+                let n = Tuner.noteOf(f)
+                out = ChromaticReading(freq: f, midi: n.midi, name: n.name, cents: n.cents)
+                last = t
+            } else if t - last > Tuner.holdMs {
+                recent = []
+                out = nil
+            }
+            return out
+        }
+    }
+
+    /// What the string reading asks for (the PWA's STABLE).
+    static let stableClarity = 0.8
+    static let stableWindow = 350.0
+    static let stableAgree = 40.0
+    static let stableNeed = 4
+    static let stableOf = 7
+    static let stableSmoothing = 0.2
+
+    struct StableReading: Equatable { let freq: Double; let index: Int; let cents: Double }
+
+    /// The string reading, filtered: drops what is not clear, not near a string or not repeated;
+    /// smooths the needle while it stays on the same string. `tuning`: the strings accepted (one
+    /// when a string is locked).
+    final class Stabilizer {
+        private let tuning: [Int]
+        private var cands: [Double?] = []
+        private var out: StableReading?
+        private var last = -Double.infinity
+        init(_ tuning: [Int]) { self.tuning = tuning }
+        func push(_ r: Pitch?, _ t: Double) -> StableReading? {
+            var ok = false
+            if let r, r.clarity >= Tuner.stableClarity, abs(Tuner.nearestString(r.freq, tuning).cents) <= Tuner.stableWindow { ok = true }
+            cands.append(ok ? r?.freq : nil)
+            if cands.count > Tuner.stableOf { cands.removeFirst() }
+            let vals = cands.compactMap { $0 }
+            if ok && vals.count >= Tuner.stableNeed {
+                let m = Tuner.median(vals)
+                let agree = vals.filter { abs(Tuner.centsBetween($0, m)) <= Tuner.stableAgree }
+                if agree.count >= Tuner.stableNeed {
+                    let f = Tuner.median(agree)
+                    let s = Tuner.nearestString(f, tuning)
+                    let cents = (out.map { $0.index == s.index } ?? false) ? out!.cents + Tuner.stableSmoothing * (s.cents - out!.cents) : s.cents
+                    out = StableReading(freq: f, index: s.index, cents: cents)
+                    last = t
+                    return out
+                }
+            }
+            if t - last > Tuner.holdMs {
+                out = nil
+                if vals.isEmpty { cands = [] }
+            }
+            return out
+        }
+    }
 }
 
 /// The last 2048 samples from the microphone, written by the audio thread and read by the main one.
@@ -121,9 +241,14 @@ private final class SampleRing: @unchecked Sendable {
     let size: Int
     init(size: Int) { self.size = size }
 
+    /// The band filter runs here, on the continuous stream, so its state carries across buffers.
+    var filter: Tuner.BandFilter?
+
     func append(_ p: UnsafePointer<Float>, _ count: Int) {
         lock.lock(); defer { lock.unlock() }
-        samples.append(contentsOf: UnsafeBufferPointer(start: p, count: count))
+        var chunk = UnsafeBufferPointer(start: p, count: count).map(Double.init)
+        filter?.process(&chunk)
+        samples.append(contentsOf: chunk.map(Float.init))
         if samples.count > size { samples.removeFirst(samples.count - size) }
     }
 
@@ -135,22 +260,24 @@ private final class SampleRing: @unchecked Sendable {
     func clear() { lock.lock(); samples = []; lock.unlock() }
 }
 
-/// The microphone and the reference tone, with AVAudioEngine. ~20 readings a second, the median
-/// of the last 5 so the needle does not shake.
+/// The microphone and the reference tone, with AVAudioEngine. ~20 readings a second through the
+/// band filter, then the two readings (chromatic and string).
 @MainActor
 final class TunerEngine: ObservableObject {
     enum Status { case idle, starting, on, denied, failed }
 
     @Published var status: Status = .idle
-    /// The last good reading, held a moment after the string stops.
-    @Published var freq: Double?
+    @Published var chromatic: Tuner.ChromaticReading?
+    /// The string reading; with a locked string its index is 0 (the only one it knows).
+    @Published var stable: Tuner.StableReading?
 
     private let engine = AVAudioEngine()
     private let ring = SampleRing(size: 2048)
     private var sampleRate = 48_000.0
     private var timer: Timer?
-    private var recent: [Double] = []
-    private var lastHeard = Date.distantPast
+    private var chroma = Tuner.Chromatic()
+    private var stabilizer = Tuner.Stabilizer([])
+    private var targets: [Int] = []
     /// While the reference note plays nothing is heard: the mic would pick it up from the speaker.
     private var mutedUntil = Date.distantPast
     private var tone: AVAudioPlayerNode?
@@ -175,6 +302,7 @@ final class TunerEngine: ObservableObject {
             guard format.channelCount > 0, format.sampleRate > 0 else { throw SongbookError(description: "no audio input", code: "no-mic") }
             sampleRate = format.sampleRate
             ring.clear()
+            ring.filter = Tuner.BandFilter(sampleRate: sampleRate)
             let ring = ring
             input.installTap(onBus: 0, bufferSize: 2048, format: format) { buf, _ in
                 guard let ch = buf.floatChannelData?[0] else { return }
@@ -187,7 +315,8 @@ final class TunerEngine: ObservableObject {
             status = .failed
             return
         }
-        recent = []
+        chroma = Tuner.Chromatic()
+        setTargets(targets)
         timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.listen() }
         }
@@ -198,16 +327,17 @@ final class TunerEngine: ObservableObject {
         let now = Date()
         if now < mutedUntil { return }
         guard let s = ring.snapshot() else { return }
-        if let p = Tuner.detectPitch(s.map(Double.init), sampleRate: sampleRate) {
-            recent.append(p.freq)
-            if recent.count > 5 { recent.removeFirst() }
-            let sorted = recent.sorted()
-            freq = sorted[sorted.count / 2]
-            lastHeard = now
-        } else if now.timeIntervalSince(lastHeard) > 1.2 {
-            recent = []
-            freq = nil
-        }
+        let p = Tuner.detectPitch(s.map(Double.init), sampleRate: sampleRate)
+        let ms = now.timeIntervalSinceReferenceDate * 1000
+        chromatic = chroma.push(p, ms)
+        stable = stabilizer.push(p, ms)
+    }
+
+    /// The strings the string reading accepts: all of the instrument, or the locked one.
+    func setTargets(_ t: [Int]) {
+        targets = t
+        stabilizer = Tuner.Stabilizer(t)
+        stable = nil
     }
 
     func stop() {
@@ -215,7 +345,8 @@ final class TunerEngine: ObservableObject {
         timer = nil
         if engine.isRunning { engine.stop() }
         engine.inputNode.removeTap(onBus: 0)
-        freq = nil
+        chromatic = nil
+        stable = nil
         if status != .denied && status != .failed { status = .idle }
         if toneEngine == nil { deactivate() }
     }
@@ -227,7 +358,6 @@ final class TunerEngine: ObservableObject {
 
     /// The reference note, 1.5 s, a triangle wave with a short attack and a fade.
     func playTone(_ f: Double) {
-        recent = []
         mutedUntil = Date().addingTimeInterval(1.6)
         let s = AVAudioSession.sharedInstance()
         do {
@@ -284,10 +414,17 @@ struct TunerSheet: View {
 
     private var tuning: [Int] { Voicings.instruments[instrument]?.tuning ?? [] }
 
+    /// The strings the filter accepts: all, or only the locked one.
+    private var targets: [Int] {
+        if let l = locked, tuning.indices.contains(l) { return [tuning[l]] }
+        return tuning
+    }
+
+    /// The string reading, with its index in the instrument.
     private var target: (index: Int, cents: Double)? {
-        guard let f = engine.freq, !tuning.isEmpty else { return nil }
-        if let l = locked, tuning.indices.contains(l) { return (l, Tuner.centsBetween(f, Tuner.midiToFreq(tuning[l]))) }
-        return Tuner.nearestString(f, tuning)
+        guard let r = engine.stable, !tuning.isEmpty else { return nil }
+        let i = locked ?? r.index
+        return tuning.indices.contains(i) ? (i, r.cents) : nil
     }
 
     var body: some View {
@@ -304,7 +441,7 @@ struct TunerSheet: View {
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(Voicings.ids, id: \.self) { id in
                         let on = instrument == id
-                        Button { instrument = id; locked = nil } label: {
+                        Button { instrument = id; locked = nil; engine.setTargets(targets) } label: {
                             Text(t("instruments.\(id)")).font(.subheadline)
                                 .foregroundColor(on ? Palette.onAccent : Palette.text)
                                 .padding(.horizontal, 12).padding(.vertical, 5)
@@ -314,21 +451,21 @@ struct TunerSheet: View {
                         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("tuner-instrument-\(id)")
                     }
                 }
-                Text(engine.freq.map { Tuner.noteOf($0).name } ?? "—")
+                Text(target.map { Tuner.noteName(tuning[$0.index]) } ?? "—")
                     .font(.system(size: 56, weight: .bold)).foregroundColor(inTune ? Palette.accent : Palette.text)
                     .accessibilityIdentifier("tuner-note")
                 meter(target?.cents, inTune: inTune)
                 Group {
                     if engine.status != .on { Text(" ") }
                     else if let target, let dir {
-                        let s = tuning[target.index]
-                        Text("\(t("tuner.string", ["n": tuning.count - target.index])) (\(Tuner.noteName(s))) · \(t("tuner.\(dir.rawValue)")) ")
+                        Text("\(t("tuner.string", ["n": tuning.count - target.index])) · \(t("tuner.\(dir.rawValue)")) ")
                             .foregroundColor(Palette.text)
-                        + Text("· \(target.cents > 0 ? "+" : "")\(Int(target.cents.rounded())) ¢ · \(String(format: "%.1f", engine.freq ?? 0)) Hz")
+                        + Text("· \(target.cents > 0 ? "+" : "")\(Int(target.cents.rounded())) ¢")
                             .foregroundColor(Palette.muted)
                     } else { Text(t("tuner.hint")).foregroundColor(Palette.text) }
                 }
                 .font(.subheadline).multilineTextAlignment(.center).accessibilityIdentifier("tuner-state")
+                chromaticRow
                 HStack(spacing: 6) {
                     ForEach(Array(tuning.enumerated()), id: \.offset) { i, midi in
                         let isLocked = locked == i
@@ -364,8 +501,36 @@ struct TunerSheet: View {
             .padding(20)
         }
         .background(Palette.bg.ignoresSafeArea())
+        .onAppear { engine.setTargets(targets) }
         .onDisappear { engine.stop() }
         .accessibilityIdentifier("tuner")
+    }
+
+    /// The chromatic reading: any note, fast; next to the filtered one above.
+    private var chromaticRow: some View {
+        let c = engine.chromatic
+        return HStack(spacing: 8) {
+            Text(t("tuner.chromatic")).font(.caption).foregroundColor(Palette.muted)
+            Text(c?.name ?? "—").font(.subheadline.weight(.bold)).foregroundColor(Palette.text).frame(minWidth: 36)
+                .accessibilityIdentifier("tuner-chromatic-note")
+            GeometryReader { g in
+                let w = g.size.width
+                let x = w * (50 + max(-50, min(50, c?.cents ?? 0))) / 100
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Palette.card2)
+                    Rectangle().fill(Palette.accent.opacity(0.18)).frame(width: w * 0.12).offset(x: w * 0.44)
+                    Rectangle().fill(Palette.muted).frame(width: 3).offset(x: x - 1.5)
+                }
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(Palette.line))
+            }
+            .frame(height: 14).accessibilityHidden(true)
+            Text(c.map { "\($0.cents > 0 ? "+" : "")\(Int($0.cents.rounded())) ¢ · \(String(format: "%.1f", $0.freq)) Hz" } ?? "")
+                .font(.caption).foregroundColor(Palette.muted).frame(minWidth: 96, alignment: .trailing)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
+        .accessibilityIdentifier("tuner-chromatic")
     }
 
     /// From -50 to +50 cents; the band in the middle is «in tune».
@@ -389,6 +554,7 @@ struct TunerSheet: View {
 
     private func pick(_ i: Int) {
         locked = locked == i ? nil : i
+        engine.setTargets(targets)
         if let l = locked { engine.playTone(Tuner.midiToFreq(tuning[l])) }
     }
 
