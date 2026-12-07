@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Privacidad · Songbook · Dotrino</title>
+  <meta name="description" content="Qué hacen Songbook y su extensión con tus datos. En corto: tus canciones se quedan en tu almacén y las descargas las hace tu navegador." />
+  <link rel="canonical" href="https://songbook.dotrino.com/privacy.html" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta name="theme-color" content="#00658c" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <script>
+    // El idioma guardado por la barra, antes de pintar.
+    try {
+      var l = localStorage.getItem('dotrino-lang') || ((navigator.language || 'es').toLowerCase().indexOf('en') === 0 ? 'en' : 'es')
+      if (l === 'en') document.documentElement.lang = 'en'
+    } catch (e) {}
+  </script>
+  <style>
+    body { margin: 0; background: var(--dt-bg); color: var(--dt-fg); font-family: var(--dt-font, Quicksand, system-ui, sans-serif); }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 18px 60px; line-height: 1.6; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 19px; margin: 28px 0 8px; }
+    .date { font-size: 13px; opacity: .75; }
+    html[lang^="en"] main > section[lang="es"],
+    html:not([lang^="en"]) main > section[lang="en"] { display: none; }
+  </style>
+  <script type="module" src="./src/privacy.js"></script>
+</head>
+<body>
+<dotrino-topbar profile theme brand="Songbook" icon="./icon.svg" brand-href="./"
+  support-repo="imdotrino/dotrino-songbook" support-discord="https://discord.gg/D648uq7cth"></dotrino-topbar>
+<main>
+<section lang="es">
+  <h1>Qué hacen Songbook y su extensión con tus datos</h1>
+  <p class="date">Última actualización: 6 de diciembre de 2026</p>
+  <h2>Tus canciones</h2>
+  <p>Se guardan en tu almacén de Dotrino, en tu aparato. Si activas la sincronización, viajan cifradas a tu propio Google Drive: nadie más puede leerlas.</p>
+  <h2>La extensión</h2>
+  <p>La extensión descarga páginas solo de Cifra Club, Ultimate Guitar y LaCuerda, y solo cuando tú buscas o abres una canción en Songbook. La descarga la hace tu navegador y el resultado va directo a la página de Songbook en ese mismo navegador.</p>
+  <p>El botón «Enviar esta página a Songbook» lee la pestaña que tienes delante solo cuando lo pulsas, y se la pasa a Songbook en tu navegador.</p>
+  <p>La extensión no guarda nada (lo enviado se borra en cuanto Songbook lo recoge), no tiene cuentas y no manda nada a ningún servidor de Dotrino ni de nadie más.</p>
+  <h2>Analítica</h2>
+  <p>La página de Songbook cuenta visitas con GoatCounter, alojado por Dotrino: sin cookies y sin datos que te identifiquen. La extensión no cuenta nada.</p>
+  <h2>Código</h2>
+  <p>Songbook y su extensión son código abierto (MIT).</p>
+</section>
+<section lang="en">
+  <h1>What Songbook and its extension do with your data</h1>
+  <p class="date">Last updated: December 6, 2026</p>
+  <h2>Your songs</h2>
+  <p>They are kept in your Dotrino store, on your device. If you turn on sync, they travel encrypted to your own Google Drive: nobody else can read them.</p>
+  <h2>The extension</h2>
+  <p>The extension downloads pages only from Cifra Club, Ultimate Guitar and LaCuerda, and only when you search or open a song in Songbook. Your browser does the download and the result goes straight to the Songbook page in that same browser.</p>
+  <p>The "Send this page to Songbook" button reads the tab in front of you only when you press it, and hands it to Songbook in your browser.</p>
+  <p>The extension stores nothing (what you send is deleted as soon as Songbook picks it up), has no accounts and sends nothing to any server, Dotrino's or anyone else's.</p>
+  <h2>Analytics</h2>
+  <p>The Songbook page counts visits with GoatCounter, hosted by Dotrino: no cookies and no data that identifies you. The extension counts nothing.</p>
+  <h2>Code</h2>
+  <p>Songbook and its extension are open source (MIT).</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
   "name": { "message": "Songbook — buscar canciones" },
-  "description": { "message": "Busca canciones con acordes en Cifra Club, Ultimate Guitar y LaCuerda desde Songbook, o manda la página que estás viendo a tu cancionero." },
+  "description": { "message": "Busca canciones con acordes en Cifra Club, Ultimate Guitar y LaCuerda desde Songbook, o manda a tu cancionero la página que ves." },
   "send": { "message": "Enviar esta página a Songbook" },
   "sending": { "message": "Enviando…" },
   "sent": { "message": "Listo: revísala en Songbook." },

@@ -72,6 +72,8 @@ export default defineConfig(({ command }) => ({
       },
     }),
   ],
+  // privacy.html: la política de la app y de su extensión (la piden las tiendas).
+  build: { rollupOptions: { input: { main: 'index.html', privacy: 'privacy.html' } } },
   server: {
     host: true,
     port: 3170,
