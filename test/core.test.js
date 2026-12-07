@@ -4,6 +4,7 @@ import { parseChord, transposeChord, chordNotes } from '../src/lib/chords.js'
 import { parseSong, isChordLine, transposer, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor } from '../src/lib/voicing.js'
 import { parseText, parseGrips, splitName, readZip } from '../src/lib/importers.js'
+import { detectPitch, synth, noteOf, nearestString, tuneDirection } from '../src/lib/tuner.js'
 
 const shape = (/** @type {string} */ c, /** @type {string} */ i) => voicingsFor(c, i)[0].frets.map((f) => (f === null ? 'x' : f)).join('')
 
@@ -106,4 +107,24 @@ test('fixes Latin chords written in capitals, leaves lyrics alone', () => {
   assert.equal(fixChordNames('Tiene las notas LaM MiM y ReM'), 'Tiene las notas LaM MiM y ReM')
   assert.equal(fixChordNames('Am   G'), 'Am   G')
   assert.equal(parseSong(fixChordNames('LA   MI\nhola')).chords.length, 2)
+})
+
+test('tuner: finds the fundamental even when harmonics are louder', () => {
+  for (const [f, h] of [[82.41, [1, 0.5, 0.3]], [82.41, [0.2, 1, 0.8, 0.5]], [196, [1, 0.8, 0.6, 0.4]], [440, [1]]]) {
+    const p = detectPitch(synth(f, 48000, 2048, h), 48000)
+    assert.ok(p && Math.abs(p.freq - f) < 0.05, `${f} → ${p?.freq}`)
+  }
+  assert.equal(detectPitch(new Float64Array(2048), 48000), null)
+  assert.equal(detectPitch(synth(40, 48000, 2048, [1]), 48000), null)
+})
+
+test('tuner: note, nearest string and direction', () => {
+  assert.equal(noteOf(440).name, 'A4')
+  assert.equal(noteOf(82.41).name, 'E2')
+  const s = nearestString(145, [40, 45, 50, 55, 59, 64])
+  assert.equal(s.index, 2)
+  assert.ok(s.cents < -20)
+  assert.equal(tuneDirection(s.cents), 'up')
+  assert.equal(tuneDirection(3), 'in')
+  assert.equal(tuneDirection(12), 'down')
 })

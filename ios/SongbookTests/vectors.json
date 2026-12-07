@@ -13039,5 +13039,200 @@
    "body": "DO  sol  FA#m  (x2)",
    "out": "Do  Sol  Fa#m  (x2)"
   }
+ ],
+ "tuner": [
+  {
+   "freq": 82.41,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.5,
+    0.3
+   ],
+   "instrument": "guitar",
+   "detected": 82.41,
+   "note": {
+    "midi": 40,
+    "name": "E2"
+   },
+   "string": 0
+  },
+  {
+   "freq": 82.41,
+   "sampleRate": 44100,
+   "n": 2048,
+   "harmonics": [
+    0.2,
+    1,
+    0.8,
+    0.5
+   ],
+   "instrument": "guitar",
+   "detected": 82.41,
+   "note": {
+    "midi": 40,
+    "name": "E2"
+   },
+   "string": 0
+  },
+  {
+   "freq": 110.9,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.6
+   ],
+   "instrument": "guitar",
+   "detected": 110.9,
+   "note": {
+    "midi": 45,
+    "name": "A2"
+   },
+   "string": 1
+  },
+  {
+   "freq": 145,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.6
+   ],
+   "instrument": "guitar",
+   "detected": 145,
+   "note": {
+    "midi": 50,
+    "name": "D3"
+   },
+   "string": 2
+  },
+  {
+   "freq": 196,
+   "sampleRate": 44100,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.8,
+    0.6,
+    0.4
+   ],
+   "instrument": "guitar",
+   "detected": 196,
+   "note": {
+    "midi": 55,
+    "name": "G3"
+   },
+   "string": 3
+  },
+  {
+   "freq": 329.63,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.3
+   ],
+   "instrument": "guitar",
+   "detected": 329.629,
+   "note": {
+    "midi": 64,
+    "name": "E4"
+   },
+   "string": 5
+  },
+  {
+   "freq": 392,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.5
+   ],
+   "instrument": "ukulele",
+   "detected": 391.999,
+   "note": {
+    "midi": 67,
+    "name": "G4"
+   },
+   "string": 0
+  },
+  {
+   "freq": 262.5,
+   "sampleRate": 44100,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.4
+   ],
+   "instrument": "ukulele",
+   "detected": 262.5,
+   "note": {
+    "midi": 60,
+    "name": "C4"
+   },
+   "string": 1
+  },
+  {
+   "freq": 440,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1
+   ],
+   "instrument": "cuatro",
+   "detected": 440,
+   "note": {
+    "midi": 69,
+    "name": "A4"
+   },
+   "string": 2
+  },
+  {
+   "freq": 369.99,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1,
+    0.4
+   ],
+   "instrument": "cuatro",
+   "detected": 369.989,
+   "note": {
+    "midi": 66,
+    "name": "F#4"
+   },
+   "string": 2
+  },
+  {
+   "freq": 246.94,
+   "sampleRate": 44100,
+   "n": 2048,
+   "harmonics": [
+    0.5,
+    1,
+    0.3
+   ],
+   "instrument": "cuatro",
+   "detected": 246.939,
+   "note": {
+    "midi": 59,
+    "name": "B3"
+   },
+   "string": 3
+  },
+  {
+   "freq": 50,
+   "sampleRate": 48000,
+   "n": 2048,
+   "harmonics": [
+    1
+   ],
+   "instrument": "guitar",
+   "detected": null,
+   "note": null,
+   "string": null
+  }
  ]
 }

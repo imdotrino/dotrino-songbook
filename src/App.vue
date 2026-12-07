@@ -13,6 +13,7 @@ import Library from './components/Library.vue'
 import SongView from './components/SongView.vue'
 import Editor from './components/Editor.vue'
 import WebSearch from './components/WebSearch.vue'
+import Tuner from './components/Tuner.vue'
 
 /** @type {import('vue').Ref<any>} */
 const topbar = ref(null)
@@ -34,6 +35,9 @@ const editingExisting = computed({
   },
 })
 useBackLayer(editingExisting)
+// El afinador se cierra con «volver» sin salir de la pantalla de debajo.
+const tunerOpen = computed({ get: () => state.tuner, set: (v) => { if (!v) state.tuner = false } })
+useBackLayer(tunerOpen)
 
 /** @param {CustomEvent<{ lang: string }>} e */
 function onLang (e) {
@@ -129,6 +133,8 @@ onBeforeUnmount(() => { for (const off of offs) off() })
       <WebSearch v-else-if="state.view === 'web'" />
     </template>
   </main>
+
+  <Tuner v-if="state.tuner" />
 
   <div v-if="state.toast" class="toast" :class="state.toast.kind" role="status" data-testid="toast">{{ state.toast.message }}</div>
 </template>

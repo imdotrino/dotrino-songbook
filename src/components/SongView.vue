@@ -1,7 +1,7 @@
 <script setup>
 // Una canción: acordes sobre la letra, transponer, instrumento, diagramas y desplazamiento solo.
 import { computed, ref, onBeforeUnmount, watch } from 'vue'
-import { state, currentSong, patchSong, editSong, deleteSong, setPrefs, setView } from '../state.js'
+import { state, currentSong, patchSong, editSong, deleteSong, setView } from '../state.js'
 import { parseSong, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
@@ -12,10 +12,10 @@ const song = computed(() => currentSong())
 const parsed = computed(() => parseSong(song.value?.body || ''))
 
 // —— Cambios sin guardar ——
-// Tono, velocidad, instrumentos y variantes se cambian aquí y se ven al momento, pero no se
+// Tono, velocidad y variantes se cambian aquí y se ven al momento, pero no se
 // guardan en la canción hasta tocar «Guardar» (junto a «Eliminar»). Volver a dejar algo como
 // estaba lo quita de los cambios.
-/** @typedef {{ transpose?: number, speed?: number, instruments?: string[], shapes?: Record<string,string> }} SongChanges */
+/** @typedef {{ transpose?: number, speed?: number, shapes?: Record<string,string> }} SongChanges */
 const changes = ref(/** @type {SongChanges} */ ({}))
 const unsaved = computed(() => Object.keys(changes.value).length > 0)
 /** @param {keyof SongChanges} k @param {any} v */
@@ -30,7 +30,6 @@ function saveChanges () {
   if (!song.value || !unsaved.value) return
   const c = changes.value
   patchSong(song.value.id, c)
-  if (c.instruments) setPrefs({ instruments: c.instruments })
   changes.value = {}
 }
 watch(() => song.value?.id, () => { changes.value = {} })
@@ -39,8 +38,8 @@ const semis = computed(() => changes.value.transpose ?? song.value?.transpose ??
 const tr = computed(() => transposer(parsed.value.chords, semis.value))
 const chords = computed(() => parsed.value.chords.map((c) => tr.value(c)))
 const key = computed(() => displayKey(song.value?.key, parsed.value.chords, semis.value))
-// Los instrumentos que se ven a la vez: los de la canción, o los de las preferencias.
-const instruments = computed(() => changes.value.instruments || song.value?.instruments || state.prefs.instruments)
+// Los instrumentos que se ven a la vez: los mismos en todas las canciones, y de este aparato.
+const instruments = computed(() => state.look.instruments)
 /** Las digitaciones propias valen solo para el instrumento con el que se guardaron. @param {string} id */
 const gripsFor = (id) => (song.value?.instrument === id ? song.value?.grips || [] : [])
 
@@ -103,16 +102,14 @@ function pickVariant (i) {
 }
 
 /**
- * Pone o quita un instrumento. El último no se quita (su casilla está deshabilitada): sin
- * ninguno no habría diagramas que enseñar.
+ * Pone o quita un instrumento, para todas las canciones y al momento. El último no se quita (su
+ * casilla está deshabilitada): sin ninguno no habría diagramas que enseñar.
  * @param {string} id
  */
 function toggleInstrument (id) {
-  if (!song.value) return
   const on = instruments.value.includes(id)
   if (on && instruments.value.length === 1) return
-  const next = INSTRUMENT_IDS.filter((x) => (x === id ? !on : instruments.value.includes(x)))
-  change('instruments', next)
+  setView({ instruments: INSTRUMENT_IDS.filter((x) => (x === id ? !on : instruments.value.includes(x))) })
 }
 
 /** @param {number} d */
@@ -243,6 +240,8 @@ const confirming = ref(false)
         <button class="icon-btn" :aria-label="t('song.smaller')" :title="t('song.smaller')" @click="font(-0.1)">A−</button>
         <button class="icon-btn" :aria-label="t('song.bigger')" :title="t('song.bigger')" @click="font(0.1)">A+</button>
       </div>
+
+      <button class="btn small-btn" data-testid="open-tuner" @click="state.tuner = true">{{ t('tuner.open') }}</button>
 
       <label class="group check">
         <input type="checkbox" :checked="state.look.diagrams" data-testid="toggle-diagrams" @change="setView({ diagrams: !state.look.diagrams })" />

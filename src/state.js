@@ -1,7 +1,7 @@
 // Estado de la app y las acciones que lo cambian.
 import { reactive } from 'vue'
 import { loadView, saveView } from './lib/view.js'
-import { listSongs, onSongsChanged, loadPrefs, saveSong, saveMany, removeSong, savePrefs, makeSong, DEFAULT_PREFS } from './lib/repo.js'
+import { listSongs, onSongsChanged, saveSong, saveMany, removeSong, makeSong } from './lib/repo.js'
 import { readFiles, parseText } from './lib/importers.js'
 import { t, errorText } from './i18n.js'
 
@@ -25,11 +25,12 @@ export const state = reactive({
   bootError: null,
   /** @type {Song[]} */
   songs: [],
-  prefs: { ...DEFAULT_PREFS },
-  /** Tamaño de letra y diagramas: de este aparato (`lib/view.js`). */
+  /** Instrumentos, tamaño de letra y diagramas: de este aparato (`lib/view.js`). */
   look: loadView(),
   /** @type {'library' | 'song' | 'edit' | 'web'} */
   view: 'library',
+  /** El afinador, abierto encima de la pantalla que sea. */
+  tuner: false,
   /** @type {string | null} */
   currentId: null,
   /** @type {EditorDraft | null} */
@@ -59,9 +60,7 @@ export async function boot () {
   state.booting = true
   state.bootError = null
   try {
-    const [songs, prefs] = await Promise.all([listSongs(), loadPrefs()])
-    state.songs = songs
-    state.prefs = prefs
+    state.songs = await listSongs()
     if (!unwatch) {
       unwatch = await onSongsChanged(() => {
         listSongs().then((s) => { state.songs = s }).catch((e) => console.error('[songbook] reload after vault sync:', e))
@@ -197,16 +196,6 @@ export async function importFiles (files) {
 export function setView (patch) {
   state.look = { ...state.look, ...patch }
   saveView(state.look)
-}
-
-/** @param {Partial<import('./lib/repo.js').Prefs>} patch */
-export async function setPrefs (patch) {
-  state.prefs = { ...state.prefs, ...patch }
-  try {
-    await savePrefs(state.prefs)
-  } catch (e) {
-    console.error('[songbook] prefs:', e)
-  }
 }
 
 /** Texto pegado o compartido → editor. @param {string} text @param {string} [title] */

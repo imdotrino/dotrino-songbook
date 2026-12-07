@@ -8,6 +8,8 @@ import { parseChord, transposeChord, chordIntervals, formatChord } from '../src/
 import { parseSong, transposer, displayKey, isChordLine, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor, INSTRUMENT_IDS } from '../src/lib/voicing.js'
 import { parseText, splitName, parseGrips } from '../src/lib/importers.js'
+import { detectPitch, synth, noteOf, nearestString } from '../src/lib/tuner.js'
+import { INSTRUMENTS } from '../src/lib/voicing.js'
 
 export const TARGETS = ['../test-vectors/vectors.json', '../android/app/src/test/resources/vectors.json', '../ios/SongbookTests/vectors.json']
 
@@ -32,6 +34,21 @@ const SONGS = [
   'Do    Sol   Lam\nUna canción en latino\r\nFa    Do\u0085con NEL\tytab',
   '  Bb    F/A    Gm7\n   palabras   desplazadas\nC  D  E\n[Bridge]\nN.C.\nx3',
   '',
+]
+
+const TUNER = [
+  { freq: 82.41, sampleRate: 48000, n: 2048, harmonics: [1, 0.5, 0.3], instrument: 'guitar' },
+  { freq: 82.41, sampleRate: 44100, n: 2048, harmonics: [0.2, 1, 0.8, 0.5], instrument: 'guitar' },
+  { freq: 110.9, sampleRate: 48000, n: 2048, harmonics: [1, 0.6], instrument: 'guitar' },
+  { freq: 145, sampleRate: 48000, n: 2048, harmonics: [1, 0.6], instrument: 'guitar' },
+  { freq: 196, sampleRate: 44100, n: 2048, harmonics: [1, 0.8, 0.6, 0.4], instrument: 'guitar' },
+  { freq: 329.63, sampleRate: 48000, n: 2048, harmonics: [1, 0.3], instrument: 'guitar' },
+  { freq: 392, sampleRate: 48000, n: 2048, harmonics: [1, 0.5], instrument: 'ukulele' },
+  { freq: 262.5, sampleRate: 44100, n: 2048, harmonics: [1, 0.4], instrument: 'ukulele' },
+  { freq: 440, sampleRate: 48000, n: 2048, harmonics: [1], instrument: 'cuatro' },
+  { freq: 369.99, sampleRate: 48000, n: 2048, harmonics: [1, 0.4], instrument: 'cuatro' },
+  { freq: 246.94, sampleRate: 44100, n: 2048, harmonics: [0.5, 1, 0.3], instrument: 'cuatro' },
+  { freq: 50, sampleRate: 48000, n: 2048, harmonics: [1], instrument: 'guitar' },
 ]
 
 const TEXTS = [
@@ -93,7 +110,19 @@ export function build () {
     { key: 'Dm', chords: [], semis: -2, out: displayKey('Dm', [], -2) },
   ]
   const fixes = FIXES.map((body) => ({ body, out: fixChordNames(body) }))
-  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes }, null, 1) + '\n'
+  // El afinador: la señal la genera cada plataforma con `synth` (la misma fórmula) y la frecuencia
+  // se compara con margen (±0,05 Hz), porque el redondeo de coma flotante no es idéntico.
+  const tuner = TUNER.map(({ freq, sampleRate, n, harmonics, instrument }) => {
+    const p = detectPitch(synth(freq, sampleRate, n, harmonics), sampleRate)
+    const round = (/** @type {number} */ x) => Math.round(x * 1000) / 1000
+    return {
+      freq, sampleRate, n, harmonics, instrument,
+      detected: p ? round(p.freq) : null,
+      note: p ? { midi: noteOf(p.freq).midi, name: noteOf(p.freq).name } : null,
+      string: p ? nearestString(p.freq, INSTRUMENTS[instrument].tuning).index : null,
+    }
+  })
+  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes, tuner }, null, 1) + '\n'
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
