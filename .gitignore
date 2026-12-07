@@ -16,3 +16,6 @@ ios/build
 ios/Songbook/Info.plist
 ios/Songbook/Songbook.entitlements
 ios/Songbook.xcodeproj
+
+# The App Review screen recording (large, not versioned)
+store/review/
