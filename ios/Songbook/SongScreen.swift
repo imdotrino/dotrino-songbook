@@ -286,6 +286,7 @@ struct SongBody: View {
     var body: some View {
         let chords = parsed.chords.map(tr)
         let key = SongText.displayKey(song.key, parsed.chords, l.semis)
+        let nb = m.neighbours(song.id)
         VStack(alignment: .leading, spacing: 10) {
             BackRow { m.back() }
             HStack(alignment: .top) {
@@ -294,11 +295,10 @@ struct SongBody: View {
                     if !song.artist.isEmpty { Text(song.artist).font(.system(size: 16 * scale)).foregroundColor(Palette.muted) }
                 }
                 Spacer()
-                let nb = m.neighbours(song.id)
                 HStack(spacing: 4) {
                     navButton("‹", t("song.prev"), "song-prev-top", nb.prev)
                     navButton("›", t("song.next"), "song-next-top", nb.next)
-                    ListPicker(m: m, songId: song.id)
+                    ListPicker(m: m, songId: song.id, songLists: song.lists)
                     Button { m.toggleStar(song.id) } label: {
                         Text(song.star ? "★" : "☆").font(.system(size: 22)).foregroundColor(song.star ? LibraryView.gold : Palette.muted)
                             .frame(width: 40, height: 40).contentShape(Rectangle())
@@ -326,7 +326,6 @@ struct SongBody: View {
                   isOwn: { c, at in l.instruments.contains { l.hasOwnShape($0, c, at) } },
                   onChord: { c, at in session.showChord(c, at) })
                 .accessibilityElement(children: .contain).accessibilityIdentifier("song-sheet")   // contain: the chords keep their own id
-            let nb = m.neighbours(song.id)
             HStack {
                 Button { if let p = nb.prev { m.open(p.id) } } label: {
                     Text("‹ " + (nb.prev?.title ?? t("song.prev"))).lineLimit(1)

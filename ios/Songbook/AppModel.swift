@@ -26,11 +26,16 @@ final class AppModel: ObservableObject {
     @Published var problem: String?
     @Published var noProfile = false
     @Published var booted = false
-    @Published var songs: [Song] = []
+    @Published var songs: [Song] = [] { didSet { refreshVisible() } }
     /// Your lists, sorted by name.
-    @Published var lists: [SongList] = []
+    @Published var lists: [SongList] = [] { didSet { refreshVisible() } }
     /// The list that filters the library (nil = all). Like a tab: it does not outlive the app.
-    @Published var listFilter: String?
+    @Published var listFilter: String? { didSet { refreshVisible() } }
+    /// The songs as the library shows them (list, search, sort). Computed here once per change of
+    /// the songs or the filters, not in each redraw of the views.
+    @Published private(set) var visible: [Song] = []
+    /// Each song's folded texts (no accents, lower case), made once and again only when it changes.
+    var searchKeys: [String: SearchKey] = [:]
     /// Instruments, font size and diagrams of THIS device (not synced).
     @Published var view = ViewPrefs.load()
     @Published var screen: Screen = .library
@@ -39,8 +44,8 @@ final class AppModel: ObservableObject {
     @Published var currentId: String?
     @Published var draft: Draft?
     @Published var toast: String?
-    @Published var filter = ""
-    @Published var sort: Sort = .title
+    @Published var filter = "" { didSet { if filter != oldValue { refreshVisible() } } }
+    @Published var sort: Sort = .title { didSet { if sort != oldValue { refreshVisible() } } }
     @Published var webQuery = ""
     @Published var topbarProfile: DotrinoTopbarProfile?
 
@@ -288,36 +293,66 @@ extension AppModel {
 
     var currentList: SongList? { lists.first { $0.id == listFilter } }
 
+    /// A song's folded texts: for the search and for the sort.
+    struct SearchKey {
+        let title: String, artist: String, body: String, ts: Int64
+        /// Title + artist + lyrics, folded.
+        let text: String
+        let byTitle: String
+        let byArtist: String
+    }
+
+    /// The folded texts of a song, from the cache while the song is the same.
+    func searchKey(_ s: Song) -> SearchKey {
+        if let k = searchKeys[s.id], k.ts == s.ts, k.title == s.title, k.artist == s.artist, k.body == s.body { return k }
+        let k = SearchKey(title: s.title, artist: s.artist, body: s.body, ts: s.ts,
+                          text: Self.fold("\(s.title) \(s.artist)") + "\n" + Self.fold(s.body),
+                          byTitle: Self.fold(s.title),
+                          byArtist: Self.fold("\(s.artist.isEmpty ? "~" : s.artist) \(s.title)"))
+        searchKeys[s.id] = k
+        return k
+    }
+
     /// The songs of a list in its order; those not in the order go last, by title.
     func songs(of list: SongList) -> [Song] {
-        let pos: (Song) -> Int = { list.order.firstIndex(of: $0.id) ?? Int.max }
-        return songs.filter { $0.lists?.contains(list.id) == true }.sorted { a, b in
-            let pa = pos(a), pb = pos(b)
-            if pa != pb { return pa < pb }
-            return Self.fold(a.title).localizedCompare(Self.fold(b.title)) == .orderedAscending
-        }
+        var pos: [String: Int] = [:]
+        for (i, id) in list.order.enumerated() where pos[id] == nil { pos[id] = i }
+        return songs.filter { $0.lists?.contains(list.id) == true }
+            .map { (s: $0, p: pos[$0.id] ?? Int.max, k: searchKey($0).byTitle) }
+            .sorted { a, b in a.p != b.p ? a.p < b.p : a.k.localizedCompare(b.k) == .orderedAscending }
+            .map(\.s)
+    }
+
+    /// Recomputes `visible`. Called when the songs, the lists or a filter change.
+    func refreshVisible() {
+        let ids = Set(songs.map(\.id))
+        if searchKeys.count > ids.count { searchKeys = searchKeys.filter { ids.contains($0.key) } }
+        let v = visibleSongs(ignoreQuery: false, computing: true)
+        if v != visible { visible = v }
     }
 
     /// The songs as the library shows them: the chosen list (in its order), the text searched and
     /// the chosen sort. The library and «previous / next» inside a song use it.
-    func visibleSongs(ignoreQuery: Bool = false) -> [Song] {
+    func visibleSongs(ignoreQuery: Bool = false, computing: Bool = false) -> [Song] {
+        if !ignoreQuery && !computing { return visible }
         let q = ignoreQuery ? "" : Self.fold(filter.jsTrim)
         let matching: ([Song]) -> [Song] = { rows in
-            q.isEmpty ? rows : rows.filter { Self.fold("\($0.title) \($0.artist)").contains(q) || Self.fold($0.body).contains(q) }
+            q.isEmpty ? rows : rows.filter { self.searchKey($0).text.contains(q) }
         }
         if let l = currentList { return matching(songs(of: l)) }
         let rows = matching(songs)
-        let key: (Song) -> String = sort == .artist ? { Self.fold("\($0.artist.isEmpty ? "~" : $0.artist) \($0.title)") } : { Self.fold($0.title) }
-        let stars = sort == .star
-        return rows.sorted { a, b in
-            if stars && a.star != b.star { return a.star }
-            return key(a).localizedCompare(key(b)) == .orderedAscending
-        }
+        let byArtist = sort == .artist, stars = sort == .star
+        return rows.map { (s: $0, k: byArtist ? searchKey($0).byArtist : searchKey($0).byTitle) }
+            .sorted { a, b in
+                if stars && a.s.star != b.s.star { return a.s.star }
+                return a.k.localizedCompare(b.k) == .orderedAscending
+            }
+            .map(\.s)
     }
 
     /// The previous and next song in the library order.
     func neighbours(_ id: String) -> (prev: Song?, next: Song?) {
-        var rows = visibleSongs()
+        var rows = visible
         if !rows.contains(where: { $0.id == id }) { rows = visibleSongs(ignoreQuery: true) }
         guard let i = rows.firstIndex(where: { $0.id == id }) else { return (nil, nil) }
         return (i > 0 ? rows[i - 1] : nil, i < rows.count - 1 ? rows[i + 1] : nil)

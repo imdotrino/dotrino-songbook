@@ -451,4 +451,27 @@ final class SongbookTests: XCTestCase {
             _ = m.visibleSongs()
         }
     }
+
+    /// The library computed in the model follows the songs and the filters, and a song's search
+    /// text is made again when the song changes.
+    @MainActor func testVisibleFollowsChanges() {
+        let m = AppModel()
+        m.songs = Self.many()
+        XCTAssertEqual(m.visible.count, 300)
+        m.filter = "Corazon"
+        let hits = m.visible.count
+        XCTAssertGreaterThan(hits, 0)
+        XCTAssertTrue(m.visible.allSatisfy { m.searchKey($0).text.contains("corazon") })
+        m.filter = "pajaro"
+        XCTAssertEqual(m.visible.count, 0)
+        m.songs[5].body += "\nun pájaro"
+        XCTAssertEqual(m.visible.map(\.id), ["many5"])
+        m.filter = ""
+        m.sort = .artist
+        XCTAssertEqual(m.visible.first?.artist, "Grupo 0")
+        m.songs[7].star = true
+        m.sort = .star
+        XCTAssertEqual(m.visible.first?.id, "many7")
+        XCTAssertEqual(m.neighbours("many7").next?.id, m.visible[1].id)
+    }
 }

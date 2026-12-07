@@ -122,7 +122,7 @@ struct LibraryView: View {
     @State private var ordering = false
     @State private var confirmingList = false
 
-    private var list: [Song] { m.visibleSongs() }
+    private var list: [Song] { m.visible }
 
     var body: some View {
         Group {
@@ -209,7 +209,7 @@ struct LibraryView: View {
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityIdentifier("song-item")
                         HStack(spacing: 0) {
-                        ListPicker(m: m, songId: s.id)
+                        ListPicker(m: m, songId: s.id, songLists: s.lists)
                         // The star: saved at once, no «Save».
                         Button { m.toggleStar(s.id) } label: {
                             Text(s.star ? "★" : "☆").font(.system(size: 22)).foregroundColor(s.star ? Self.gold : Palette.muted)

@@ -5,11 +5,13 @@ import SwiftUI
 struct ListPicker: View {
     @ObservedObject var m: AppModel
     let songId: String
+    /// The song's `lists` (from the row: no search through every song in each redraw).
+    let songLists: [String]?
     @State private var open = false
     @State private var name = ""
 
     private var inLists: [String] {
-        (m.songs.first { $0.id == songId }?.lists ?? []).filter { id in m.lists.contains { $0.id == id } }
+        (songLists ?? []).filter { id in m.lists.contains { $0.id == id } }
     }
 
     var body: some View {
