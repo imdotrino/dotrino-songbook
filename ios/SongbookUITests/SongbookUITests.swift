@@ -176,11 +176,14 @@ final class SongbookUITests: XCTestCase {
         let app = launch()
         let filter = app.textFields["library-filter"]
         XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        // The demo store keeps what other tests saved: count from what there is.
+        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 5))
+        let total = app.buttons.matching(identifier: "song-item").count
         filter.tap(); filter.typeText("zzzz")
         let clear = app.buttons["library-filter-clear"]
         XCTAssertTrue(clear.waitForExistence(timeout: 3), "no clear button")
         clear.tap()
-        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 2)
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, total)
 
         app.buttons["song-lists"].firstMatch.tap()
         let name = app.textFields["list-new-name"]
@@ -205,8 +208,10 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         confirm.tap()
         XCTAssertFalse(app.buttons["list-filter-Ensayo"].waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 2)
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, total)
 
+        // «Previous / next» follow the library as filtered: only the two demo songs.
+        filter.tap(); filter.typeText("canción")
         app.buttons["song-item"].firstMatch.tap()
         let first = app.staticTexts["Canción de prueba"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5))
@@ -222,5 +227,7 @@ final class SongbookUITests: XCTestCase {
         let auto = app.buttons["auto-start"]
         XCTAssertTrue(auto.exists)
         shot(app, "8-song-nav")
+        app.buttons["back"].tap()
+        app.buttons["library-filter-clear"].tap()
     }
 }
