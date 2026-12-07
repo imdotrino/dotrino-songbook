@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The tuner: the sound is analyzed on the device and is neither stored nor sent. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Optional: without a microphone the app works whole, only the tuner cannot listen. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
