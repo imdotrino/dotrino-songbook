@@ -8,8 +8,11 @@ import Foundation
 @MainActor
 final class AppModel: ObservableObject {
     enum Screen: Equatable { case library, song, edit, web }
-    /// How the library is sorted; `star` = starred first, then by title.
-    enum Sort: Equatable { case title, artist, star }
+    /// How the library is sorted (with «All»; a list and «★» go in their own order).
+    enum Sort: Equatable { case title, artist }
+    /// The «★» filter: the starred songs, in their own order like a list. That order is kept in
+    /// `songbook.lists` as one more entry with this id, which is not shown among the lists.
+    static let starred = "starred"
 
     /// What is being written or reviewed in the editor.
     struct Draft: Equatable {
@@ -29,6 +32,8 @@ final class AppModel: ObservableObject {
     @Published var songs: [Song] = [] { didSet { sortedAll = [:]; refreshVisible() } }
     /// Your lists, sorted by name.
     @Published var lists: [SongList] = [] { didSet { refreshVisible() } }
+    /// The order of the starred songs (the «★» filter).
+    @Published var starOrder: [String] = [] { didSet { refreshVisible() } }
     /// The list that filters the library (nil = all). Like a tab: it does not outlive the app.
     @Published var listFilter: String? { didSet { refreshVisible() } }
     /// The songs as the library shows them (list, search, sort). Computed here once per change of
@@ -130,15 +135,15 @@ final class AppModel: ObservableObject {
     func reboot() async {
         loop?.cancel(); syncTask?.cancel()
         store = nil; backup = nil; booted = false; noProfile = false; problem = nil
-        songs = []; lists = []; listFilter = nil; currentId = nil; draft = nil; screen = .library; topbarProfile = nil
+        songs = []; lists = []; starOrder = []; listFilter = nil; currentId = nil; draft = nil; screen = .library; topbarProfile = nil
         await boot()
     }
 
     private func reload() throws {
         guard let s = store else { return }
         songs = try s.listThread(Repo.songs).compactMap(Repo.song)
-        lists = Self.sorted(try s.listThread(Repo.lists).compactMap(Repo.list))
-        if let f = listFilter, !lists.contains(where: { $0.id == f }) { listFilter = nil }
+        setLists(try s.listThread(Repo.lists).compactMap(Repo.list))
+        if let f = listFilter, f != Self.starred, !lists.contains(where: { $0.id == f }) { listFilter = nil }
     }
 
     // MARK: the backup (silent, as in the PWA: the store does it)
@@ -274,8 +279,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// The star of a song in the library: saved at once.
-    func toggleStar(_ id: String) { patch(id) { $0.star.toggle() } }
+    /// The star of a song: saved at once. What is starred goes at the end of the «★» order.
+    func toggleStar(_ id: String) {
+        guard let s = songs.first(where: { $0.id == id }) else { return }
+        if !s.star && !starOrder.contains(id) { reorderList(Self.starred, starredSongs().map(\.id) + [id]) }
+        patch(id) { $0.star.toggle() }
+    }
 
     /// This device's view prefs: written at once, never to the store.
     func setView(_ f: (inout ViewPrefs) -> Void) {
@@ -328,12 +337,26 @@ extension AppModel {
         return k
     }
 
+    /// Splits what the lists thread holds: your lists, and the order of «★».
+    func setLists(_ all: [SongList]) {
+        starOrder = all.first { $0.id == Self.starred }?.order ?? []
+        lists = Self.sorted(all.filter { $0.id != Self.starred })
+    }
+
     /// The songs of a list in its order; those not in the order go last, by title.
     func songs(of list: SongList) -> [Song] {
+        inOrder(songs.filter { $0.lists?.contains(list.id) == true }, list.order)
+    }
+
+    /// The starred songs, in the order of «★».
+    func starredSongs() -> [Song] { inOrder(songs.filter(\.star), starOrder) }
+
+    /// In the saved order; the ones not in it go last, by title.
+    private func inOrder(_ picked: [Song], _ order: [String]) -> [Song] {
         var pos: [String: Int] = [:]
-        for (i, id) in list.order.enumerated() where pos[id] == nil { pos[id] = i }
+        for (i, id) in order.enumerated() where pos[id] == nil { pos[id] = i }
         var rows: [(s: Song, p: Int, k: String)] = []
-        for song in songs where song.lists?.contains(list.id) == true {
+        for song in picked {
             rows.append((s: song, p: pos[song.id] ?? Int.max, k: searchKey(song).byTitle))
         }
         rows.sort { a, b in
@@ -361,6 +384,7 @@ extension AppModel {
         let matching: ([Song]) -> [Song] = { rows in
             q.isEmpty ? rows : rows.filter { Self.contains(self.searchKey($0).text, q) }
         }
+        if listFilter == Self.starred { return matching(starredSongs()) }
         if let l = currentList { return matching(songs(of: l)) }
         return matching(sortedSongs(sort))
     }
@@ -375,16 +399,13 @@ extension AppModel {
     /// Every song in one sort (cached until the songs change).
     private func sortedSongs(_ sort: Sort) -> [Song] {
         if let done = sortedAll[sort] { return done }
-        let byArtist = sort == .artist, stars = sort == .star
+        let byArtist = sort == .artist
         var keyed: [(s: Song, k: String)] = []
         for song in songs {
             let k = searchKey(song)
             keyed.append((s: song, k: byArtist ? k.byArtist : k.byTitle))
         }
-        keyed.sort { a, b in
-            if stars && a.s.star != b.s.star { return a.s.star }
-            return a.k.localizedCompare(b.k) == .orderedAscending
-        }
+        keyed.sort { a, b in a.k.localizedCompare(b.k) == .orderedAscending }
         let out = keyed.map { $0.s }
         sortedAll[sort] = out
         return out
@@ -433,8 +454,16 @@ extension AppModel {
         patch(songId) { $0.lists = next.isEmpty ? nil : next }
     }
 
-    /// Saves a list's order.
+    /// Saves a list's order (or that of «★»).
     func reorderList(_ listId: String, _ songIds: [String]) {
+        if listId == Self.starred {
+            let now = Repo.now()
+            do {
+                _ = try saveList(SongList(id: Self.starred, name: "★", order: songIds, created: now, ts: now))
+                starOrder = songIds
+            } catch { print("songbook: reorder starred failed:", error); say(errorText(error)) }
+            return
+        }
         guard var l = lists.first(where: { $0.id == listId }) else { return }
         l.order = songIds
         do {

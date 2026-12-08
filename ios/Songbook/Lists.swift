@@ -87,36 +87,3 @@ func searchField(_ title: String, _ text: Binding<String>, id: String, onClear: 
     .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line2))
 }
-
-/// The library while a list is being reordered: its songs in one column, dragged by their handle.
-struct ListOrderView: View {
-    @ObservedObject var m: AppModel
-    let list: SongList
-    @State private var order: [String] = []
-
-    var body: some View {
-        List {
-            ForEach(order, id: \.self) { id in
-                if let s = m.songs.first(where: { $0.id == id }) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.title).font(.body.bold()).foregroundColor(Palette.text).lineLimit(1)
-                        Text(s.artist.isEmpty ? t("library.noArtist") : s.artist).font(.subheadline).foregroundColor(Palette.muted).lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(t("lists.dragHandle", ["title": s.title]))
-                    .accessibilityIdentifier("list-order-row")
-                    .listRowBackground(Palette.card)
-                }
-            }
-            .onMove { from, to in
-                order.move(fromOffsets: from, toOffset: to)
-                m.reorderList(list.id, order)
-            }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .environment(\.editMode, .constant(.active))
-        .onAppear { order = m.songs(of: list).map(\.id) }
-        .accessibilityIdentifier("list-order")
-    }
-}

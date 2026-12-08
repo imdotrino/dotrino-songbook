@@ -119,43 +119,38 @@ struct LibraryView: View {
     /// The star when it is on (the PWA's #e0a800).
     static let gold = Color(hex: 0xE0A800)
 
-    @State private var ordering = false
     @State private var confirmingList = false
+    /// While a row is dragged by its handle: the ids in their new order (nil = from the model).
+    @State private var order: [String]?
+    @State private var dragId: String?
+    @State private var dragFrom = 0
+    /// The height of a row plus the gap: how far a finger moves to pass one song.
+    @State private var rowStep: CGFloat = 62
 
     private var list: [Song] { m.visible }
 
+    /// A list or «★», no text searched and something to move: each row has its handle.
+    private var canOrder: Bool { m.listFilter != nil && m.filter.jsTrim.isEmpty && list.count > 1 }
+
     var body: some View {
-        Group {
-            if ordering, let l = m.currentList {
-                VStack(alignment: .leading, spacing: 8) {
-                    listChips
-                    HStack {
-                        Text(t("lists.orderHint")).font(.footnote).foregroundColor(Palette.muted)
-                        Spacer()
-                        Button(t("lists.doneOrdering")) { ordering = false }.buttonStyle(Pill(filled: true, small: true)).accessibilityIdentifier("list-reorder")
-                    }
-                    ListOrderView(m: m, list: l)
-                }.padding(14)
-            } else {
-                library
-            }
-        }
-        .onChange(of: m.listFilter) { _ in ordering = false }
+        library
+        .onChange(of: m.listFilter) { _ in order = nil; dragId = nil }
         .confirmationDialog(t("lists.deleteTitle", ["name": m.currentList?.name ?? ""]), isPresented: $confirmingList, titleVisibility: .visible) {
             Button(t("lists.deleteConfirm"), role: .destructive) { if let l = m.currentList { m.deleteList(l.id) } }.accessibilityIdentifier("list-delete-confirm")
             Button(t("song.cancel"), role: .cancel) {}
         } message: { Text(t("lists.deleteBody")) }
     }
 
-    /// «All» and one chip per list; with a list chosen, «Delete this list».
+    /// «All», «★» and one chip per list; with a list chosen, «Delete this list».
     @ViewBuilder private var listChips: some View {
-        if !m.lists.isEmpty {
+        if !m.songs.isEmpty {
             FlowLayout(spacing: 6, lineSpacing: 6) {
                 sortChip(t("lists.all"), on: m.listFilter == nil) { m.listFilter = nil }.accessibilityIdentifier("list-filter-all")
+                sortChip("★ " + t("library.byStar"), on: m.listFilter == AppModel.starred) { m.listFilter = AppModel.starred }.accessibilityIdentifier("list-filter-starred")
                 ForEach(m.lists) { l in
                     sortChip(l.name, on: m.listFilter == l.id) { m.listFilter = l.id }.accessibilityIdentifier("list-filter-\(l.name)")
                 }
-                if m.currentList != nil && !ordering {
+                if m.currentList != nil {
                     sortChip(t("lists.delete"), on: false) { confirmingList = true }.accessibilityIdentifier("list-delete")
                 }
             }.accessibilityElement(children: .contain).accessibilityIdentifier("list-filter")
@@ -163,7 +158,11 @@ struct LibraryView: View {
     }
 
     private var library: some View {
-        let rows = list
+        let ordered = canOrder
+        let rows: [Song] = order.map { ids in
+            let byId = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            return ids.compactMap { byId[$0] }
+        } ?? list
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
                 searchField(t("library.filter"), $m.filter, id: "library-filter")
@@ -175,12 +174,9 @@ struct LibraryView: View {
                 Button(t("tuner.open")) { m.tuner = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("open-tuner")
                 if !m.songs.isEmpty {
                     let count = Text(t("library.count", ["count": rows.count])).font(.footnote).foregroundColor(Palette.muted)
-                    if m.currentList != nil {
-                        // A list goes in its own order: «Reorder» instead of the sort chips.
-                        HStack {
-                            count; Spacer()
-                            sortChip(t("lists.order"), on: false) { ordering = true }.accessibilityIdentifier("list-reorder")
-                        }.padding(.top, 6)
+                    if m.listFilter != nil {
+                        // A list (or «★») goes in its own order: no sort chips.
+                        count.padding(.top, 6)
                     } else {
                         // One row when it fits; on a narrow phone the count goes above the sort chips.
                         ViewThatFits(in: .horizontal) {
@@ -190,6 +186,7 @@ struct LibraryView: View {
                     }
                 }
                 listChips
+                if ordered { Text(t("lists.orderHint")).font(.footnote).foregroundColor(Palette.muted) }
                 if m.songs.isEmpty {
                     Text(t("library.empty")).foregroundColor(Palette.muted).multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity).padding(.top, 40).padding(.horizontal, 16).accessibilityIdentifier("library-empty")
@@ -197,15 +194,16 @@ struct LibraryView: View {
                     Text(t("library.none")).foregroundColor(Palette.muted).frame(maxWidth: .infinity).padding(.top, 40)
                 }
                 ForEach(rows) { s in
+                    ZStack(alignment: .leading) {
                     ZStack(alignment: .trailing) {
                         Button { m.open(s.id) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(s.title).font(.body.bold()).foregroundColor(Palette.text).lineLimit(1)
                                 Text(s.artist.isEmpty ? t("library.noArtist") : s.artist).font(.subheadline).foregroundColor(Palette.muted).lineLimit(1)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 14).padding(.trailing, 88).padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, ordered ? 54 : 14).padding(.trailing, 88).padding(.vertical, 10)
                             .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(dragId == s.id ? Palette.accent : Palette.line, lineWidth: dragId == s.id ? 2 : 1))
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityIdentifier("song-item")
                         HStack(spacing: 0) {
@@ -220,6 +218,9 @@ struct LibraryView: View {
                         .accessibilityIdentifier("song-star")
                         }
                     }
+                    if ordered { handle(s, rows) }
+                    }
+                    .background(GeometryReader { g in Color.clear.onAppear { rowStep = g.size.height + 8 } })
                 }
             }.padding(14)
         }
@@ -234,7 +235,47 @@ struct LibraryView: View {
     @ViewBuilder private var sortChips: some View {
         sortChip(t("library.byTitle"), on: m.sort == .title) { m.sort = .title }.accessibilityIdentifier("sort-title")
         sortChip(t("library.byArtist"), on: m.sort == .artist) { m.sort = .artist }.accessibilityIdentifier("sort-artist")
-        sortChip("★ " + t("library.byStar"), on: m.sort == .star) { m.sort = .star }.accessibilityIdentifier("sort-star")
+    }
+
+    /// The handle of a row in a list: dragged straight away (no «Reorder» mode); with VoiceOver,
+    /// «move up / move down». The new order is saved when the finger lifts.
+    private func handle(_ s: Song, _ rows: [Song]) -> some View {
+        Image(systemName: "line.3.horizontal").font(.system(size: 18, weight: .semibold)).foregroundColor(Palette.muted)
+            .frame(width: 40, height: 40)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Palette.card2))
+            .padding(.leading, 6)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                .onChanged { g in
+                    if dragId == nil {
+                        let ids = rows.map(\.id)
+                        order = ids; dragId = s.id; dragFrom = ids.firstIndex(of: s.id) ?? 0
+                    }
+                    guard var ids = order, let id = dragId, let at = ids.firstIndex(of: id) else { return }
+                    let to = max(0, min(ids.count - 1, dragFrom + Int((g.translation.height / rowStep).rounded())))
+                    if to != at { ids.remove(at: at); ids.insert(id, at: to); order = ids }
+                }
+                .onEnded { _ in saveOrder() })
+            .accessibilityElement()
+            .accessibilityLabel(t("lists.dragHandle", ["title": s.title]))
+            .accessibilityIdentifier("list-handle")
+            .accessibilityAction(named: Text("↑")) { step(s.id, rows, -1) }
+            .accessibilityAction(named: Text("↓")) { step(s.id, rows, 1) }
+    }
+
+    private func step(_ id: String, _ rows: [Song], _ d: Int) {
+        var ids = rows.map(\.id)
+        guard let at = ids.firstIndex(of: id) else { return }
+        let to = at + d
+        guard to >= 0, to < ids.count else { return }
+        ids.remove(at: at); ids.insert(id, at: to)
+        order = ids
+        saveOrder()
+    }
+
+    private func saveOrder() {
+        if let ids = order, let f = m.listFilter { m.reorderList(f, ids) }
+        order = nil; dragId = nil
     }
 
     private func sortChip(_ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {

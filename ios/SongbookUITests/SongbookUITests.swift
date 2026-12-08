@@ -116,9 +116,10 @@ final class SongbookUITests: XCTestCase {
         let star = app.buttons["song-star"].firstMatch
         XCTAssertTrue(star.waitForExistence(timeout: 5))
         star.tap()
-        app.buttons["sort-star"].tap()
+        app.buttons["list-filter-starred"].tap()
         shot(app, "5-library-star")
-        star.tap()
+        app.buttons["song-star"].firstMatch.tap()
+        app.buttons["list-filter-all"].tap()
     }
 
     func testSearchOpenAndSave() {
@@ -213,8 +214,8 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 3))
         chip.tap()
         XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 1, "the list has one song")
-        XCTAssertTrue(app.buttons["list-reorder"].exists)
-        XCTAssertFalse(app.buttons["sort-star"].exists, "no sort chips with a list")
+        XCTAssertFalse(app.buttons["sort-artist"].exists, "no sort chips with a list")
+        XCTAssertFalse(app.otherElements["list-handle"].exists || app.images["list-handle"].exists, "no handle with one song")
         shot(app, "7-list-filter")
         app.buttons["list-delete"].tap()
         let confirm = app.buttons["list-delete-confirm"]
@@ -248,6 +249,63 @@ final class SongbookUITests: XCTestCase {
         app.buttons["library-filter-clear"].tap()
     }
 
+    /// «★» shows only the starred songs; their handles move them with no «Reorder» mode; and taking
+    /// away a star or a list survives starting the app again.
+    func testStarredOrderAndRemovalsSurvive() {
+        var app = launch()
+        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 10))
+        let filter = app.textFields["library-filter"]
+        // The two demo songs, starred (a run before may have left some on).
+        app.buttons["list-filter-starred"].tap()
+        while app.buttons.matching(identifier: "song-item").count > 0 { app.buttons["song-star"].firstMatch.tap() }
+        app.buttons["list-filter-all"].tap()
+        filter.tap(); filter.typeText("canción")
+        for star in app.buttons.matching(identifier: "song-star").allElementsBoundByIndex { star.tap() }
+        app.buttons["library-filter-clear"].tap()
+        app.buttons["list-filter-starred"].tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 2, "«★» shows only the starred songs")
+        XCTAssertFalse(app.buttons["sort-title"].exists, "no sort chips in «★»")
+        let handles = app.descendants(matching: .any).matching(identifier: "list-handle")
+        XCTAssertEqual(handles.count, 2, "each row has its handle")
+        let firstTitle = app.buttons.matching(identifier: "song-item").element(boundBy: 0).label
+        handles.element(boundBy: 1).press(forDuration: 0.1, thenDragTo: handles.element(boundBy: 0))
+        let moved = app.buttons.matching(identifier: "song-item").element(boundBy: 1).label
+        XCTAssertEqual(moved, firstTitle, "the dragged song went first")
+        shot(app, "9-starred-order")
+
+        // A list with one song, then the song taken out of it; and a star taken away.
+        app.buttons["list-filter-all"].tap()
+        app.buttons["list-filter-starred"].tap()
+        app.buttons["song-star"].firstMatch.tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 1)
+        app.terminate()
+        app = launch()
+        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["list-filter-starred"].tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 1, "the star taken away came back after starting again")
+        app.buttons["song-star"].firstMatch.tap()
+        app.buttons["list-filter-all"].tap()
+
+        // A list: tick it on a song, take it off, start again: still empty.
+        app.buttons["song-lists"].firstMatch.tap()
+        let name = app.textFields["list-new-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap(); name.typeText("Quitar")
+        app.buttons["list-new-add"].tap()
+        let opt = app.buttons["list-opt-Quitar"]
+        XCTAssertTrue(opt.waitForExistence(timeout: 3) && opt.isSelected)
+        opt.tap()
+        XCTAssertFalse(opt.isSelected)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.09)).tap()
+        app.terminate()
+        app = launch()
+        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["list-filter-Quitar"].tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 0, "the list taken away came back after starting again")
+        app.buttons["list-delete"].tap()
+        app.buttons["list-delete-confirm"].tap()
+    }
+
     /// The library with 300 songs (`-demo300`): how long changing the sort and typing a search take.
     func testLibrarySpeed300() {
         let app = launch(["-demo300"])
@@ -257,7 +315,8 @@ final class SongbookUITests: XCTestCase {
         let opts = XCTMeasureOptions(); opts.iterationCount = 5
         measure(metrics: [XCTClockMetric()], options: opts) {
             app.buttons["sort-artist"].tap()
-            app.buttons["sort-star"].tap()
+            app.buttons["list-filter-starred"].tap()
+            app.buttons["list-filter-all"].tap()
             app.buttons["sort-title"].tap()
             filter.tap(); filter.typeText("corazon")
             app.buttons["library-filter-clear"].tap()

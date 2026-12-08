@@ -445,7 +445,8 @@ final class SongbookTests: XCTestCase {
         m.songs = Self.many()
         let opts = XCTMeasureOptions(); opts.iterationCount = 5
         measure(metrics: [XCTClockMetric()], options: opts) {
-            for s in [AppModel.Sort.artist, .star, .title] { m.sort = s; _ = m.visibleSongs() }
+            for s in [AppModel.Sort.artist, .title] { m.sort = s; _ = m.visibleSongs() }
+            m.listFilter = AppModel.starred; _ = m.visibleSongs(); m.listFilter = nil
             for n in 1...7 { m.filter = String("corazon".prefix(n)); _ = m.visibleSongs() }
             m.filter = ""
             _ = m.visibleSongs()
@@ -473,8 +474,25 @@ final class SongbookTests: XCTestCase {
         m.sort = .artist
         XCTAssertEqual(m.visible.first?.artist, "Grupo 0")
         m.songs[7].star = true
-        m.sort = .star
-        XCTAssertEqual(m.visible.first?.id, "many7")
-        XCTAssertEqual(m.neighbours("many7").next?.id, m.visible[1].id)
+        m.songs[3].star = true
+        m.listFilter = AppModel.starred
+        XCTAssertEqual(Set(m.visible.map(\.id)), ["many3", "many7"], "«★» shows only the starred songs")
+        m.starOrder = ["many7", "many3"]
+        XCTAssertEqual(m.visible.map(\.id), ["many7", "many3"], "in the «★» order")
+        XCTAssertEqual(m.neighbours("many7").next?.id, "many3")
+        m.listFilter = nil
+    }
+
+    /// The order of «★» is a record of the lists thread that is not one of your lists; a field
+    /// written as null (the PWA does so for what is taken away) reads as absent.
+    @MainActor func testStarredRecordAndNulls() throws {
+        let m = AppModel()
+        m.setLists([SongList(id: AppModel.starred, name: "★", order: ["a", "b"], created: 1, ts: 1),
+                    SongList(id: "x", name: "Misa", order: [], created: 1, ts: 1)])
+        XCTAssertEqual(m.lists.map(\.id), ["x"])
+        XCTAssertEqual(m.starOrder, ["a", "b"])
+        let e = try JSON.parse(#"{"id":"s","title":"T","artist":"","body":"C","transpose":0,"speed":3,"created":1,"ts":2,"key":null,"instrument":null,"grips":null,"shapes":null,"source":null,"star":null,"lists":null}"#)
+        let song = try XCTUnwrap(Repo.song(e))
+        XCTAssertFalse(song.star); XCTAssertNil(song.lists); XCTAssertNil(song.key); XCTAssertNil(song.grips); XCTAssertNil(song.shapes); XCTAssertNil(song.source); XCTAssertNil(song.instrument)
     }
 }
