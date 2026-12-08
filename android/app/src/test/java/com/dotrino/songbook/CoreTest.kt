@@ -299,4 +299,17 @@ canción &amp; letra</pre></div>"""
         assertEquals(listOf("s", "t"), back["order"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertNull(SongData.listFrom(Json.parseToJsonElement("""{"id":"b","name":"","ts":1}""").jsonObject))
     }
+
+    /** The PWA writes what was removed as null (its store merges entries): read as absent. */
+    @Test fun nullsAreAbsent() {
+        val e = Json.parseToJsonElement("""{"id":"s","title":"T","artist":"","body":"C","transpose":0,"speed":3,"key":null,"instrument":null,"grips":null,"shapes":null,"source":null,"star":null,"lists":null,"created":1,"ts":2}""").jsonObject
+        val song = SongData.fromEntry(e)
+        assertEquals(false, song.star); assertNull(song.lists); assertNull(song.key); assertNull(song.instrument)
+        assertNull(song.grips); assertNull(song.shapes); assertNull(song.source)
+        val out = SongData.toEntry(song)
+        for (k in listOf("star", "lists", "key", "instrument", "grips", "shapes", "source")) assertNull(k, out[k])
+        // The order of «★» is a record of songbook.lists with the id «starred».
+        val star = SongData.listFrom(Json.parseToJsonElement("""{"id":"starred","name":"★","order":["s"],"created":1,"ts":2}""").jsonObject)!!
+        assertEquals(SongData.STARRED, star.id); assertEquals(listOf("s"), star.order)
+    }
 }

@@ -53,6 +53,8 @@ data class SongList(val id: String, val name: String, val order: List<String> = 
 object SongData {
     const val SONGS = "songbook.songs"
     const val LISTS = "songbook.lists"
+    /** The record of `songbook.lists` that keeps the order of the starred songs (the filter «★»); not a list. */
+    const val STARRED = "starred"
 
     /** List ids without repeats; null if none. */
     fun ids(v: kotlinx.serialization.json.JsonElement?): List<String>? =
