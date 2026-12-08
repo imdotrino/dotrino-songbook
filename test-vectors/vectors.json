@@ -1,4 +1,628 @@
 {
+ "shareCases": [
+  {
+   "name": "nuevas y repetidas",
+   "local": {
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra"
+     },
+     {
+      "id": "b",
+      "title": "Dos",
+      "artist": "Grupo",
+      "body": "[C]Dos la [G]letra",
+      "lists": [
+       "L1"
+      ]
+     }
+    ],
+    "lists": [
+     {
+      "id": "L1",
+      "name": "Misa",
+      "order": [
+       "b"
+      ]
+     }
+    ]
+   },
+   "payload": {
+    "t": "songbook.share",
+    "v": 1,
+    "nick": "Ana",
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra"
+     },
+     {
+      "id": "c",
+      "title": "Tres",
+      "artist": "Grupo",
+      "body": "[C]Tres la [G]letra"
+     }
+    ],
+    "lists": []
+   },
+   "ids": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "now": 1000,
+   "out": {
+    "addSongs": [
+     {
+      "id": "c",
+      "title": "Tres",
+      "artist": "Grupo",
+      "body": "[C]Tres la [G]letra",
+      "created": 1000,
+      "ts": 1000
+     }
+    ],
+    "addLists": [],
+    "updateLists": [],
+    "patchSongs": [],
+    "skipped": 1,
+    "copies": 0
+   }
+  },
+  {
+   "name": "mismo id, distinta: copia",
+   "local": {
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra"
+     }
+    ],
+    "lists": []
+   },
+   "payload": {
+    "t": "songbook.share",
+    "v": 1,
+    "nick": "",
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno cambiada",
+      "artist": "Grupo",
+      "body": "[C]Uno cambiada la [G]letra"
+     },
+     {
+      "id": "a2",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra\r\n"
+     }
+    ],
+    "lists": []
+   },
+   "ids": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "now": 1000,
+   "out": {
+    "addSongs": [
+     {
+      "id": "n1",
+      "title": "Uno cambiada",
+      "artist": "Grupo",
+      "body": "[C]Uno cambiada la [G]letra",
+      "created": 1000,
+      "ts": 1000
+     }
+    ],
+    "addLists": [],
+    "updateLists": [],
+    "patchSongs": [],
+    "skipped": 1,
+    "copies": 1
+   }
+  },
+  {
+   "name": "listas: por id, por nombre y nueva",
+   "local": {
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra"
+     },
+     {
+      "id": "b",
+      "title": "Dos",
+      "artist": "Grupo",
+      "body": "[C]Dos la [G]letra",
+      "lists": [
+       "L1"
+      ]
+     }
+    ],
+    "lists": [
+     {
+      "id": "L1",
+      "name": "Misa",
+      "order": [
+       "b"
+      ]
+     },
+     {
+      "id": "L2",
+      "name": "Fogáta",
+      "order": []
+     }
+    ]
+   },
+   "payload": {
+    "t": "songbook.share",
+    "v": 1,
+    "nick": "Ana",
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra"
+     },
+     {
+      "id": "b",
+      "title": "Dos",
+      "artist": "Grupo",
+      "body": "[C]Dos la [G]letra"
+     },
+     {
+      "id": "c",
+      "title": "Tres",
+      "artist": "Grupo",
+      "body": "[C]Tres la [G]letra"
+     },
+     {
+      "id": "d",
+      "title": "Cuatro",
+      "artist": "Grupo",
+      "body": "[C]Cuatro la [G]letra"
+     }
+    ],
+    "lists": [
+     {
+      "id": "L1",
+      "name": "Misa del domingo",
+      "order": [
+       "c",
+       "b"
+      ]
+     },
+     {
+      "id": "R9",
+      "name": "fogata",
+      "order": [
+       "a",
+       "d"
+      ]
+     },
+     {
+      "id": "R3",
+      "name": "Nueva",
+      "order": [
+       "d",
+       "c"
+      ]
+     }
+    ]
+   },
+   "ids": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "now": 1000,
+   "out": {
+    "addSongs": [
+     {
+      "id": "c",
+      "title": "Tres",
+      "artist": "Grupo",
+      "body": "[C]Tres la [G]letra",
+      "created": 1000,
+      "ts": 1000,
+      "lists": [
+       "L1",
+       "R3"
+      ]
+     },
+     {
+      "id": "d",
+      "title": "Cuatro",
+      "artist": "Grupo",
+      "body": "[C]Cuatro la [G]letra",
+      "created": 1000,
+      "ts": 1000,
+      "lists": [
+       "L2",
+       "R3"
+      ]
+     }
+    ],
+    "addLists": [
+     {
+      "id": "R3",
+      "name": "Nueva",
+      "order": [
+       "d",
+       "c"
+      ],
+      "created": 1000,
+      "ts": 1000
+     }
+    ],
+    "updateLists": [
+     {
+      "id": "L1",
+      "name": "Misa",
+      "order": [
+       "b",
+       "c"
+      ],
+      "ts": 1000
+     },
+     {
+      "id": "L2",
+      "name": "Fogáta",
+      "order": [
+       "a",
+       "d"
+      ],
+      "ts": 1000
+     }
+    ],
+    "patchSongs": [
+     {
+      "id": "a",
+      "lists": [
+       "L2"
+      ]
+     }
+    ],
+    "skipped": 2,
+    "copies": 0
+   }
+  },
+  {
+   "name": "nada nuevo no cambia nada",
+   "local": {
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra",
+      "lists": [
+       "L1"
+      ]
+     }
+    ],
+    "lists": [
+     {
+      "id": "L1",
+      "name": "Misa",
+      "order": [
+       "a"
+      ]
+     }
+    ]
+   },
+   "payload": {
+    "t": "songbook.share",
+    "v": 1,
+    "nick": "Ana",
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra"
+     }
+    ],
+    "lists": [
+     {
+      "id": "L1",
+      "name": "Misa",
+      "order": [
+       "a"
+      ]
+     }
+    ]
+   },
+   "ids": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "now": 1000,
+   "out": {
+    "addSongs": [],
+    "addLists": [],
+    "updateLists": [],
+    "patchSongs": [],
+    "skipped": 1,
+    "copies": 0
+   }
+  },
+  {
+   "name": "dos listas que llegan con el mismo nombre",
+   "local": {
+    "songs": [],
+    "lists": []
+   },
+   "payload": {
+    "t": "songbook.share",
+    "v": 1,
+    "nick": "Ana",
+    "songs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra"
+     },
+     {
+      "id": "b",
+      "title": "Dos",
+      "artist": "Grupo",
+      "body": "[C]Dos la [G]letra"
+     }
+    ],
+    "lists": [
+     {
+      "id": "R1",
+      "name": "Coro",
+      "order": [
+       "a"
+      ]
+     },
+     {
+      "id": "R2",
+      "name": "coro",
+      "order": [
+       "b"
+      ]
+     }
+    ]
+   },
+   "ids": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "now": 1000,
+   "out": {
+    "addSongs": [
+     {
+      "id": "a",
+      "title": "Uno",
+      "artist": "Grupo",
+      "body": "[C]Uno la [G]letra",
+      "created": 1000,
+      "ts": 1000,
+      "lists": [
+       "R1"
+      ]
+     },
+     {
+      "id": "b",
+      "title": "Dos",
+      "artist": "Grupo",
+      "body": "[C]Dos la [G]letra",
+      "created": 1000,
+      "ts": 1000,
+      "lists": [
+       "R1"
+      ]
+     }
+    ],
+    "addLists": [
+     {
+      "id": "R1",
+      "name": "Coro",
+      "order": [
+       "a",
+       "b"
+      ],
+      "created": 1000,
+      "ts": 1000
+     }
+    ],
+    "updateLists": [],
+    "patchSongs": [],
+    "skipped": 0,
+    "copies": 0
+   }
+  }
+ ],
+ "shareRead": [
+  {
+   "input": {
+    "t": "songbook.share",
+    "v": 1,
+    "nick": "Ana",
+    "songs": [
+     {
+      "id": "a",
+      "title": "T",
+      "body": "B",
+      "star": true,
+      "lists": [
+       "x"
+      ],
+      "extra": 1
+     }
+    ],
+    "lists": [
+     {
+      "id": "L",
+      "name": " Misa ",
+      "order": [
+       "a",
+       "a",
+       3,
+       ""
+      ]
+     }
+    ]
+   },
+   "out": {
+    "t": "songbook.share",
+    "v": 1,
+    "nick": "Ana",
+    "songs": [
+     {
+      "id": "a",
+      "title": "T",
+      "body": "B",
+      "artist": ""
+     }
+    ],
+    "lists": [
+     {
+      "id": "L",
+      "name": "Misa",
+      "order": [
+       "a"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "input": {
+    "t": "songbook.share",
+    "v": 2,
+    "songs": []
+   },
+   "out": null
+  },
+  {
+   "input": {
+    "t": "other",
+    "v": 1,
+    "songs": []
+   },
+   "out": null
+  },
+  {
+   "input": {
+    "t": "songbook.share",
+    "v": 1,
+    "songs": [
+     {
+      "id": "a",
+      "title": "T"
+     }
+    ]
+   },
+   "out": null
+  },
+  {
+   "input": {
+    "t": "songbook.share",
+    "v": 1,
+    "songs": [],
+    "lists": [
+     {
+      "id": "starred",
+      "name": "★",
+      "order": []
+     }
+    ]
+   },
+   "out": null
+  },
+  {
+   "input": {
+    "t": "songbook.share",
+    "v": 1,
+    "songs": [],
+    "lists": [
+     {
+      "id": "L",
+      "name": "  ",
+      "order": []
+     }
+    ]
+   },
+   "out": null
+  },
+  {
+   "input": "texto",
+   "out": null
+  },
+  {
+   "input": null,
+   "out": null
+  }
+ ],
+ "sharePrints": [
+  {
+   "song": {
+    "id": "a",
+    "title": " Uno ",
+    "artist": "Grupo",
+    "body": "[C] Uno  la [G]letra"
+   },
+   "print": "Uno\u0000Grupo\u0000[C] Uno  la [G]letra"
+  },
+  {
+   "song": {
+    "title": "T",
+    "body": "a\r\nb\rc\n  "
+   },
+   "print": "T\u0000\u0000a\nb\nc"
+  },
+  {
+   "song": {
+    "title": "T",
+    "artist": " X ",
+    "body": ""
+   },
+   "print": "T\u0000X\u0000"
+  }
+ ],
+ "listKeys": [
+  {
+   "name": "Misa",
+   "key": "misa"
+  },
+  {
+   "name": " FOGÁTA ",
+   "key": "fogata"
+  },
+  {
+   "name": "Ñandú",
+   "key": "nandu"
+  },
+  {
+   "name": "Canción de cuna",
+   "key": "cancion de cuna"
+  }
+ ],
  "chords": [
   {
    "name": "C",

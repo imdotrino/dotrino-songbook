@@ -11,6 +11,42 @@ import { parseText, splitName, parseGrips } from '../src/lib/importers.js'
 import { detectPitch, synth, noteOf, nearestString, createBandFilter, createChromatic, createStabilizer } from '../src/lib/tuner.js'
 import { INSTRUMENTS } from '../src/lib/voicing.js'
 import { spectrum, chroma as chromaOf, chordTemplate, createChordListener } from '../src/lib/listen.js'
+import { buildShare, readShare, mergeShare, songPrint, listKey } from '../src/lib/share.js'
+
+// Compartir cerca: casos de mezcla (lo que tiene el que recibe + lo que llega → lo que se añade).
+// `ids` son los ids nuevos que se van pidiendo, en orden, y `now` la hora.
+const song = (/** @type {string} */ id, /** @type {string} */ title, /** @type {Record<string, unknown>} */ extra = {}) => ({ id, title, artist: 'Grupo', body: `[C]${title} la [G]letra`, ...extra })
+const SHARE_CASES = [
+  { name: 'nuevas y repetidas',
+    local: { songs: [song('a', 'Uno'), song('b', 'Dos', { lists: ['L1'] })], lists: [{ id: 'L1', name: 'Misa', order: ['b'] }] },
+    incoming: { nick: 'Ana', songs: [song('a', 'Uno'), song('c', 'Tres', { star: true, lists: ['X'] })], lists: [] } },
+  { name: 'mismo id, distinta: copia',
+    local: { songs: [song('a', 'Uno')], lists: [] },
+    incoming: { nick: '', songs: [song('a', 'Uno cambiada'), song('a2', 'Uno', { body: '[C]Uno la [G]letra\r\n' })], lists: [] } },
+  { name: 'listas: por id, por nombre y nueva',
+    local: { songs: [song('a', 'Uno'), song('b', 'Dos', { lists: ['L1'] })], lists: [{ id: 'L1', name: 'Misa', order: ['b'] }, { id: 'L2', name: 'Fogáta', order: [] }] },
+    incoming: { nick: 'Ana', songs: [song('a', 'Uno'), song('b', 'Dos'), song('c', 'Tres'), song('d', 'Cuatro')], lists: [
+      { id: 'L1', name: 'Misa del domingo', order: ['c', 'b', 'zz'] },
+      { id: 'R9', name: ' fogata ', order: ['a', 'd'] },
+      { id: 'R3', name: 'Nueva', order: ['d', 'c', 'd'] },
+    ] } },
+  { name: 'nada nuevo no cambia nada',
+    local: { songs: [song('a', 'Uno', { lists: ['L1'] })], lists: [{ id: 'L1', name: 'Misa', order: ['a'] }] },
+    incoming: { nick: 'Ana', songs: [song('a', 'Uno')], lists: [{ id: 'L1', name: 'Misa', order: ['a'] }] } },
+  { name: 'dos listas que llegan con el mismo nombre',
+    local: { songs: [], lists: [] },
+    incoming: { nick: 'Ana', songs: [song('a', 'Uno'), song('b', 'Dos')], lists: [{ id: 'R1', name: 'Coro', order: ['a'] }, { id: 'R2', name: 'coro', order: ['b'] }] } },
+]
+const SHARE_READ = [
+  { t: 'songbook.share', v: 1, nick: 'Ana', songs: [{ id: 'a', title: 'T', body: 'B', star: true, lists: ['x'], extra: 1 }], lists: [{ id: 'L', name: ' Misa ', order: ['a', 'a', 3, ''] }] },
+  { t: 'songbook.share', v: 2, songs: [] },
+  { t: 'other', v: 1, songs: [] },
+  { t: 'songbook.share', v: 1, songs: [{ id: 'a', title: 'T' }] },
+  { t: 'songbook.share', v: 1, songs: [], lists: [{ id: 'starred', name: '★', order: [] }] },
+  { t: 'songbook.share', v: 1, songs: [], lists: [{ id: 'L', name: '  ', order: [] }] },
+  'texto',
+  null,
+]
 
 export const TARGETS = ['../test-vectors/vectors.json', '../android/app/src/test/resources/vectors.json', '../ios/SongbookTests/vectors.json']
 
@@ -172,7 +208,16 @@ export function build () {
   const listener = createChordListener(['C', 'G', 'Am', 'F'])
   const byName = Object.fromEntries(listenChroma.map((c) => [c.name, c.chroma]))
   const listenSeq = LISTEN_SEQ.map((name, i) => ({ chord: name, t: i * 150, out: listener.push(name ? byName[name] : null, i * 150) }))
-  return JSON.stringify({ chords, voicings, songs, texts, names, lines, grips, display, fixes, tuner, tunerBand: band, tunerReadings: readings, listenTemplates: templates, listenChroma, listenSong: ['C', 'G', 'Am', 'F'], listenSeq }, null, 1) + '\n'
+  const shareCases = SHARE_CASES.map((c) => {
+    const ids = ['n1', 'n2', 'n3', 'n4']
+    let i = 0
+    const payload = readShare(buildShare(c.incoming))
+    return { name: c.name, local: c.local, payload, ids, now: 1000, out: mergeShare(c.local, /** @type {any} */ (payload), { newId: () => ids[i++], now: 1000 }) }
+  })
+  const shareRead = SHARE_READ.map((input) => ({ input, out: readShare(input) }))
+  const sharePrints = [song('a', ' Uno '), { title: 'T', body: 'a\r\nb\rc\n  ' }, { title: 'T', artist: ' X ', body: '' }].map((s) => ({ song: s, print: songPrint(/** @type {any} */ (s)) }))
+  const listKeys = ['Misa', ' FOGÁTA ', 'Ñandú', 'Canción de cuna'].map((name) => ({ name, key: listKey(name) }))
+  return JSON.stringify({ shareCases, shareRead, sharePrints, listKeys, chords, voicings, songs, texts, names, lines, grips, display, fixes, tuner, tunerBand: band, tunerReadings: readings, listenTemplates: templates, listenChroma, listenSong: ['C', 'G', 'Am', 'F'], listenSeq }, null, 1) + '\n'
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

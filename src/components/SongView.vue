@@ -276,6 +276,7 @@ const confirming = ref(false)
       </div>
 
       <button class="btn small-btn" data-testid="open-tuner" @click="state.tuner = true">{{ t('tuner.open') }}</button>
+      <button class="btn small-btn" data-testid="share-song" @click="state.share = { mode: 'send', songId: song.id }">{{ t('share.shareSong') }}</button>
 
       <label class="group check">
         <input type="checkbox" :checked="state.look.diagrams" data-testid="toggle-diagrams" @change="setView({ diagrams: !state.look.diagrams })" />

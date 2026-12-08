@@ -7,7 +7,7 @@ Uso: [wiki.dotrino.com/apps/cancionero](https://wiki.dotrino.com/apps/cancionero
 Cancionero en `https://songbook.dotrino.com/`: acordes sobre la letra, transposición, diagramas
 para guitarra, ukelele y cuatro venezolano (los instrumentos que se ven valen para todas las
 canciones y se guardan en el aparato), afinador con el micrófono, desplazamiento automático (con
-la pantalla encendida, y que puede arrancar solo al oír los acordes de la canción), listas (las tuyas y las de estrella, ordenables arrastrando, con filtro y canción anterior y siguiente), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
+la pantalla encendida, y que puede arrancar solo al oír los acordes de la canción), listas (las tuyas y las de estrella, ordenables arrastrando, con filtro y canción anterior y siguiente), compartir cerca una canción, una lista o todo el cancionero (el que recibe acepta y se mezcla sin borrar nada; [`docs/compartir.md`](docs/compartir.md)), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
 búsqueda en Cifra Club, Ultimate Guitar y LaCuerda mediante una extensión del navegador.
 
 ## Piezas
@@ -19,7 +19,10 @@ búsqueda en Cifra Club, Ultimate Guitar y LaCuerda mediante una extensión del 
   `voicing.js` (digitaciones calculadas por búsqueda en el mástil, sin tablas copiadas),
   `importers.js` (smartChord, ChordPro, zip), `sources.js` (búsqueda y lectura de cada sitio),
   `tuner.js` (frecuencia por el método de McLeod, nota y cuerda; el sonido no sale del aparato),
-  `listen.js` (croma y plantillas de acordes para arrancar el desplazamiento al oír la canción).
+  `listen.js` (croma y plantillas de acordes para arrancar el desplazamiento al oír la canción),
+  `share.js` (el mensaje de compartir cerca y la mezcla sin borrar nada).
+- **Compartir cerca** (`src/services/share.js`): sellado con `@dotrino/proxy-client` y la
+  tarjeta como QR con `@dotrino/qr`; la conexión solo mientras la ventana está abierta.
 - **Extensión** (`extension/`, MV3, el mismo paquete para Chrome y Firefox, también Android):
   descarga páginas **solo** de los sitios de su lista y le pasa el HTML a la app; el botón
   «Enviar esta página a Songbook» manda la pestaña abierta (cualquier sitio). Lo que depende de

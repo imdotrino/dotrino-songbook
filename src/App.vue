@@ -14,6 +14,7 @@ import SongView from './components/SongView.vue'
 import Editor from './components/Editor.vue'
 import WebSearch from './components/WebSearch.vue'
 import Tuner from './components/Tuner.vue'
+import Share from './components/Share.vue'
 
 /** @type {import('vue').Ref<any>} */
 const topbar = ref(null)
@@ -38,6 +39,8 @@ useBackLayer(editingExisting)
 // El afinador se cierra con «volver» sin salir de la pantalla de debajo.
 const tunerOpen = computed({ get: () => state.tuner, set: (v) => { if (!v) state.tuner = false } })
 useBackLayer(tunerOpen)
+const shareOpen = computed({ get: () => !!state.share, set: (v) => { if (!v) state.share = null } })
+useBackLayer(shareOpen)
 
 /** @param {CustomEvent<{ lang: string }>} e */
 function onLang (e) {
@@ -135,6 +138,7 @@ onBeforeUnmount(() => { for (const off of offs) off() })
   </main>
 
   <Tuner v-if="state.tuner" />
+  <Share v-if="state.share" />
 
   <div v-if="state.toast" class="toast" :class="state.toast.kind" role="status" data-testid="toast">{{ state.toast.message }}</div>
 </template>

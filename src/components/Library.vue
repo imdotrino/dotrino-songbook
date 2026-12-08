@@ -87,6 +87,8 @@ async function onFiles (e) {
 const current = computed(() => state.lists.find((l) => l.id === state.listFilter) || null)
 const confirmingList = ref(false)
 
+const shareLabel = computed(() => (state.listFilter ? t('share.shareList') : t('share.shareAll')))
+
 function searchWeb () {
   state.webQuery = state.filter.trim()
   state.view = 'web'
@@ -102,6 +104,8 @@ function searchWeb () {
         <button class="btn" :disabled="importing" data-testid="song-import" @click="fileInput?.click()">{{ t('library.import') }}</button>
         <button class="btn" data-testid="web-search" @click="searchWeb">{{ t('library.web') }}</button>
         <button class="btn" data-testid="open-tuner" @click="state.tuner = true">{{ t('tuner.open') }}</button>
+        <button class="btn" data-testid="share-receive" @click="state.share = { mode: 'receive' }">{{ t('share.receive') }}</button>
+        <button v-if="state.songs.length" class="btn" data-testid="share-nearby" @click="state.share = { mode: 'send' }">{{ shareLabel }}</button>
       </div>
       <input ref="fileInput" type="file" multiple hidden accept=".zip,.sccrd,.cho,.chopro,.chordpro,.pro,.crd,.txt" data-testid="import-input" @change="onFiles" />
     </div>

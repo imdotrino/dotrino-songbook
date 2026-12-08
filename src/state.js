@@ -2,6 +2,7 @@
 import { reactive, toRaw } from 'vue'
 import { loadView, saveView } from './lib/view.js'
 import { listSongs, onSongsChanged, saveSong, saveMany, removeSong, makeSong, listLists, saveList, removeList } from './lib/repo.js'
+import { mergeShare } from './lib/share.js'
 import { readFiles, parseText } from './lib/importers.js'
 import { t, errorText } from './i18n.js'
 
@@ -38,6 +39,9 @@ export const state = reactive({
   view: 'library',
   /** El afinador, abierto encima de la pantalla que sea. */
   tuner: false,
+  /** Compartir cerca / Recibir, abierto encima (components/Share.vue). */
+  /** @type {{ mode: 'send' | 'receive', songId?: string } | null} */
+  share: null,
   /** @type {string | null} */
   currentId: null,
   /** @type {EditorDraft | null} */
@@ -202,6 +206,47 @@ export async function importFiles (files) {
     console.error('[songbook] import:', e)
     toast(t('importer.failed', { message: e instanceof Error ? e.message : String(e) }), 'error')
   }
+}
+
+// —— Compartir cerca ——
+
+/**
+ * Lo que se comparte desde donde estás: una canción, la lista (o «★») del filtro, o todo el
+ * cancionero. Sin el texto buscado: se comparte la lista entera, no lo que se ve filtrado.
+ * @param {string | null} [songId] una canción sola (desde la canción)
+ * @returns {{ kind: 'song' | 'list' | 'starred' | 'all', name: string, songs: Song[], lists: import('./lib/repo.js').SongList[] }}
+ */
+export function shareScope (songId = null) {
+  if (songId) {
+    const s = state.songs.find((x) => x.id === songId)
+    return { kind: 'song', name: s?.title || '', songs: s ? [s] : [], lists: [] }
+  }
+  const songs = visibleSongs({ ignoreQuery: true })
+  if (state.listFilter === STARRED) return { kind: 'starred', name: '', songs, lists: [] }
+  const list = state.lists.find((l) => l.id === state.listFilter)
+  if (list) return { kind: 'list', name: list.name, songs, lists: [{ ...list, order: songs.map((x) => x.id) }] }
+  return { kind: 'all', name: '', songs, lists: state.lists }
+}
+
+/**
+ * Mezcla lo recibido en tu biblioteca (lib/share.js): solo añade, nunca borra ni cambia lo tuyo.
+ * @param {import('./lib/share.js').SharePayload} incoming
+ */
+export async function acceptShare (incoming) {
+  const r = mergeShare({ songs: state.songs, lists: state.lists }, incoming, { newId: () => crypto.randomUUID(), now: Date.now() })
+  const songs = r.addSongs.map((x) => makeSong(/** @type {any} */ ({ ...x })))
+  if (songs.length) {
+    await saveMany(songs)
+    for (const x of songs) upsert(x)
+  }
+  let lists = state.lists
+  for (const l of [...r.addLists, ...r.updateLists]) {
+    const saved = await saveList(l)
+    lists = [...lists.filter((x) => x.id !== saved.id), saved]
+  }
+  state.lists = sortLists(lists)
+  for (const p of r.patchSongs) await patchSong(p.id, { lists: p.lists })
+  return { added: songs.length, copies: r.copies, skipped: r.skipped, lists: r.addLists.length + r.updateLists.length }
 }
 
 /** @param {Partial<import('./lib/view.js').ViewPrefs>} patch */
