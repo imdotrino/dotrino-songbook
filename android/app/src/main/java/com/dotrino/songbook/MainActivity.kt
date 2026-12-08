@@ -115,7 +115,52 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); if (booted) receive(intent) else pendingIntent = intent }
     override fun onResume() { super.onResume(); if (booted) { SongbookApp.syncSoon(0); syncAuto() } }
     override fun onPause() { stopScroll(); tuner?.pause(); stopAuto(); super.onPause() }
-    override fun onDestroy() { SongbookApp.onChange = null; stopScroll(); tuner?.close(); stopAuto(); scope.cancel(); super.onDestroy() }
+    override fun onDestroy() { SongbookApp.onChange = null; stopScroll(); tuner?.close(); shareSheet?.close(); stopAuto(); scope.cancel(); super.onDestroy() }
+
+    // ---------- share nearby ----------
+
+    private var shareSheet: ShareSheet? = null
+    /** The library's «Share nearby» button: its words follow the list filter. */
+    private var sharePill: TextView? = null
+
+    private fun shareLabel() = t(if (listFilter != null) "share.shareList" else "share.shareAll")
+
+    /** «Receive» (null) or «Share nearby» of one song ([songId]) or of what the library shows (the list, «★», or all). */
+    private fun openShare(send: Boolean, songId: String? = null) {
+        val p = SongbookApp.profile ?: return
+        shareSheet?.close()
+        val what: ShareSheet.Send? = if (!send) null else {
+            val one = songId?.let { id -> songs.firstOrNull { it.id == id } }
+            val list = lists.firstOrNull { it.id == listFilter }
+            val (rows, ls, line) = when {
+                one != null -> Triple(listOf(one), emptyList(), t("share.whatSong", "title" to one.title))
+                listFilter == STARRED -> starredSongs().let { Triple(it, emptyList<SongList>(), t("share.whatStarred", "count" to it.size)) }
+                list != null -> songsOf(list).let { r -> Triple(r, listOf(list.copy(order = r.map { it.id })), t("share.whatList", "name" to list.name, "count" to r.size)) }
+                else -> Triple(songs, lists, t("share.whatAll", "count" to songs.size))
+            }
+            ShareSheet.Send(line) { Share.build(p.name ?: "", rows, ls) }
+        }
+        shareSheet = ShareSheet(this, p, what, ::acceptShare) { shareSheet = null }.also { it.show() }
+    }
+
+    /** Merges what was accepted (lib/share.js): it only adds, never deletes or changes what is yours. */
+    private suspend fun acceptShare(p: Share.Payload): String {
+        val (localSongs, localLists) = withContext(Dispatchers.Main) { songs to lists }
+        val now = System.currentTimeMillis()
+        val r = Share.merge(
+            localSongs.map { Share.LocalSong(it.id, it.title, it.artist, it.body, it.lists) },
+            localLists.map { Share.LocalList(it.id, it.name, it.order, it.created, it.ts) },
+            p, { java.util.UUID.randomUUID().toString() }, now)
+        val added = r.addSongs.map(SongData::fromEntry)
+        if (added.isNotEmpty()) SongbookApp.saveMany(added)
+        for (l in r.addLists + r.updateLists) {
+            val prev = localLists.firstOrNull { it.id == l.id }
+            SongbookApp.saveList(SongList(l.id, l.name, l.order, l.created ?: prev?.created ?: now, now, prev?.raw))
+        }
+        for ((id, ls) in r.patchSongs) localSongs.firstOrNull { it.id == id }?.let { SongbookApp.save(it.copy(lists = ls, ts = now)) }
+        withContext(Dispatchers.Main) { refresh() }
+        return t("share.merged", "added" to added.size, "skipped" to r.skipped)
+    }
 
     // ---------- tuner ----------
 
@@ -133,6 +178,7 @@ class MainActivity : Activity() {
         val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (requestCode == TunerSheet.PERMISSION_REQUEST) tuner?.onPermission(granted)
         if (requestCode == AutoStart.PERMISSION_REQUEST) auto?.onPermission(granted)
+        if (requestCode == ShareSheet.REQ_BLUETOOTH || requestCode == ShareSheet.REQ_CAMERA) shareSheet?.onPermission(requestCode, granted)
     }
 
     // ---------- «back» ----------
@@ -250,7 +296,7 @@ class MainActivity : Activity() {
         popup = null
         val c = content ?: return
         c.removeAllViews()
-        libHead = null; headFor = null; songListView = null; songAdapter = null; orderHint = null; libEmpty = null; countLabel = null; groupsHost = null; songScroll = null; scrollerBar = null; songFrame = null; keyLabel = null; semisLabel = null; savePill = null; instBox = null; stripsHost = null; chordLabels.clear(); builtFrom = null
+        libHead = null; headFor = null; sharePill = null; songListView = null; songAdapter = null; orderHint = null; libEmpty = null; countLabel = null; groupsHost = null; songScroll = null; scrollerBar = null; songFrame = null; keyLabel = null; semisLabel = null; savePill = null; instBox = null; stripsHost = null; chordLabels.clear(); builtFrom = null
         when (v) {
             View_.LIBRARY -> c.addView(libraryView(), full())
             View_.SONG -> songView()?.let { c.addView(it, full()) } ?: run { view = View_.LIBRARY; c.addView(libraryView(), full()) }
@@ -325,6 +371,8 @@ class MainActivity : Activity() {
             addView(pill(t("library.web")) { webQuery = filter.trim(); groups = emptyList(); show(View_.WEB); if (webQuery.isNotEmpty()) search() }.apply { tag = "web-search" },
                 LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
             addView(pill(t("tuner.open")) { openTuner() }.apply { tag = "open-tuner" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
+            addView(pill(t("share.receive")) { openShare(false) }.apply { tag = "share-receive" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
+            addView(pill(shareLabel()) { if (songs.isNotEmpty()) openShare(true) }.apply { tag = "share-nearby"; sharePill = this }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8) })
         }.let { HorizontalScrollView(this@MainActivity).apply { isHorizontalScrollBarEnabled = false; addView(it) } }, top = 10)
         val head = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(px(10), 0, px(10), 0) }
         libHead = head
@@ -389,7 +437,7 @@ class MainActivity : Activity() {
         host.add(FlowLayout(this).apply {
             tag = "list-filter"; contentDescription = t("lists.filter"); setPadding(px(2), px(2), px(2), px(4))
             fun put(v: View) = addView(v, ViewGroup.MarginLayoutParams(WRAP, WRAP).apply { marginEnd = px(6); bottomMargin = px(6) })
-            fun pick(id: String?) { listFilter = id; paintLibHead(); refreshRows() }
+            fun pick(id: String?) { listFilter = id; sharePill?.text = shareLabel(); paintLibHead(); refreshRows() }
             put(chip(t("lists.all"), false) { pick(null) }.also { listChips[null] = it })
             put(chip("★ " + t("library.byStar"), false) { pick(STARRED) }.apply { tag = "list-filter-starred"; listChips[STARRED] = this })
             for (l in lists) put(chip(l.name, false) { pick(l.id) }.apply { tag = "list-filter:" + l.name; listChips[l.id] = this })
@@ -837,6 +885,7 @@ class MainActivity : Activity() {
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), px(12), px(2))
                 addView(chip(t("tuner.open"), false) { openTuner() }.apply { tag = "open-tuner" })
+                addView(chip(t("share.shareSong"), false) { openShare(true, s.id) }.apply { tag = "share-song" }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
             })
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), 0, px(2))

@@ -39,8 +39,8 @@ android {
         applicationId = "com.dotrino.songbook"
         minSdk = 31
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.1.22"
+        versionCode = 13
+        versionName = "0.1.23"
     }
 
     // La MISMA llave que la app de identidad (Play App Signing «misma llave que otra app»): su
@@ -76,5 +76,6 @@ android {
 
 dependencies {
     implementation("com.dotrino:dotrino-native")   // includeBuild de ../native/android
+    implementation("com.dotrino:dotrino-webrtc")   // «Compartir cerca»: el camino directo en la misma wifi (escalón 2)
     testImplementation("junit:junit:4.13.2")
 }

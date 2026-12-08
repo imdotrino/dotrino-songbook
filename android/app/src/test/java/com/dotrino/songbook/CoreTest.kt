@@ -312,4 +312,63 @@ canción &amp; letra</pre></div>"""
         val star = SongData.listFrom(Json.parseToJsonElement("""{"id":"starred","name":"★","order":["s"],"created":1,"ts":2}""").jsonObject)!!
         assertEquals(SongData.STARRED, star.id); assertEquals(listOf("s"), star.order)
     }
+
+    // ---- share nearby (src/lib/share.js) ----
+
+    private fun shareJson(m: Share.Merge): JsonObject {
+        fun list(l: Share.LocalList) = kotlinx.serialization.json.buildJsonObject {
+            put("id", JsonPrimitive(l.id)); put("name", JsonPrimitive(l.name))
+            put("order", JsonArray(l.order.map { JsonPrimitive(it) }))
+            l.created?.let { put("created", JsonPrimitive(it)) }; l.ts?.let { put("ts", JsonPrimitive(it)) }
+        }
+        return kotlinx.serialization.json.buildJsonObject {
+            put("addSongs", JsonArray(m.addSongs))
+            put("addLists", JsonArray(m.addLists.map(::list)))
+            put("updateLists", JsonArray(m.updateLists.map(::list)))
+            put("patchSongs", JsonArray(m.patchSongs.map { (id, ls) -> kotlinx.serialization.json.buildJsonObject { put("id", JsonPrimitive(id)); put("lists", JsonArray(ls.map { JsonPrimitive(it) })) } }))
+            put("skipped", JsonPrimitive(m.skipped)); put("copies", JsonPrimitive(m.copies))
+        }
+    }
+
+    /** Numbers compared by value (1000 and 1000.0 are the same), the rest as JSON. */
+    private fun norm(e: JsonElement): JsonElement = when (e) {
+        is JsonObject -> JsonObject(e.mapValues { norm(it.value) })
+        is JsonArray -> JsonArray(e.map(::norm))
+        is JsonPrimitive -> if (!e.isString && e !is JsonNull) e.content.toDoubleOrNull()?.let { JsonPrimitive(it) } ?: e else e
+        else -> e
+    }
+
+    @Test fun shareMerge() {
+        for (c in v["shareCases"]!!.jsonArray.map { it.jsonObject }) {
+            val name = s(c["name"])!!
+            val local = c["local"]!!.jsonObject
+            val songs = local["songs"]!!.jsonArray.map { it.jsonObject }.map { o ->
+                Share.LocalSong(s(o["id"])!!, s(o["title"])!!, s(o["artist"]) ?: "", s(o["body"])!!, (o["lists"] as? JsonArray)?.map { s(it)!! })
+            }
+            val lists = local["lists"]!!.jsonArray.map { it.jsonObject }.map { o ->
+                Share.LocalList(s(o["id"])!!, s(o["name"])!!, o["order"]!!.jsonArray.map { s(it)!! }, s(o["created"])?.toDouble()?.toLong(), s(o["ts"])?.toDouble()?.toLong())
+            }
+            val ids = c["ids"]!!.jsonArray.map { s(it)!! }.iterator()
+            val payload = Share.read(c["payload"])!!
+            val got = Share.merge(songs, lists, payload, { ids.next() }, c["now"]!!.jsonPrimitive.content.toLong())
+            assertEquals(name, norm(c["out"]!!), norm(shareJson(got)))
+        }
+    }
+
+    @Test fun shareRead() {
+        for (c in v["shareRead"]!!.jsonArray.map { it.jsonObject }) {
+            val want = c["out"]
+            val got = Share.read(c["input"])
+            if (want == null || want is JsonNull) assertNull(c["input"].toString(), got)
+            else assertEquals(c["input"].toString(), norm(want), norm(Share.toJson(got!!)))
+        }
+    }
+
+    @Test fun sharePrintsAndListKeys() {
+        for (c in v["sharePrints"]!!.jsonArray.map { it.jsonObject }) {
+            val so = c["song"]!!.jsonObject
+            assertEquals(s(c["print"]), Share.print(s(so["title"])!!, s(so["artist"]), s(so["body"])!!))
+        }
+        for (c in v["listKeys"]!!.jsonArray.map { it.jsonObject }) assertEquals(s(c["name"]), s(c["key"]), Share.listKey(s(c["name"])!!))
+    }
 }
