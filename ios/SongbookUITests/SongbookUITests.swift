@@ -184,6 +184,32 @@ final class SongbookUITests: XCTestCase {
         XCTAssertFalse(app.buttons["tuner-start"].waitForExistence(timeout: 2), "the tuner stays open")
     }
 
+    /// «Recibir» and «Compartir cerca» open their sheet and say what goes; the `-demo` store has
+    /// no profile, so they say plainly that it is needed (and ask for no permission).
+    func testShareSheets() {
+        let app = launch()
+        let receive = app.buttons["share-receive"]
+        XCTAssertTrue(receive.waitForExistence(timeout: 10))
+        receive.tap()
+        XCTAssertTrue(app.staticTexts["share-error"].waitForExistence(timeout: 5), "no message without a profile")
+        shot(app, "share-receive")
+        app.buttons["share-close"].tap()
+        XCTAssertTrue(app.buttons["share-nearby"].waitForExistence(timeout: 3))
+        app.buttons["share-nearby"].tap()
+        XCTAssertTrue(app.staticTexts["share-what"].waitForExistence(timeout: 5), "does not say what it sends")
+        XCTAssertFalse(app.buttons["share-scan"].isEnabled, "it can scan with no connection")
+        app.buttons["share-close"].tap()
+
+        app.buttons["song-item"].firstMatch.tap()
+        let song = app.buttons["share-song"]
+        XCTAssertTrue(song.waitForExistence(timeout: 5))
+        song.tap()
+        let what = app.staticTexts["share-what"]
+        XCTAssertTrue(what.waitForExistence(timeout: 5))
+        XCTAssertTrue(what.label.contains("Canción de prueba"), "it names the song: \(what.label)")
+        app.buttons["share-close"].tap()
+    }
+
     /// Clear the search, a list from a row (created in its menu), filter by it, delete it;
     /// inside a song: star, «next» and «previous», and the «Auto» button.
     func testListsClearAndNavigation() {

@@ -22,6 +22,7 @@ struct RootView: View {
         .task { await m.boot() }
         .onChange(of: scene) { phase in if phase == .active { m.syncSoon(0) } }
         .sheet(isPresented: $m.tuner) { TunerSheet(instrument: m.view.instruments.first ?? "guitar") }
+        .sheet(item: $m.share) { mode in ShareSheet(mode: mode, bluetooth: m.bluetooth).environmentObject(m) }
         .fullScreenCover(isPresented: Binding(get: { profileWeb != nil }, set: { if !$0 { profileWeb = nil } })) {
             if let u = profileWeb { DotrinoWebSheet(url: u) { profileWeb = nil; Task { await m.reboot() } } }
         }
@@ -171,7 +172,14 @@ struct LibraryView: View {
                     Button(t("library.import")) { picking = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-import")
                     Button(t("library.web")) { m.webQuery = m.filter.jsTrim; m.screen = .web }.buttonStyle(Pill(small: true)).accessibilityIdentifier("web-search")
                 }
-                Button(t("tuner.open")) { m.tuner = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("open-tuner")
+                HStack(spacing: 8) {
+                    Button(t("tuner.open")) { m.tuner = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("open-tuner")
+                    Button(t("share.receive")) { m.share = .receive }.buttonStyle(Pill(small: true)).accessibilityIdentifier("share-receive")
+                    if !m.songs.isEmpty {
+                        Button(t(m.listFilter == nil ? "share.shareAll" : "share.shareList")) { m.share = .send(songId: nil) }
+                            .buttonStyle(Pill(small: true)).accessibilityIdentifier("share-nearby")
+                    }
+                }
                 if !m.songs.isEmpty {
                     let count = Text(t("library.count", ["count": rows.count])).font(.footnote).foregroundColor(Palette.muted)
                     if m.listFilter != nil {

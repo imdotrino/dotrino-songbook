@@ -16,8 +16,8 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: P7G853375S
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: 0.1.22
-    CURRENT_PROJECT_VERSION: 10
+    MARKETING_VERSION: 0.1.23
+    CURRENT_PROJECT_VERSION: 11
 packages:
   DotrinoNative:
     path: ../native
@@ -32,6 +32,12 @@ targets:
         product: DotrinoNative
       - package: DotrinoNative
         product: DotrinoNativeUI
+      # «Compartir cerca» (ShareScreen.swift): el canal directo con quien está al lado (WebRTC en
+      # la misma red, Bluetooth) y anunciarse y buscar cerca.
+      - package: DotrinoNative
+        product: DotrinoNativeWebRTC
+      - package: DotrinoNative
+        product: DotrinoNativeBluetooth
     info:
       path: Songbook/Info.plist
       properties:
@@ -40,7 +46,11 @@ targets:
         CFBundleName: Dotrino Songbook
         # dotrino-native usa la cámara para leer el código de emparejar con la bóveda; sin el texto,
         # App Store Connect rechaza el binario (ITMS-90683). Inglés en en.lproj/InfoPlist.strings.
-        NSCameraUsageDescription: "Para escanear el código de emparejamiento de tu bóveda."
+        NSCameraUsageDescription: "Para escanear el código de «Recibir» de otra persona, o el de emparejamiento de tu bóveda."
+        # «Compartir cerca». Inglés en en.lproj/InfoPlist.strings.
+        NSBluetoothAlwaysUsageDescription: "Para encontrar a quien tiene «Recibir» abierto cerca de ti y mandarle canciones directamente."
+        NSLocalNetworkUsageDescription: "Para encontrar en tu red wifi a quien tiene «Recibir» abierto y mandarle canciones directamente."
+        NSBonjourServices: ["_dotrino._tcp"]
         # El afinador (Tuner.swift). Inglés en en.lproj/InfoPlist.strings.
         NSMicrophoneUsageDescription: "El afinador escucha la cuerda que tocas. El sonido se analiza en el iPhone y no se guarda ni se envía."
         # La versión sale de MARKETING_VERSION / CURRENT_PROJECT_VERSION (§16.3).

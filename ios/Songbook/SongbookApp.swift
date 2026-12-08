@@ -69,9 +69,13 @@ func t(_ key: String, _ vars: [String: Any] = [:]) -> String {
 
 /// A failure's words: the known code, or «Something failed: …».
 func errorText(_ e: Error) -> String {
-    let code: String? = (e as? Sources.FetchError)?.code ?? (e as? Zip.ZipError)?.code ?? (e as? SongbookError)?.code
-    if let code, I18n.has("errors.\(code)") { return t("errors.\(code)") }
+    if let code = errorCode(e), I18n.has("errors.\(code)") { return t("errors.\(code)") }
     return t("errors.other", ["message": "\(e)"])
+}
+
+/// The `code` of a failure, the app's or the pillar's (every error of dotrino-native carries one).
+func errorCode(_ e: Error) -> String? {
+    Mirror(reflecting: e).children.first { $0.label == "code" }?.value as? String
 }
 
 /// A failure of the app itself, with a code like the pillar's.

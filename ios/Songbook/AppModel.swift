@@ -1,4 +1,5 @@
 import DotrinoNative
+import DotrinoNativeBluetooth
 import DotrinoNativeUI
 import Foundation
 
@@ -56,6 +57,13 @@ final class AppModel: ObservableObject {
     @Published var sort: Sort = .title { didSet { if sort != oldValue { refreshVisible() } } }
     @Published var webQuery = ""
     @Published var topbarProfile: DotrinoTopbarProfile?
+    /// «Recibir» / «Compartir cerca», open (ShareScreen.swift).
+    @Published var share: ShareMode?
+    /// This phone's profile (nil in the `-demo` store): who shares and receives.
+    private(set) var profile: Profile?
+    /// THE BLUETOOTH of «Compartir cerca»: on only while that sheet is open (it tells whoever is
+    /// near that a Dotrino device is there). The first time, iOS asks for the permission.
+    let bluetooth = BluetoothDirect()
 
     private var store: DotrinoStore?
     private var backup: VaultBackup?
@@ -116,6 +124,7 @@ final class AppModel: ObservableObject {
             let account = (p.pid ?? "default").lowercased().replacingOccurrences(of: "[^a-z0-9-]", with: "-", options: .regularExpression)
             let s = try DotrinoStore(app: "songbook-" + account)
             store = s
+            profile = p
             if p.vault != nil { backup = VaultBackup(profile: p, store: s, owns: { $0 == Repo.songs || $0 == Repo.lists }) }
             topbarProfile = p.topbar
             try reload()
@@ -134,7 +143,7 @@ final class AppModel: ObservableObject {
     /// ANOTHER PROFILE (switched, created, adopted from the bar's menu): everything starts again.
     func reboot() async {
         loop?.cancel(); syncTask?.cancel()
-        store = nil; backup = nil; booted = false; noProfile = false; problem = nil
+        store = nil; backup = nil; profile = nil; share = nil; booted = false; noProfile = false; problem = nil
         songs = []; lists = []; starOrder = []; listFilter = nil; currentId = nil; draft = nil; screen = .library; topbarProfile = nil
         await boot()
     }
@@ -497,4 +506,52 @@ struct SongChanges: Equatable {
     var shapes: [String: String]?
 
     var isEmpty: Bool { transpose == nil && speed == nil && shapes == nil }
+}
+
+// MARK: «Compartir cerca» (docs/compartir.md)
+
+extension AppModel {
+    /// What «Compartir cerca» sends: the song, or what the library shows with its filter (a list
+    /// with its order, «★» as loose songs, or everything with every list).
+    func shareScope(_ songId: String?) -> ShareScope {
+        if let songId {
+            let s = songs.first { $0.id == songId }
+            return ShareScope(kind: .song, name: s?.title ?? "", songs: s.map { [$0] } ?? [], lists: [])
+        }
+        let picked = visibleSongs(ignoreQuery: true)
+        if listFilter == Self.starred { return ShareScope(kind: .starred, name: "", songs: picked, lists: []) }
+        if var l = currentList {
+            l.order = picked.map(\.id)
+            return ShareScope(kind: .list, name: l.name, songs: picked, lists: [l])
+        }
+        return ShareScope(kind: .all, name: "", songs: picked, lists: lists)
+    }
+
+    /// MERGES what was received (`Share.merge`): only adds, never deletes or changes what is yours.
+    func acceptShare(_ incoming: JSON) throws -> (added: Int, skipped: Int) {
+        let st = try need()
+        let r = Share.merge(localSongs: songs.map(Repo.entry), localLists: lists.map(Repo.listEntry), incoming: incoming,
+                            newId: { UUID().uuidString.lowercased() }, now: Repo.now())
+        var added = 0
+        for e in r.addSongs {
+            guard let song = Repo.song(e) else { continue }
+            try st.appendMessage(Repo.songs, Repo.entry(song))
+            upsert(song)
+            added += 1
+        }
+        var next = lists
+        for e in r.addLists + r.updateLists {
+            guard let l = Repo.list(e) else { continue }
+            let saved = try saveList(l)
+            next = next.filter { $0.id != saved.id } + [saved]
+        }
+        lists = Self.sorted(next)
+        for p in r.patchSongs {
+            guard let id = p["id"]?.string else { continue }
+            let ids = p["lists"]?.array?.compactMap(\.string) ?? []
+            patch(id) { $0.lists = ids.isEmpty ? nil : ids }
+        }
+        wrote()
+        return (added, r.skipped)
+    }
 }

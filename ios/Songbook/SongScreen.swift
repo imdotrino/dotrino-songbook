@@ -407,6 +407,7 @@ struct SongBody: View {
                 RoundButton(label: "A+", help: t("song.bigger"), id: "font-up") { font(0.1) }
             }
             Button(t("tuner.open")) { m.tuner = true }.buttonStyle(Pill(small: true)).accessibilityIdentifier("open-tuner")
+            Button(t("share.shareSong")) { m.share = .send(songId: song.id) }.buttonStyle(Pill(small: true)).accessibilityIdentifier("share-song")
             Toggle(isOn: Binding(get: { m.view.diagrams }, set: { v in m.setView { $0.diagrams = v } })) {
                 Text(t("song.diagrams")).foregroundColor(Palette.text)
             }.toggleStyle(.switch).tint(Palette.accent).fixedSize().accessibilityIdentifier("toggle-diagrams")
