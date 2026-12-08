@@ -70,6 +70,11 @@ class MainActivity : Activity() {
     private val starOrder get() = starList?.order ?: emptyList()
     /** The song being dragged by its handle (in a list or «★»). */
     private var draggingId: String? = null
+    /** The songs ticked in the library, to do something with all of them at once (only in memory). */
+    private val selected = LinkedHashSet<String>()
+    private var selectAllChip: TextView? = null
+    private var bulkBar: View? = null
+    private var bulkCount: TextView? = null
 
     private var content: FrameLayout? = null
     private var libHead: LinearLayout? = null
@@ -126,13 +131,14 @@ class MainActivity : Activity() {
     private fun shareLabel() = t(if (listFilter != null) "share.shareList" else "share.shareAll")
 
     /** «Receive» (null) or «Share nearby» of one song ([songId]) or of what the library shows (the list, «★», or all). */
-    private fun openShare(send: Boolean, songId: String? = null) {
+    private fun openShare(send: Boolean, songId: String? = null, songIds: Collection<String>? = null) {
         val p = SongbookApp.profile ?: return
         shareSheet?.close()
         val what: ShareSheet.Send? = if (!send) null else {
             val one = songId?.let { id -> songs.firstOrNull { it.id == id } }
             val list = lists.firstOrNull { it.id == listFilter }
             val (rows, ls, line) = when {
+                songIds != null -> songs.filter { it.id in songIds }.let { Triple(it, emptyList<SongList>(), t("share.whatSelection", "count" to it.size)) }
                 one != null -> Triple(listOf(one), emptyList(), t("share.whatSong", "title" to one.title))
                 listFilter == STARRED -> starredSongs().let { Triple(it, emptyList<SongList>(), t("share.whatStarred", "count" to it.size)) }
                 list != null -> songsOf(list).let { r -> Triple(r, listOf(list.copy(order = r.map { it.id })), t("share.whatList", "name" to list.name, "count" to r.size)) }
@@ -398,6 +404,7 @@ class MainActivity : Activity() {
         }, full())
         body.addView(muted("").apply { tag = "library-empty"; gravity = Gravity.CENTER_HORIZONTAL; setPadding(px(16), px(40), px(16), 0); visibility = View.GONE; libEmpty = this },
             FrameLayout.LayoutParams(MATCH, WRAP))
+        body.addView(bulkBarView(), FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
         addView(body, LinearLayout.LayoutParams(MATCH, 0, 1f))
         renderList()
     }
@@ -420,10 +427,11 @@ class MainActivity : Activity() {
         if (key == headFor && host.childCount > 0) { paintLibHead(); return }
         headFor = key
         host.removeAllViews()
-        sortChips.clear(); listChips.clear(); countLabel = null; sortRow = null; deleteChip = null; orderHint = null
+        sortChips.clear(); listChips.clear(); countLabel = null; sortRow = null; deleteChip = null; orderHint = null; selectAllChip = null
         if (songs.isEmpty()) return
         host.add(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; setPadding(px(4), px(6), px(4), px(4))
+            addView(chip("", false) { selectAll() }.apply { tag = "select-all"; selectAllChip = this }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(8) })
             addView(label("", 13f, col(R.color.n_muted)).apply { countLabel = this }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(LinearLayout(this@MainActivity).apply {
                 sortRow = this
@@ -471,18 +479,21 @@ class MainActivity : Activity() {
         if (songs.isEmpty()) {
             lv.visibility = View.GONE
             empty.text = t("library.empty"); empty.visibility = View.VISIBLE
+            selected.clear(); paintSelection()
             return
         }
         val rows = visibleSongs()
+        selected.retainAll(songs.map { it.id }.toSet())
         countLabel?.text = t("library.count", "count" to rows.size)
         val order = canOrder(rows.size)
         orderHint?.visibility = if (order) View.VISIBLE else View.GONE
         lv.visibility = View.VISIBLE
         songAdapter?.let { it.rows = rows.toMutableList(); it.ordered = order; it.notifyDataSetChanged() }
         empty.text = t("library.none"); empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+        paintSelection()
     }
 
-    private inner class Holder(val root: View, val row: LinearLayout, val handle: TextView, val title: TextView, val artist: TextView, val lists: TextView, val star: TextView) { var id = "" }
+    private inner class Holder(val root: View, val row: LinearLayout, val tick: android.widget.CheckBox, val handle: TextView, val title: TextView, val artist: TextView, val lists: TextView, val star: TextView) { var id = "" }
 
     /** The rows of the library, reused as they scroll (ViewHolder). */
     private inner class SongAdapter : android.widget.BaseAdapter() {
@@ -509,12 +520,17 @@ class MainActivity : Activity() {
             tag = "list-handle"; gravity = Gravity.CENTER; minWidth = px(40); minHeight = px(44); visibility = View.GONE
             setOnTouchListener { _, ev -> handleTouch(h.id, ev) }
         }
+        val tick = android.widget.CheckBox(this).apply {
+            tag = "song-tick"
+            setOnClickListener { if (isChecked) selected.add(h.id) else selected.remove(h.id); paintSelection() }
+        }
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             background = rounded(col(R.color.n_card), px(14), px(1), col(R.color.n_line))
-            setPadding(px(14), px(10), px(6), px(10))
+            setPadding(px(4), px(10), px(6), px(10))
             isClickable = true
             setOnClickListener { openSong(h.id) }
+            addView(tick)
             addView(handle)
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -528,7 +544,7 @@ class MainActivity : Activity() {
             setPadding(0, px(6), 0, 0)
             addView(row, FrameLayout.LayoutParams(MATCH, WRAP))
         }
-        h = Holder(root, row, handle, title, artist, listsBtn, star)
+        h = Holder(root, row, tick, handle, title, artist, listsBtn, star)
         root.tag = h
         return h
     }
@@ -538,7 +554,9 @@ class MainActivity : Activity() {
         h.row.tag = "song-item:" + s.id
         h.handle.visibility = if (ordered) View.VISIBLE else View.GONE
         h.handle.contentDescription = t("lists.dragHandle", "title" to s.title)
-        h.row.setPadding(px(if (ordered) 4 else 14), px(10), px(6), px(10))
+        h.row.setPadding(px(4), px(10), px(6), px(10))
+        h.tick.isChecked = s.id in selected
+        h.tick.contentDescription = t("bulk.select", "title" to s.title)
         liftRow(h, s.id == draggingId)
         h.title.text = s.title
         h.artist.text = s.artist.ifEmpty { t("library.noArtist") }
@@ -831,6 +849,7 @@ class MainActivity : Activity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(14), px(10), px(14), px(110)); tag = "song-view" }
 
         col.add(backRow())
+        col.add(label(browsingLine(s), 12.5f, col(R.color.n_muted)).apply { tag = "song-browsing"; setPadding(px(2), px(4), 0, 0) })
         val (prev, next) = neighbours(s)
         col.add(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -938,7 +957,7 @@ class MainActivity : Activity() {
         return frame
     }
 
-    private fun builtKey(s: Song): List<Any?> = listOf(s.id, s.title, s.artist, s.body, s.key, s.source, s.instrument, s.grips, look.fontScale, neighbours(s).let { (p, n) -> listOf(p?.id, p?.title, n?.id, n?.title) })
+    private fun builtKey(s: Song): List<Any?> = listOf(s.id, s.title, s.artist, s.body, s.key, s.source, s.instrument, s.grips, look.fontScale, neighbours(s).let { (p, n) -> listOf(p?.id, p?.title, n?.id, n?.title) }, browsingLine(s))
 
     /** The diagrams of the song's chords, one strip per instrument. */
     private fun renderStrips(s: Song, parsed: Parsed, tr: (String) -> String) {
@@ -995,7 +1014,7 @@ class MainActivity : Activity() {
                 background = rounded(col(R.color.n_card2), px(10))
                 addView(label(line.text, 13.5f * scale).apply { typeface = Typeface.MONOSPACE; setPadding(px(12), px(8), px(12), px(8)) })
             }
-            is Line.Lyric -> label(line.text, size).apply { setPadding(0, px(2), 0, px(2)) }
+            is Line.Lyric -> label(line.text, size).apply { typeface = Typeface.MONOSPACE; setPadding(0, px(2), 0, px(2)) }
             is Line.Pair -> segmentsView(s, index, line.segments, false, tr, size)
             is Line.Chords -> segmentsView(s, index, line.segments, true, tr, size)
         }
@@ -1015,6 +1034,8 @@ class MainActivity : Activity() {
                     val chord = if (i == 0) seg.chord else null
                     val shown = chord?.let { if (seg.ann) it else tr(it) }
                     addView(label(shown ?: "", size, col(if (seg.ann) R.color.n_muted else R.color.n_accent), bold = !seg.ann).apply {
+                        // Fixed width, as on paper: the chord falls right over its syllable.
+                        typeface = Typeface.create(Typeface.MONOSPACE, if (seg.ann) Typeface.NORMAL else Typeface.BOLD)
                         setPadding(0, 0, if (shown != null) px(size * 0.35f) else 0, 0)
                         if (chord != null && !seg.ann) {
                             isClickable = true
@@ -1022,7 +1043,7 @@ class MainActivity : Activity() {
                         }
                         if (only) setPadding(0, 0, px(size * 0.4f), 0)
                     })
-                    if (!only) addView(label(w, size).apply { setLineSpacing(0f, 1f) })
+                    if (!only) addView(label(w, size).apply { typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1f) })
                 })
             }
         }
@@ -1171,6 +1192,123 @@ class MainActivity : Activity() {
         val v = Math.round((look.fontScale + d).coerceIn(0.7, 2.0) * 10) / 10.0
         setLook(look.copy(fontScale = v))
         rebuildSong()
+    }
+
+    // ---------- several at once (the ticked songs) ----------
+
+    /** «Tick all»: the rows shown, or none if they were all ticked already. */
+    private fun selectAll() {
+        val ids = songAdapter?.rows?.map { it.id } ?: return
+        if (ids.isNotEmpty() && selected.containsAll(ids)) selected.removeAll(ids.toSet()) else selected.addAll(ids)
+        repaintTicks(); paintSelection()
+    }
+
+    /** Only the ticks of the rows on screen (the ListView reuses its rows; nothing is rebuilt). */
+    private fun repaintTicks() {
+        val lv = songListView ?: return
+        for (i in 0 until lv.childCount) (lv.getChildAt(i).tag as? Holder)?.let { it.tick.isChecked = it.id in selected }
+    }
+
+    /** «Tick all» (☐ none, ▣ some, ☑ all of the rows shown) and the bar of what to do with the ticked ones. */
+    private fun paintSelection() {
+        val ids = songAdapter?.rows?.map { it.id } ?: emptyList()
+        val n = ids.count { it in selected }
+        selectAllChip?.let { c ->
+            c.text = (if (n == 0) "☐ " else if (n == ids.size) "☑ " else "▣ ") + t("bulk.selectAll")
+            c.visibility = if (ids.isEmpty()) View.GONE else View.VISIBLE
+            markChip(c, n > 0)
+        }
+        val on = selected.isNotEmpty() && view == View_.LIBRARY
+        bulkBar?.visibility = if (on) View.VISIBLE else View.GONE
+        bulkCount?.text = t("bulk.selected", "count" to selected.size)
+        songListView?.let { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, px(if (on) 120 else 24)) }
+    }
+
+    private fun bulkBarView(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; tag = "bulk-bar"
+        background = rounded(col(R.color.n_card), px(16), px(1), col(R.color.n_line)); elevation = px(8).toFloat()
+        setPadding(px(12), px(8), px(12), px(10))
+        add(label("", 13f, col(R.color.n_muted)).apply { tag = "bulk-count"; bulkCount = this })
+        add(HorizontalScrollView(this@MainActivity).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(LinearLayout(this@MainActivity).apply {
+                fun put(v: View, first: Boolean = false) = addView(v, LinearLayout.LayoutParams(WRAP, WRAP).apply { if (!first) marginStart = px(8) })
+                put(pill(t("bulk.share"), filled = true) { openShare(true, songIds = selected.toList()) }.apply { tag = "bulk-share" }, first = true)
+                put(pill(t("bulk.addToList")) { bulkAddMenu() }.apply { tag = "bulk-add" })
+                put(pill(t("bulk.removeFromList")) { bulkRemoveMenu() }.apply { tag = "bulk-remove" })
+                put(pill(t("bulk.delete")) { confirmBulkDelete() }.apply { tag = "bulk-delete"; setTextColor(col(R.color.n_danger)) })
+                put(pill(t("bulk.clear")) { selected.clear(); repaintTicks(); paintSelection() }.apply { tag = "bulk-clear" })
+            })
+        }, top = 6)
+    }.let { bar -> FrameLayout(this).apply { setPadding(px(10), 0, px(10), px(10)); addView(bar); bulkBar = this; visibility = View.GONE } }
+
+    /** «Add to a list»: the lists, and a new one. */
+    private fun bulkAddMenu() {
+        val (dialog, body) = sheet(t("bulk.addToList"))
+        for (l in lists) body.add(pill(l.name) { dialog.dismiss(); addSelectedToList(l) }.apply { tag = "bulk-add-to:" + l.name }, top = 8, width = WRAP)
+        val name = field(t("lists.newPlaceholder")).apply { tag = "bulk-new-name"; filters = arrayOf(android.text.InputFilter.LengthFilter(60)) }
+        val add = pill(t("lists.add"), filled = true) {
+            createList((name.text ?: "").toString()) { l -> dialog.dismiss(); addSelectedToList(l) }
+        }.apply { tag = "bulk-new-add" }
+        body.add(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(name, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(add, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+        }, top = 14)
+        dialog.show()
+    }
+
+    /** The ticked songs into [l]: the ones already in it stay where they were; the rest go to the end. */
+    private fun addSelectedToList(l: SongList) {
+        val add = songs.filter { it.id in selected && l.id !in (it.lists ?: emptyList()) }
+        if (add.isNotEmpty()) {
+            val list = lists.firstOrNull { it.id == l.id } ?: l
+            reorderList(l.id, songsOf(list).map { it.id } + add.map { it.id })
+            for (s in add) patch(s) { it.copy(lists = (it.lists ?: emptyList()) + l.id) }
+        }
+        toast(t("bulk.added", "count" to add.size, "name" to l.name))
+        renderList()
+    }
+
+    /** «Remove from a list»: only the lists some ticked song is in. */
+    private fun bulkRemoveMenu() {
+        val inSome = songs.filter { it.id in selected }.flatMap { it.lists ?: emptyList() }.toSet()
+        val options = lists.filter { it.id in inSome }
+        if (options.isEmpty()) { toast(t("bulk.noLists")); return }
+        val (dialog, body) = sheet(t("bulk.removeFromList"))
+        for (l in options) body.add(pill(l.name) {
+            dialog.dismiss()
+            val out = songs.filter { it.id in selected && l.id in (it.lists ?: emptyList()) }
+            for (s in out) patch(s) { it.copy(lists = (it.lists!! - l.id).ifEmpty { null }) }
+            toast(t("bulk.removedFrom", "count" to out.size, "name" to l.name))
+            renderList()
+        }.apply { tag = "bulk-remove-from:" + l.name }, top = 8, width = WRAP)
+        dialog.show()
+    }
+
+    private fun confirmBulkDelete() {
+        val ids = selected.toList()
+        val (dialog, body) = sheet(t("bulk.deleteTitle", "count" to ids.size))
+        body.add(label(t("bulk.deleteBody"), 15f, col(R.color.n_muted)))
+        body.add(LinearLayout(this).apply {
+            gravity = Gravity.END
+            addView(pill(t("song.cancel")) { dialog.dismiss() })
+            addView(pill(t("bulk.deleteConfirm"), filled = true) {
+                dialog.dismiss()
+                scope.launch {
+                    var n = 0
+                    try { withContext(Dispatchers.IO) { for (id in ids) { SongbookApp.remove(id); n++ } } }
+                    catch (e: Exception) { toast(errorText(e)) }
+                    val gone = ids.take(n).toSet()
+                    songs = songs.filter { it.id !in gone }
+                    selected.removeAll(gone)
+                    if (n > 0) toast(t("bulk.deleted", "count" to n))
+                    renderList()
+                }
+            }.apply { tag = "bulk-delete-confirm"; background = rounded(col(R.color.n_danger), px(24)) },
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(10) })
+        }, top = 20)
+        dialog.show()
     }
 
     private fun confirmRemove(s: Song) {
@@ -1414,11 +1552,22 @@ class MainActivity : Activity() {
     private fun enable(v: View, on: Boolean) { v.isEnabled = on; v.isClickable = on; v.alpha = if (on) 1f else 0.4f }
 
     /** Previous and next in the library's order (the chosen list, the search); without the search if the song is not in it. */
-    private fun neighbours(s: Song): Pair<Song?, Song?> {
+    private fun neighbours(s: Song): Pair<Song?, Song?> = browsingRows(s).let { (rows, i) ->
+        (if (i > 0) rows[i - 1] else null) to (if (i >= 0 && i < rows.size - 1) rows[i + 1] else null)
+    }
+
+    /** The rows «previous / next» go through (the library's list, in its order) and where [s] is in them. */
+    private fun browsingRows(s: Song): Pair<List<Song>, Int> {
         var rows = visibleSongs()
         if (rows.none { it.id == s.id }) { val q = filter; filter = ""; rows = visibleSongs(); filter = q }
-        val i = rows.indexOfFirst { it.id == s.id }
-        return (if (i > 0) rows[i - 1] else null) to (if (i >= 0 && i < rows.size - 1) rows[i + 1] else null)
+        return rows to rows.indexOfFirst { it.id == s.id }
+    }
+
+    /** «Misa · 2 de 5», «★ Con estrella · 1 de 3» or «Todas tus canciones · 3 de 12»: the list you go through. */
+    private fun browsingLine(s: Song): String {
+        val name = if (listFilter == STARRED) "★ " + t("library.byStar") else lists.firstOrNull { it.id == listFilter }?.name ?: t("song.allSongs")
+        val (rows, i) = browsingRows(s)
+        return if (i >= 0) t("song.inList", "name" to name, "pos" to i + 1, "total" to rows.size) else name
     }
 
     private fun go(s: Song) {
