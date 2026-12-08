@@ -3,7 +3,7 @@
 import SearchField from './SearchField.vue'
 import ListPicker from './ListPicker.vue'
 import { computed, ref, watch } from 'vue'
-import { state, openSong, startEdit, importFiles, toggleStar, setListFilter, deleteList, visibleSongs, reorderList, STARRED } from '../state.js'
+import { state, openSong, startEdit, importFiles, toggleStar, setListFilter, deleteList, visibleSongs, reorderList, STARRED, toggleSelected, selectAll, addSongsToList, removeSongsFromList, deleteSongs, createList } from '../state.js'
 import { t } from '../i18n.js'
 
 const list = computed(() => visibleSongs())
@@ -69,6 +69,41 @@ async function save () {
   order.value = null
 }
 
+// —— Varias a la vez ——
+// Una casilla en cada canción y «Marcar todas» (las que se ven): con alguna marcada sale la barra
+// para compartirlas, meterlas o sacarlas de una lista, o eliminarlas.
+const selected = computed(() => state.selected.filter((id) => state.songs.some((s) => s.id === id)))
+const allTicked = computed(() => list.value.length > 0 && list.value.every((s) => state.selected.includes(s.id)))
+const someTicked = computed(() => !allTicked.value && list.value.some((s) => state.selected.includes(s.id)))
+/** @type {import('vue').Ref<'add' | 'remove' | null>} */
+const bulkMenu = ref(null)
+const bulkNewName = ref('')
+const confirmingBulk = ref(false)
+/** Las listas en las que está alguna marcada (para «Sacar de una lista»). */
+const listsOfSelected = computed(() => state.lists.filter((l) => selected.value.some((id) => state.songs.find((s) => s.id === id)?.lists?.includes(l.id))))
+/** @param {string} listId */
+async function bulkAdd (listId) {
+  bulkMenu.value = null
+  await addSongsToList(selected.value, listId)
+}
+async function bulkAddNew () {
+  const l = await createList(bulkNewName.value)
+  bulkNewName.value = ''
+  if (l) await bulkAdd(l.id)
+}
+/** @param {string} listId */
+async function bulkRemove (listId) {
+  bulkMenu.value = null
+  await removeSongsFromList(selected.value, listId)
+}
+function bulkShare () {
+  state.share = { mode: 'send', songIds: [...selected.value] }
+}
+async function bulkDelete () {
+  confirmingBulk.value = false
+  await deleteSongs([...selected.value])
+}
+
 /** @type {import('vue').Ref<HTMLInputElement | null>} */
 const fileInput = ref(null)
 const importing = ref(false)
@@ -125,12 +160,42 @@ function searchWeb () {
       <button v-if="current" class="del" data-testid="list-delete" @click="confirmingList = true">{{ t('lists.delete') }}</button>
     </div>
 
+    <div v-if="list.length" class="bulk" data-testid="bulk">
+      <label class="tick-all">
+        <input type="checkbox" :checked="allTicked" :indeterminate.prop="someTicked" data-testid="select-all" @change="selectAll(list.map((s) => s.id))" />
+        <span>{{ selected.length ? t('bulk.selected', { count: selected.length }) : t('bulk.selectAll') }}</span>
+      </label>
+      <template v-if="selected.length">
+        <button class="btn small-btn" data-testid="bulk-share" @click="bulkShare">{{ t('bulk.share') }}</button>
+        <div class="menu-wrap">
+          <button class="btn small-btn" data-testid="bulk-add" :aria-expanded="bulkMenu === 'add'" @click="bulkMenu = bulkMenu === 'add' ? null : 'add'">{{ t('bulk.addToList') }}</button>
+          <div v-if="bulkMenu === 'add'" class="menu card" data-testid="bulk-add-menu">
+            <button v-for="l in state.lists" :key="l.id" class="menu-item" :data-testid="'bulk-add-' + l.name" @click="bulkAdd(l.id)">{{ l.name }}</button>
+            <form class="menu-new" @submit.prevent="bulkAddNew">
+              <input v-model="bulkNewName" :placeholder="t('lists.newPlaceholder')" maxlength="60" data-testid="bulk-new-name" />
+              <button class="btn small-btn" :disabled="!bulkNewName.trim()" data-testid="bulk-new-add">{{ t('lists.add') }}</button>
+            </form>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button class="btn small-btn" data-testid="bulk-remove" :aria-expanded="bulkMenu === 'remove'" @click="bulkMenu = bulkMenu === 'remove' ? null : 'remove'">{{ t('bulk.removeFromList') }}</button>
+          <div v-if="bulkMenu === 'remove'" class="menu card" data-testid="bulk-remove-menu">
+            <button v-for="l in listsOfSelected" :key="l.id" class="menu-item" :data-testid="'bulk-remove-' + l.name" @click="bulkRemove(l.id)">{{ l.name }}</button>
+            <p v-if="!listsOfSelected.length" class="small muted">{{ t('bulk.noLists') }}</p>
+          </div>
+        </div>
+        <button class="btn small-btn danger" data-testid="bulk-delete" @click="confirmingBulk = true">{{ t('bulk.delete') }}</button>
+        <button class="btn small-btn" data-testid="bulk-clear" @click="state.selected = []">{{ t('bulk.clear') }}</button>
+      </template>
+    </div>
+
     <p v-if="!state.songs.length" class="muted center empty">{{ t('library.empty') }}</p>
     <p v-else-if="!list.length" class="muted center empty">{{ t('library.none') }}</p>
 
     <p v-if="canOrder" class="small muted">{{ t('lists.orderHint') }}</p>
     <ul ref="songsList" class="songs" :class="{ ordered: canOrder }" :data-testid="canOrder ? 'list-order' : undefined">
-      <li v-for="s in rows" :key="s.id" class="row" :class="{ dragging: dragging === s.id }">
+      <li v-for="s in rows" :key="s.id" class="row" :class="{ dragging: dragging === s.id, ticked: state.selected.includes(s.id) }">
+        <input type="checkbox" class="tick" :checked="state.selected.includes(s.id)" :aria-label="t('bulk.select', { title: s.title })" data-testid="song-tick" @change="toggleSelected(s.id)" />
         <button v-if="canOrder" type="button" class="handle" :aria-label="t('lists.dragHandle', { title: s.title })" :title="t('lists.dragHandle', { title: s.title })"
           data-testid="list-handle" @pointerdown="grab($event, s.id)" @pointermove="drag" @pointerup="drop" @pointercancel="drop" @keydown="keyMove($event, s.id)">⠿</button>
         <button class="item" data-testid="song-item" :data-song-id="s.id" @click="openSong(s.id)">
@@ -142,6 +207,17 @@ function searchWeb () {
           data-testid="song-star" @click="toggleStar(s.id)">{{ s.star ? '★' : '☆' }}</button>
       </li>
     </ul>
+
+    <div v-if="confirmingBulk" class="modal-back" @click.self="confirmingBulk = false">
+      <div class="modal card" role="dialog" aria-modal="true">
+        <h2>{{ t('bulk.deleteTitle', { count: selected.length }) }}</h2>
+        <p>{{ t('bulk.deleteBody') }}</p>
+        <div class="row end">
+          <button class="btn" @click="confirmingBulk = false">{{ t('song.cancel') }}</button>
+          <button class="btn danger" data-testid="bulk-delete-confirm" @click="bulkDelete">{{ t('bulk.deleteConfirm') }}</button>
+        </div>
+      </div>
+    </div>
 
     <div v-if="confirmingList && current" class="modal-back" @click.self="confirmingList = false">
       <div class="modal card" role="dialog" aria-modal="true">
@@ -172,9 +248,21 @@ function searchWeb () {
 .row .item { padding-right: 5rem; }
 .lists-pick { position: absolute; top: calc(50% - 1.1rem); right: 2.7rem; }
 .songs.ordered { grid-template-columns: 1fr; }
-.songs.ordered .item { padding-left: 3.2rem; }
+.row .item { padding-left: 2.6rem; }
+.songs.ordered .item { padding-left: 5.4rem; }
+.tick { position: absolute; top: 50%; left: .8rem; transform: translateY(-50%); width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--dt-accent); z-index: 1; cursor: pointer; }
+.row.ticked .item { border-color: var(--dt-accent); background: var(--dt-accent-soft); }
+.bulk { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .6rem; }
+.tick-all { display: inline-flex; align-items: center; gap: .5rem; padding: 0 .8rem; min-height: 2.2rem; cursor: pointer; font-size: .9rem; color: var(--dt-text-dim); }
+.tick-all input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--dt-accent); }
+.menu-wrap { position: relative; }
+.menu { position: absolute; top: calc(100% + .3rem); left: 0; z-index: 20; min-width: 14rem; display: flex; flex-direction: column; gap: .2rem; padding: .5rem; }
+.menu-item { text-align: left; font: inherit; background: none; border: 0; border-radius: 8px; padding: .45rem .6rem; color: var(--dt-text); cursor: pointer; }
+.menu-item:hover { background: var(--dt-accent-soft); }
+.menu-new { display: flex; gap: .3rem; margin-top: .3rem; }
+.menu-new input { flex: 1; min-width: 0; }
 .row.dragging .item { border-color: var(--dt-accent); box-shadow: var(--dt-shadow); }
-.handle { position: absolute; top: 50%; left: .4rem; transform: translateY(-50%); z-index: 1; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 10px; background: var(--dt-surface-2); color: var(--dt-text-dim); font-size: 1.3rem; cursor: grab; touch-action: none; }
+.handle { position: absolute; top: 50%; left: 2.6rem; transform: translateY(-50%); z-index: 1; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 10px; background: var(--dt-surface-2); color: var(--dt-text-dim); font-size: 1.3rem; cursor: grab; touch-action: none; }
 .handle:active { cursor: grabbing; }
 .lists { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .6rem; }
 .lists button { font: inherit; font-size: .85rem; border: 1px solid var(--dt-line); background: none; color: var(--dt-text-dim); border-radius: 999px; padding: .25rem .7rem; cursor: pointer; }

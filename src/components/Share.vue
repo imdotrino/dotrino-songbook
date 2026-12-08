@@ -11,7 +11,7 @@ import { openLink, closeLink, myCard, readCard, listen, sendShare } from '../ser
 import { getIdentity } from '../services/identity.js'
 
 const mode = computed(() => state.share?.mode)
-const scope = computed(() => (mode.value === 'send' ? shareScope(state.share?.songId || null) : null))
+const scope = computed(() => (mode.value === 'send' ? shareScope(state.share?.songId || null, state.share?.songIds || null) : null))
 
 /** 'connecting' | 'ready' | 'sending' | 'sent' | 'error' */
 const status = ref('connecting')
@@ -123,6 +123,7 @@ const what = computed(() => {
   if (s.kind === 'song') return t('share.whatSong', { title: s.name })
   if (s.kind === 'list') return t('share.whatList', { name: s.name, count: s.songs.length })
   if (s.kind === 'starred') return t('share.whatStarred', { count: s.songs.length })
+  if (s.kind === 'selection') return t('share.whatSelection', { count: s.songs.length })
   return t('share.whatAll', { count: s.songs.length })
 })
 </script>

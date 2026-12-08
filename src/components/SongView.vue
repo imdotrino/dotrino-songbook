@@ -404,7 +404,10 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .pill.opt:disabled { cursor: default; opacity: .7; }
 .pop-one { margin: 0 .75rem; display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .strip { display: flex; gap: .5rem; overflow-x: auto; padding: .25rem 0 .75rem; font-size: 1rem; }
-.sheet { line-height: 1.25; }
+/* La letra va en letra de molde de ancho fijo: cada carácter ocupa lo mismo y los acordes caen
+   justo sobre la sílaba, como en el papel. */
+.sheet { line-height: 1.25; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+.sheet .nav-songs, .sheet .source { font-family: var(--dt-font); }
 .section { font-size: .95em; color: var(--dt-accent); margin: 1em 0 .3em; font-family: var(--dt-font); }
 .blank { height: .8em; }
 .lyric { margin: .15em 0; white-space: pre-wrap; }
@@ -416,7 +419,7 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .only .seg { margin-right: .4em; }
 .chord-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .text { white-space: pre; }
-.tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; overflow-x: auto; background: var(--dt-surface-2); border-radius: 10px; padding: .5rem .75rem; margin: .4em 0; }
+.tab { font-size: .85em; overflow-x: auto; background: var(--dt-surface-2); border-radius: 10px; padding: .5rem .75rem; margin: .4em 0; }
 .nav-songs { display: flex; justify-content: space-between; gap: .75rem; margin-top: 2rem; }
 .nav-songs .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-btn:disabled { opacity: .4; cursor: default; }

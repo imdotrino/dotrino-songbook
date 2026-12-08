@@ -42,6 +42,8 @@ export const state = reactive({
   /** Compartir cerca / Recibir, abierto encima (components/Share.vue). */
   /** @type {{ mode: 'send' | 'receive', songId?: string } | null} */
   share: null,
+  /** Las canciones marcadas en la biblioteca para hacer algo con todas a la vez. @type {string[]} */
+  selected: [],
   /** @type {string | null} */
   currentId: null,
   /** @type {EditorDraft | null} */
@@ -214,9 +216,14 @@ export async function importFiles (files) {
  * Lo que se comparte desde donde estás: una canción, la lista (o «★») del filtro, o todo el
  * cancionero. Sin el texto buscado: se comparte la lista entera, no lo que se ve filtrado.
  * @param {string | null} [songId] una canción sola (desde la canción)
- * @returns {{ kind: 'song' | 'list' | 'starred' | 'all', name: string, songs: Song[], lists: import('./lib/repo.js').SongList[] }}
+ * @param {string[] | null} [songIds] las marcadas en la biblioteca
+ * @returns {{ kind: 'song' | 'list' | 'starred' | 'all' | 'selection', name: string, songs: Song[], lists: import('./lib/repo.js').SongList[] }}
  */
-export function shareScope (songId = null) {
+export function shareScope (songId = null, songIds = null) {
+  if (songIds) {
+    const songs = state.songs.filter((x) => songIds.includes(x.id))
+    return { kind: 'selection', name: '', songs, lists: [] }
+  }
   if (songId) {
     const s = state.songs.find((x) => x.id === songId)
     return { kind: 'song', name: s?.title || '', songs: s ? [s] : [], lists: [] }
@@ -453,4 +460,72 @@ function starredSongs () {
 function inOrder (rows, order) {
   const pos = (/** @type {Song} */ s) => { const i = order.indexOf(s.id); return i < 0 ? Infinity : i }
   return rows.sort((a, b) => (pos(a) - pos(b)) || foldOf(a).title.localeCompare(foldOf(b).title))
+}
+
+// —— Con varias a la vez (las marcadas en la biblioteca) ——
+
+/** @param {string} id */
+export function toggleSelected (id) {
+  state.selected = state.selected.includes(id) ? state.selected.filter((x) => x !== id) : [...state.selected, id]
+}
+
+/** @param {string[]} ids todas las que se ven, o ninguna si ya estaban todas */
+export function selectAll (ids) {
+  state.selected = ids.every((id) => state.selected.includes(id)) ? [] : [...ids]
+}
+
+/**
+ * Mete las marcadas en una lista (las que ya estaban se quedan donde estaban; las demás, al final).
+ * @param {string[]} ids @param {string} listId
+ */
+export async function addSongsToList (ids, listId) {
+  const list = state.lists.find((l) => l.id === listId)
+  if (!list) return
+  const add = ids.filter((id) => !state.songs.find((s) => s.id === id)?.lists?.includes(listId))
+  if (!add.length) return
+  await reorderList(listId, [...visibleSongsOf(list).map((x) => x.id), ...add])
+  for (const id of add) {
+    const s = state.songs.find((x) => x.id === id)
+    if (s) await patchSong(id, { lists: [...(s.lists || []), listId] })
+  }
+  toast(t('bulk.added', { count: add.length, name: list.name }))
+}
+
+/**
+ * Saca las marcadas de una lista (las canciones se quedan en tu biblioteca).
+ * @param {string[]} ids @param {string} listId
+ */
+export async function removeSongsFromList (ids, listId) {
+  const list = state.lists.find((l) => l.id === listId)
+  let n = 0
+  for (const id of ids) {
+    const s = state.songs.find((x) => x.id === id)
+    if (!s?.lists?.includes(listId)) continue
+    const next = s.lists.filter((x) => x !== listId)
+    await patchSong(id, { lists: next.length ? next : undefined })
+    n++
+  }
+  if (n) toast(t('bulk.removedFrom', { count: n, name: list?.name || '' }))
+}
+
+/**
+ * Borra las marcadas de tu biblioteca.
+ * @param {string[]} ids
+ */
+export async function deleteSongs (ids) {
+  let n = 0
+  for (const id of ids) {
+    try {
+      await removeSong(id)
+      n++
+    } catch (e) {
+      console.error('[songbook] remove:', e)
+      toast(errorText(e), 'error')
+      break
+    }
+  }
+  const gone = new Set(ids.slice(0, n))
+  state.songs = state.songs.filter((s) => !gone.has(s.id))
+  state.selected = state.selected.filter((id) => !gone.has(id))
+  if (n) toast(t('bulk.deleted', { count: n }))
 }
