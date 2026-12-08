@@ -1,7 +1,7 @@
 <script setup>
 // Una canción: acordes sobre la letra, transponer, instrumento, diagramas y desplazamiento solo.
 import { computed, ref, onBeforeUnmount, watch } from 'vue'
-import { state, currentSong, patchSong, editSong, deleteSong, setView, visibleSongs, openSong } from '../state.js'
+import { state, currentSong, patchSong, editSong, deleteSong, setView, visibleSongs, openSong, toggleStar } from '../state.js'
 import { parseSong, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
@@ -236,7 +236,7 @@ const confirming = ref(false)
         <button class="icon-btn" :disabled="!neighbours.next" :aria-label="t('song.next')" :title="t('song.next')" data-testid="song-next-top" @click="go(neighbours.next)">›</button>
         <ListPicker :song-id="song.id" align="left" />
         <button type="button" class="star" :class="{ on: song.star }" :aria-pressed="!!song.star" :aria-label="t('library.star')" :title="t('library.star')"
-          data-testid="song-view-star" @click="patchSong(song.id, { star: !song.star || undefined })">{{ song.star ? '★' : '☆' }}</button>
+          data-testid="song-view-star" @click="toggleStar(song.id)">{{ song.star ? '★' : '☆' }}</button>
         <button class="btn small-btn" data-testid="song-edit" @click="editSong(song)">{{ t('song.edit') }}</button>
         <button v-if="unsaved" class="btn primary small-btn" data-testid="song-save" @click="saveChanges">{{ t('song.save') }}</button>
         <button class="btn small-btn danger" data-testid="song-remove" @click="confirming = true">{{ t('song.remove') }}</button>

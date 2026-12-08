@@ -7,7 +7,7 @@ Uso: [wiki.dotrino.com/apps/cancionero](https://wiki.dotrino.com/apps/cancionero
 Cancionero en `https://songbook.dotrino.com/`: acordes sobre la letra, transposición, diagramas
 para guitarra, ukelele y cuatro venezolano (los instrumentos que se ven valen para todas las
 canciones y se guardan en el aparato), afinador con el micrófono, desplazamiento automático (con
-la pantalla encendida, y que puede arrancar solo al oír los acordes de la canción), listas (las tuyas, ordenables, con filtro y canción anterior y siguiente), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
+la pantalla encendida, y que puede arrancar solo al oír los acordes de la canción), listas (las tuyas y las de estrella, ordenables arrastrando, con filtro y canción anterior y siguiente), importación de smartChord (`.sccrd` sueltos o su zip de respaldo) y ChordPro, y
 búsqueda en Cifra Club, Ultimate Guitar y LaCuerda mediante una extensión del navegador.
 
 ## Piezas

@@ -3,43 +3,38 @@
 import SearchField from './SearchField.vue'
 import ListPicker from './ListPicker.vue'
 import { computed, ref, watch } from 'vue'
-import { state, openSong, startEdit, importFiles, patchSong, setListFilter, deleteList, visibleSongs, reorderList } from '../state.js'
+import { state, openSong, startEdit, importFiles, toggleStar, setListFilter, deleteList, visibleSongs, reorderList, STARRED } from '../state.js'
 import { t } from '../i18n.js'
 
 const list = computed(() => visibleSongs())
 
 // —— Ordenar una lista arrastrando ——
-// Con el filtro de una lista, «Ordenar» enseña sus canciones en una columna con un asa: se
-// arrastran (ratón o dedo) o se mueven con las flechas del teclado sobre el asa. Se guarda al soltar.
-const ordering = ref(false)
-/** @type {import('vue').Ref<string[]>} */
-const order = ref([])
-const orderRows = computed(() => order.value.map((id) => state.songs.find((s) => s.id === id)).filter((s) => !!s))
+// Con el filtro de una lista (o «★») y sin texto buscado, cada fila lleva un asa: se arrastra
+// (ratón o dedo) o se mueve con las flechas del teclado sobre el asa. Se guarda al soltar.
+const canOrder = computed(() => !!state.listFilter && !state.filter.trim() && list.value.length > 1)
+/** Los ids mientras se arrastra; null = las filas salen del estado. @type {import('vue').Ref<string[] | null>} */
+const order = ref(null)
+const rows = computed(() => order.value
+  ? order.value.map((id) => state.songs.find((s) => s.id === id)).filter((s) => !!s)
+  : list.value)
 /** @type {import('vue').Ref<HTMLUListElement | null>} */
-const orderList = ref(null)
+const songsList = ref(null)
 const dragging = ref(/** @type {string | null} */ (null))
-watch(() => state.listFilter, () => { ordering.value = false })
 
-function startOrdering () {
-  order.value = visibleSongs({ ignoreQuery: true }).map((s) => s.id)
-  ordering.value = true
-}
-function stopOrdering () {
-  ordering.value = false
-}
 /** @param {PointerEvent} e @param {string} id */
 function grab (e, id) {
   e.preventDefault()
   ;(/** @type {HTMLElement} */ (e.currentTarget)).setPointerCapture(e.pointerId)
+  order.value = list.value.map((s) => s.id)
   dragging.value = id
 }
 /** @param {PointerEvent} e */
 function drag (e) {
-  if (!dragging.value || !orderList.value) return
-  const rows = [...orderList.value.querySelectorAll('li')]
-  let to = rows.length - 1
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i].getBoundingClientRect()
+  if (!dragging.value || !songsList.value) return
+  const lis = [...songsList.value.querySelectorAll(':scope > li')]
+  let to = lis.length - 1
+  for (let i = 0; i < lis.length; i++) {
+    const r = lis[i].getBoundingClientRect()
     if (e.clientY < r.top + r.height / 2) { to = i; break }
   }
   move(dragging.value, to)
@@ -51,6 +46,7 @@ function drop () {
 }
 /** @param {string} id @param {number} to */
 function move (id, to) {
+  if (!order.value) return
   const from = order.value.indexOf(id)
   if (from < 0 || from === to) return
   const next = order.value.slice()
@@ -63,11 +59,14 @@ function keyMove (e, id) {
   const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
   if (!d) return
   e.preventDefault()
+  order.value = list.value.map((s) => s.id)
   move(id, order.value.indexOf(id) + d)
   save()
 }
-function save () {
-  if (state.listFilter) reorderList(state.listFilter, order.value)
+async function save () {
+  const ids = order.value
+  if (state.listFilter && ids) await reorderList(state.listFilter, ids)
+  order.value = null
 }
 
 /** @type {import('vue').Ref<HTMLInputElement | null>} */
@@ -109,20 +108,15 @@ function searchWeb () {
 
     <div v-if="state.songs.length" class="meta">
       <span class="muted small">{{ t('library.count', { count: list.length }) }}</span>
-      <div v-if="current" class="sort">
-        <button :class="{ on: ordering }" :aria-pressed="ordering" data-testid="list-reorder" @click="ordering ? stopOrdering() : startOrdering()">
-          {{ ordering ? t('lists.doneOrdering') : t('lists.order') }}
-        </button>
-      </div>
-      <div v-else class="sort" role="group">
+      <div v-if="!state.listFilter" class="sort" role="group">
         <button :class="{ on: state.sort === 'title' }" @click="state.sort = 'title'">{{ t('library.byTitle') }}</button>
         <button :class="{ on: state.sort === 'artist' }" @click="state.sort = 'artist'">{{ t('library.byArtist') }}</button>
-        <button :class="{ on: state.sort === 'star' }" data-testid="sort-star" @click="state.sort = 'star'">★ {{ t('library.byStar') }}</button>
       </div>
     </div>
 
-    <div v-if="state.lists.length" class="lists" role="group" :aria-label="t('lists.filter')" data-testid="list-filter">
+    <div v-if="state.songs.length" class="lists" role="group" :aria-label="t('lists.filter')" data-testid="list-filter">
       <button :class="{ on: !state.listFilter }" @click="setListFilter(null)">{{ t('lists.all') }}</button>
+      <button :class="{ on: state.listFilter === STARRED }" data-testid="list-filter-starred" @click="setListFilter(STARRED)">★ {{ t('library.byStar') }}</button>
       <button v-for="l in state.lists" :key="l.id" :class="{ on: state.listFilter === l.id }" :data-testid="'list-filter-' + l.name" @click="setListFilter(l.id)">{{ l.name }}</button>
       <button v-if="current" class="del" data-testid="list-delete" @click="confirmingList = true">{{ t('lists.delete') }}</button>
     </div>
@@ -130,27 +124,18 @@ function searchWeb () {
     <p v-if="!state.songs.length" class="muted center empty">{{ t('library.empty') }}</p>
     <p v-else-if="!list.length" class="muted center empty">{{ t('library.none') }}</p>
 
-    <template v-if="ordering">
-      <p class="small muted">{{ t('lists.orderHint') }}</p>
-      <ul ref="orderList" class="order" data-testid="list-order">
-        <li v-for="s in orderRows" :key="s.id" class="order-row" :class="{ dragging: dragging === s.id }" :data-song-id="s.id">
-          <button type="button" class="handle" :aria-label="t('lists.dragHandle', { title: s.title })" :title="t('lists.dragHandle', { title: s.title })"
-            data-testid="list-handle" @pointerdown="grab($event, s.id)" @pointermove="drag" @pointerup="drop" @pointercancel="drop" @keydown="keyMove($event, s.id)">⠿</button>
-          <span class="t">{{ s.title }}</span>
-          <span class="a muted small">{{ s.artist || t('library.noArtist') }}</span>
-        </li>
-      </ul>
-    </template>
-
-    <ul v-else class="songs">
-      <li v-for="s in list" :key="s.id" class="row">
+    <p v-if="canOrder" class="small muted">{{ t('lists.orderHint') }}</p>
+    <ul ref="songsList" class="songs" :class="{ ordered: canOrder }" :data-testid="canOrder ? 'list-order' : undefined">
+      <li v-for="s in rows" :key="s.id" class="row" :class="{ dragging: dragging === s.id }">
+        <button v-if="canOrder" type="button" class="handle" :aria-label="t('lists.dragHandle', { title: s.title })" :title="t('lists.dragHandle', { title: s.title })"
+          data-testid="list-handle" @pointerdown="grab($event, s.id)" @pointermove="drag" @pointerup="drop" @pointercancel="drop" @keydown="keyMove($event, s.id)">⠿</button>
         <button class="item" data-testid="song-item" :data-song-id="s.id" @click="openSong(s.id)">
           <span class="t">{{ s.title }}</span>
           <span class="a muted small">{{ s.artist || t('library.noArtist') }}</span>
         </button>
         <ListPicker class="lists-pick" :song-id="s.id" />
         <button type="button" class="star" :class="{ on: s.star }" :aria-pressed="!!s.star" :aria-label="t('library.star')" :title="t('library.star')"
-          data-testid="song-star" @click="patchSong(s.id, { star: !s.star || undefined })">{{ s.star ? '★' : '☆' }}</button>
+          data-testid="song-star" @click="toggleStar(s.id)">{{ s.star ? '★' : '☆' }}</button>
       </li>
     </ul>
 
@@ -182,11 +167,10 @@ function searchWeb () {
 .row { position: relative; }
 .row .item { padding-right: 5rem; }
 .lists-pick { position: absolute; top: calc(50% - 1.1rem); right: 2.7rem; }
-.order { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .4rem; }
-.order-row { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .6rem; align-items: center; background: var(--dt-surface); border: 1px solid var(--dt-line); border-radius: 14px; padding: .45rem .8rem .45rem .4rem; }
-.order-row .a { grid-column: 2; }
-.order-row.dragging { border-color: var(--dt-accent); box-shadow: var(--dt-shadow); }
-.handle { grid-row: span 2; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 10px; background: var(--dt-surface-2); color: var(--dt-text-dim); font-size: 1.3rem; cursor: grab; touch-action: none; }
+.songs.ordered { grid-template-columns: 1fr; }
+.songs.ordered .item { padding-left: 3.2rem; }
+.row.dragging .item { border-color: var(--dt-accent); box-shadow: var(--dt-shadow); }
+.handle { position: absolute; top: 50%; left: .4rem; transform: translateY(-50%); z-index: 1; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 10px; background: var(--dt-surface-2); color: var(--dt-text-dim); font-size: 1.3rem; cursor: grab; touch-action: none; }
 .handle:active { cursor: grabbing; }
 .lists { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .6rem; }
 .lists button { font: inherit; font-size: .85rem; border: 1px solid var(--dt-line); background: none; color: var(--dt-text-dim); border-radius: 999px; padding: .25rem .7rem; cursor: pointer; }

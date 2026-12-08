@@ -27,6 +27,9 @@ export const state = reactive({
   songs: [],
   /** @type {import('./lib/repo.js').SongList[]} */
   lists: [],
+  /** El orden de las canciones con estrella (el filtro «★»). */
+  /** @type {string[]} */
+  starOrder: [],
   /** La lista que filtra la biblioteca (null = todas). En `sessionStorage`, como una pestaña (§4). */
   listFilter: readListFilter(),
   /** Instrumentos, tamaño de letra y diagramas: de este aparato (`lib/view.js`). */
@@ -66,12 +69,12 @@ export async function boot () {
   try {
     const [songs, lists] = await Promise.all([listSongs(), listLists()])
     state.songs = songs
-    state.lists = sortLists(lists)
-    if (state.listFilter && !lists.some((l) => l.id === state.listFilter)) setListFilter(null)
+    setLists(lists)
+    if (state.listFilter && state.listFilter !== STARRED && !state.lists.some((l) => l.id === state.listFilter)) setListFilter(null)
     if (!unwatch) {
       unwatch = await onSongsChanged(() => {
         Promise.all([listSongs(), listLists()])
-          .then(([s, l]) => { state.songs = s; state.lists = sortLists(l) })
+          .then(([s, l]) => { state.songs = s; setLists(l) })
           .catch((e) => console.error('[songbook] reload after vault sync:', e))
       })
     }
@@ -215,6 +218,32 @@ export function reviewText (text, title = '') {
 
 // —— Listas ——
 
+/**
+ * El filtro «★»: las canciones con estrella, con su propio orden como una lista. Ese orden se
+ * guarda en el hilo de listas como un registro más con este id, que no sale entre las listas.
+ */
+export const STARRED = 'starred'
+
+/** @param {import('./lib/repo.js').SongList[]} all */
+function setLists (all) {
+  state.starOrder = all.find((l) => l.id === STARRED)?.order || []
+  state.lists = sortLists(all.filter((l) => l.id !== STARRED))
+}
+
+/**
+ * Pone o quita la estrella; lo que se marca va al final del orden de «★».
+ * @param {string} songId
+ */
+export function toggleStar (songId) {
+  const s = state.songs.find((x) => x.id === songId)
+  if (!s) return
+  if (!s.star && !state.starOrder.includes(songId)) {
+    const inOrder = starredSongs().map((x) => x.id)
+    reorderList(STARRED, [...inOrder, songId])
+  }
+  return patchSong(songId, { star: !s.star || undefined })
+}
+
 /** @param {import('./lib/repo.js').SongList[]} l */
 function sortLists (l) {
   return l.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
@@ -326,11 +355,11 @@ export function visibleSongs ({ ignoreQuery = false } = {}) {
   const q = ignoreQuery ? '' : fold(state.filter.trim())
   /** @param {Song[]} rows */
   const matching = (rows) => (q ? rows.filter((s) => foldOf(s).all.includes(q)) : rows)
+  if (state.listFilter === STARRED) return matching(starredSongs())
   if (list) return matching(visibleSongsOf(list))
   const rows = matching(state.songs.slice())
   const key = state.sort === 'artist' ? (/** @type {Song} */ s) => foldOf(s).artist : (/** @type {Song} */ s) => foldOf(s).title
-  const stars = state.sort === 'star'
-  return rows.sort((a, b) => (stars ? Number(!!b.star) - Number(!!a.star) : 0) || key(a).localeCompare(key(b)))
+  return rows.sort((a, b) => key(a).localeCompare(key(b)))
 }
 
 /**
@@ -338,6 +367,16 @@ export function visibleSongs ({ ignoreQuery = false } = {}) {
  * @param {string} listId @param {string[]} songIds
  */
 export async function reorderList (listId, songIds) {
+  if (listId === STARRED) {
+    state.starOrder = songIds
+    try {
+      await saveList({ id: STARRED, name: '★', order: songIds })
+    } catch (e) {
+      console.error('[songbook] reorder starred:', e)
+      toast(errorText(e), 'error')
+    }
+    return
+  }
   const list = state.lists.find((l) => l.id === listId)
   if (!list) return
   try {
@@ -354,7 +393,19 @@ export async function reorderList (listId, songIds) {
  * @param {import('./lib/repo.js').SongList} list
  */
 function visibleSongsOf (list) {
-  const pos = (/** @type {Song} */ s) => { const i = list.order.indexOf(s.id); return i < 0 ? Infinity : i }
-  return state.songs.filter((s) => s.lists?.includes(list.id))
-    .sort((a, b) => (pos(a) - pos(b)) || foldOf(a).title.localeCompare(foldOf(b).title))
+  return inOrder(state.songs.filter((s) => s.lists?.includes(list.id)), list.order)
+}
+
+/** Las canciones con estrella, en el orden de «★». */
+function starredSongs () {
+  return inOrder(state.songs.filter((s) => s.star), state.starOrder)
+}
+
+/**
+ * En el orden guardado; las que no están en él, al final por título.
+ * @param {Song[]} rows @param {string[]} order
+ */
+function inOrder (rows, order) {
+  const pos = (/** @type {Song} */ s) => { const i = order.indexOf(s.id); return i < 0 ? Infinity : i }
+  return rows.sort((a, b) => (pos(a) - pos(b)) || foldOf(a).title.localeCompare(foldOf(b).title))
 }

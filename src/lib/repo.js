@@ -163,11 +163,18 @@ export async function removeSong (id) {
 }
 
 /**
- * Datos planos para el almacén: sin campos vacíos y sin los proxies reactivos de Vue (las
+ * Datos planos para el almacén: lo vacío como null (ver abajo) y sin los proxies reactivos de Vue (las
  * digitaciones son un array dentro de la canción, y un proxy no se puede mandar al iframe del
  * almacén: «DataCloneError»). JSON copia todo a fondo y deja fuera los `undefined`.
  * @param {Song} s
  */
 function strip (s) {
-  return /** @type {import('@dotrino/store').ThreadEntry} */ (JSON.parse(JSON.stringify(s)))
+  const plain = JSON.parse(JSON.stringify(s))
+  // El almacén MEZCLA la entrada con la que ya había (`appendMessage`): un campo que falta se
+  // queda con lo viejo. Lo que se quita (la estrella, las listas, una digitación) va como null.
+  for (const k of OPTIONAL) if (!(k in plain)) plain[k] = null
+  return /** @type {import('@dotrino/store').ThreadEntry} */ (plain)
 }
+
+/** Los campos de la canción que pueden quitarse. */
+const OPTIONAL = /** @type {const} */ (['key', 'instrument', 'grips', 'shapes', 'source', 'star', 'lists'])
