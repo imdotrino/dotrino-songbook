@@ -1422,7 +1422,29 @@ class MainActivity : Activity() {
         }
         val pop = android.widget.PopupWindow(box, WRAP, WRAP, true).apply {
             elevation = px(8).toFloat(); isOutsideTouchable = true
-            setOnDismissListener { after() }
+            inputMethodMode = android.widget.PopupWindow.INPUT_METHOD_NEEDED
+        }
+        // Se coloca a mano: debajo del botón si cabe y si no encima, siempre dentro de lo que se
+        // ve de la ventana. Al abrirse el teclado (la ventana se achica, adjustResize) o al crecer
+        // el desplegable se vuelve a colocar: en las filas de abajo el teclado lo tapaba.
+        var placed = -1 to -1
+        fun place(update: Boolean) {
+            box.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            val w = maxOf(box.width, box.measuredWidth); val h = box.measuredHeight
+            val frame = android.graphics.Rect(); anchor.getWindowVisibleDisplayFrame(frame)
+            val a = IntArray(2); anchor.getLocationOnScreen(a)
+            val x = (a[0] + anchor.width - w).coerceIn(frame.left, maxOf(frame.left, frame.right - w))
+            val below = a[1] + anchor.height
+            val y = if (below + h <= frame.bottom) below else minOf(a[1] - h, frame.bottom - h).coerceAtLeast(frame.top)
+            if (update && placed == (x to y)) return
+            placed = x to y
+            if (update) pop.update(x, y, -1, -1) else pop.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
+        }
+        val relayout = android.view.ViewTreeObserver.OnGlobalLayoutListener { if (pop.isShowing) place(true) }
+        pop.setOnDismissListener {
+            anchor.viewTreeObserver.removeOnGlobalLayoutListener(relayout)
+            box.viewTreeObserver.removeOnGlobalLayoutListener(relayout)
+            after()
         }
         fun render() {
             box.removeAllViews()
@@ -1449,7 +1471,9 @@ class MainActivity : Activity() {
             }, top = 6)
         }
         render()
-        pop.showAsDropDown(anchor, 0, 0, Gravity.END)
+        place(false)
+        anchor.viewTreeObserver.addOnGlobalLayoutListener(relayout)
+        box.viewTreeObserver.addOnGlobalLayoutListener(relayout)
     }
 
     /** A new list (or the one with that name, ignoring case). */

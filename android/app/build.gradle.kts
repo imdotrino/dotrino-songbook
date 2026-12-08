@@ -39,7 +39,7 @@ android {
         applicationId = "com.dotrino.songbook"
         minSdk = 31
         targetSdk = 36
-        versionCode = 11
+        versionCode = 12
         versionName = "0.1.22"
     }
 
