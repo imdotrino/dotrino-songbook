@@ -1,7 +1,7 @@
 <script setup>
 // Una canción: acordes sobre la letra, transponer, instrumento, diagramas y desplazamiento solo.
 import { computed, ref, onBeforeUnmount, watch } from 'vue'
-import { state, currentSong, patchSong, editSong, deleteSong, setView, visibleSongs, openSong, toggleStar } from '../state.js'
+import { state, currentSong, patchSong, editSong, deleteSong, setView, visibleSongs, openSong, toggleStar, STARRED } from '../state.js'
 import { parseSong, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
@@ -211,7 +211,13 @@ const neighbours = computed(() => {
   let rows = visibleSongs()
   if (!rows.some((s) => s.id === song.value?.id)) rows = visibleSongs({ ignoreQuery: true })
   const i = rows.findIndex((s) => s.id === song.value?.id)
-  return { prev: i > 0 ? rows[i - 1] : null, next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null }
+  return { prev: i > 0 ? rows[i - 1] : null, next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null, pos: i + 1, total: rows.length }
+})
+/** La lista por la que vas (la del filtro de la biblioteca), con dónde estás en ella. */
+const browsing = computed(() => {
+  const f = state.listFilter
+  const name = f === STARRED ? '★ ' + t('library.byStar') : (state.lists.find((l) => l.id === f)?.name || t('song.allSongs'))
+  return neighbours.value.pos > 0 ? t('song.inList', { name, pos: neighbours.value.pos, total: neighbours.value.total }) : name
 })
 /** @param {import('../lib/repo.js').Song | null} s */
 function go (s) {
@@ -226,6 +232,7 @@ const confirming = ref(false)
 
 <template>
   <article v-if="song" class="song" :style="{ '--scale': state.look.fontScale }" data-testid="song-view" :data-song-id="song.id">
+    <p class="browsing small muted" data-testid="song-browsing">{{ browsing }}</p>
     <header class="head">
       <div>
         <h1 class="title">{{ song.title }}</h1>
@@ -406,6 +413,7 @@ select { font: inherit; color: var(--dt-text); background: var(--dt-surface-2); 
 .strip { display: flex; gap: .5rem; overflow-x: auto; padding: .25rem 0 .75rem; font-size: 1rem; }
 /* La letra va en letra de molde de ancho fijo: cada carácter ocupa lo mismo y los acordes caen
    justo sobre la sílaba, como en el papel. */
+.browsing { margin: 0 0 .3rem; }
 .sheet { line-height: 1.25; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
 .sheet .nav-songs, .sheet .source { font-family: var(--dt-font); }
 .section { font-size: .95em; color: var(--dt-accent); margin: 1em 0 .3em; font-family: var(--dt-font); }
