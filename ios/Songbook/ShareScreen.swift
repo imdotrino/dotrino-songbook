@@ -12,7 +12,7 @@ import SwiftUI
 
 /// What «Compartir cerca» sends: one song, a list (or «★») or the whole songbook.
 struct ShareScope: Equatable {
-    enum Kind { case song, list, starred, all }
+    enum Kind { case song, list, starred, all, selection }
     let kind: Kind
     let name: String
     let songs: [Song]
@@ -23,7 +23,15 @@ struct ShareScope: Equatable {
 enum ShareMode: Identifiable, Equatable {
     case receive
     case send(songId: String?)
-    var id: String { if case .send(let s) = self { return "send:" + (s ?? "") }; return "receive" }
+    /// The songs ticked in the library (loose songs, no lists).
+    case sendSongs([String])
+    var id: String {
+        switch self {
+        case .receive: return "receive"
+        case .send(let s): return "send:" + (s ?? "")
+        case .sendSongs(let ids): return "songs:" + ids.joined(separator: ",")
+        }
+    }
 }
 
 /// ONE link to the transport while the sheet is open: a sealed session of the app `songbook`,
@@ -164,6 +172,7 @@ struct ShareSheet: View {
 
     private var scope: ShareScope? {
         if case .send(let songId) = mode { return m.shareScope(songId) }
+        if case .sendSongs(let ids) = mode { return m.shareScope(songIds: ids) }
         return nil
     }
 
@@ -291,6 +300,7 @@ struct ShareSheet: View {
         case .list: return t("share.whatList", ["name": s.name, "count": s.songs.count])
         case .starred: return t("share.whatStarred", ["count": s.songs.count])
         case .all: return t("share.whatAll", ["count": s.songs.count])
+        case .selection: return t("share.whatSelection", ["count": s.songs.count])
         }
     }
 }

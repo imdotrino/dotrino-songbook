@@ -289,6 +289,8 @@ struct SongBody: View {
         let nb = m.neighbours(song.id)
         VStack(alignment: .leading, spacing: 10) {
             BackRow { m.back() }
+            Text(m.browsing(song.id)).font(.footnote).foregroundColor(Palette.muted).lineLimit(1)
+                .accessibilityIdentifier("song-browsing")
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title).font(.system(size: 22 * scale, weight: .bold)).foregroundColor(Palette.text)
@@ -474,6 +476,8 @@ struct Sheet: View {
     let onChord: (String, String) -> Void
 
     var body: some View {
+        // The lyrics and chords go in a fixed-width (monospaced) type, like on paper: every letter takes
+        // the same width, so a chord falls on its syllable. Section titles keep the normal type.
         let size = 17 * scale
         VStack(alignment: .leading, spacing: 3 * scale) {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
@@ -487,7 +491,7 @@ struct Sheet: View {
                         Text(text).font(.system(size: size * 0.8, design: .monospaced)).foregroundColor(Palette.text).fixedSize()
                     }.padding(8).background(RoundedRectangle(cornerRadius: 10).fill(Palette.card2))
                 case .lyric(let text):
-                    Text(text).font(.system(size: size)).foregroundColor(Palette.text).fixedSize(horizontal: false, vertical: true)
+                    Text(text).font(.system(size: size, design: .monospaced)).foregroundColor(Palette.text).fixedSize(horizontal: false, vertical: true)
                 case .pair(let segs):
                     segments(segs, line: i, size: size, only: false)
                 case .chords(let segs):
@@ -506,7 +510,7 @@ struct Sheet: View {
                     if !only {
                         // Spaces as no-break spaces: a trailing space keeps its width.
                         Text((s.text.isEmpty ? " " : s.text).replacingOccurrences(of: " ", with: "\u{00A0}"))
-                            .font(.system(size: size)).foregroundColor(Palette.text).fixedSize()
+                            .font(.system(size: size, design: .monospaced)).foregroundColor(Palette.text).fixedSize()
                     }
                 }
             }
@@ -516,17 +520,17 @@ struct Sheet: View {
     @ViewBuilder private func chordCell(_ s: Segment, at: String, size: CGFloat) -> some View {
         if let c = s.chord {
             if s.ann {
-                Text(c).font(.system(size: size)).foregroundColor(Palette.muted).padding(.trailing, size * 0.35).fixedSize()
+                Text(c).font(.system(size: size, design: .monospaced)).foregroundColor(Palette.muted).padding(.trailing, size * 0.35).fixedSize()
             } else {
                 let name = tr(c)
                 Button { onChord(name, at) } label: {
-                    Text(name).font(.system(size: size, weight: .bold)).foregroundColor(Palette.accent)
+                    Text(name).font(.system(size: size, weight: .bold, design: .monospaced)).foregroundColor(Palette.accent)
                         .underline(isOwn(name, at), pattern: .dot, color: Palette.accent)
                         .padding(.trailing, size * 0.35).fixedSize()
                 }.buttonStyle(.plain).accessibilityIdentifier("chord")
             }
         } else {
-            Text("\u{200B}").font(.system(size: size, weight: .bold))
+            Text("\u{200B}").font(.system(size: size, weight: .bold, design: .monospaced))
         }
     }
 }

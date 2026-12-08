@@ -333,6 +333,71 @@ final class SongbookUITests: XCTestCase {
     }
 
     /// The library with 300 songs (`-demo300`): how long changing the sort and typing a search take.
+    /// Ticking songs: «Tick all», add them to a new list, take them out, share, delete (cancelled).
+    func testBulkTicks() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 10))
+        let filter = app.textFields["library-filter"]
+        filter.tap(); filter.typeText("canción")
+        let all = app.buttons["select-all"]
+        XCTAssertTrue(all.waitForExistence(timeout: 3))
+        all.tap()
+        XCTAssertEqual(all.value as? String, "1", "every song shown is ticked")
+        XCTAssertTrue(app.buttons["bulk-share"].exists)
+        all.tap()
+        XCTAssertEqual(all.value as? String, "0", "tapping again unticks them")
+        XCTAssertFalse(app.buttons["bulk-share"].exists, "no bar with nothing ticked")
+        app.buttons.matching(identifier: "song-tick").element(boundBy: 0).tap()
+        XCTAssertEqual(all.value as? String, "mixed", "one of two ticked")
+        app.buttons.matching(identifier: "song-tick").element(boundBy: 1).tap()
+
+        // Into a new list.
+        let listName = "Bloque\(Int.random(in: 100...999))"
+        app.buttons["bulk-add"].tap()
+        XCTAssertTrue(app.buttons["bulk-new"].waitForExistence(timeout: 3))
+        app.buttons["bulk-new"].tap()
+        // The name goes in the system dialog (an alert with a text field).
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 3))
+        let name = alert.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap(); name.typeText(listName)
+        alert.buttons.matching(NSPredicate(format: "label IN %@", ["Crear", "Create"])).firstMatch.tap()
+        app.buttons["library-filter-clear"].tap()
+        app.buttons["list-filter-\(listName)"].tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 2, "both went into the list")
+        shot(app, "10-bulk")
+        // Inside a song: which list you are going through and the place.
+        app.buttons.matching(identifier: "song-item").element(boundBy: 0).tap()
+        let browsing = app.staticTexts["song-browsing"]
+        XCTAssertTrue(browsing.waitForExistence(timeout: 5))
+        XCTAssertTrue(browsing.label.hasPrefix(listName + " · 1 "), "«\(browsing.label)»")
+        XCTAssertTrue(browsing.label.hasSuffix(" 2"))
+        app.buttons["back"].tap()
+
+        // Out of it again.
+        app.buttons["bulk-remove"].tap()
+        XCTAssertTrue(app.buttons["bulk-remove-\(listName)"].waitForExistence(timeout: 3))
+        app.buttons["bulk-remove-\(listName)"].tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, 0, "both came out of the list")
+
+        // Share and delete (cancelled) the ticked ones.
+        app.buttons["list-filter-all"].tap()
+        app.buttons["bulk-share"].tap()
+        XCTAssertTrue(app.buttons["share-close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "(2)")).firstMatch.exists, "shares the two ticked")
+        app.buttons["share-close"].tap()
+        app.buttons["bulk-delete"].tap()
+        XCTAssertTrue(app.buttons["bulk-delete-confirm"].waitForExistence(timeout: 3))
+        app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancelar", "Cancel"])).firstMatch.tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "song-tick").count >= 2, true, "nothing deleted when cancelled")
+        app.buttons["bulk-clear"].tap()
+        // The list made here is deleted so other runs start clean.
+        app.buttons["list-filter-\(listName)"].tap()
+        app.buttons["list-delete"].tap()
+        app.buttons["list-delete-confirm"].tap()
+    }
+
     func testLibrarySpeed300() {
         let app = launch(["-demo300"])
         let filter = app.textFields["library-filter"]

@@ -59,6 +59,8 @@ final class AppModel: ObservableObject {
     @Published var topbarProfile: DotrinoTopbarProfile?
     /// «Recibir» / «Compartir cerca», open (ShareScreen.swift).
     @Published var share: ShareMode?
+    /// The songs ticked in the library to do something with all of them at once.
+    @Published var selected: Set<String> = []
     /// This phone's profile (nil in the `-demo` store): who shares and receives.
     private(set) var profile: Profile?
     /// THE BLUETOOTH of «Compartir cerca»: on only while that sheet is open (it tells whoever is
@@ -421,11 +423,21 @@ extension AppModel {
     }
 
     /// The previous and next song in the library order.
-    func neighbours(_ id: String) -> (prev: Song?, next: Song?) {
+    func neighbours(_ id: String) -> (prev: Song?, next: Song?, pos: Int, total: Int) {
         var rows = visible
         if !rows.contains(where: { $0.id == id }) { rows = visibleSongs(ignoreQuery: true) }
-        guard let i = rows.firstIndex(where: { $0.id == id }) else { return (nil, nil) }
-        return (i > 0 ? rows[i - 1] : nil, i < rows.count - 1 ? rows[i + 1] : nil)
+        guard let i = rows.firstIndex(where: { $0.id == id }) else { return (nil, nil, 0, rows.count) }
+        return (i > 0 ? rows[i - 1] : nil, i < rows.count - 1 ? rows[i + 1] : nil, i + 1, rows.count)
+    }
+
+    /// The list being browsed (the library's filter) and where the song is in it:
+    /// «Misa · 2 de 5», «★ Con estrella · 1 de 3», «Todas tus canciones · 3 de 12».
+    func browsing(_ id: String) -> String {
+        let name: String
+        if listFilter == Self.starred { name = "★ " + t("library.byStar") }
+        else { name = lists.first { $0.id == listFilter }?.name ?? t("song.allSongs") }
+        let nb = neighbours(id)
+        return nb.pos > 0 ? t("song.inList", ["name": name, "pos": nb.pos, "total": nb.total]) : name
     }
 
     private func saveList(_ l: SongList) throws -> SongList {
@@ -527,6 +539,12 @@ extension AppModel {
         return ShareScope(kind: .all, name: "", songs: picked, lists: lists)
     }
 
+    /// The songs ticked in the library: loose, without lists.
+    func shareScope(songIds: [String]) -> ShareScope {
+        let set = Set(songIds)
+        return ShareScope(kind: .selection, name: "", songs: songs.filter { set.contains($0.id) }, lists: [])
+    }
+
     /// MERGES what was received (`Share.merge`): only adds, never deletes or changes what is yours.
     func acceptShare(_ incoming: JSON) throws -> (added: Int, skipped: Int) {
         let st = try need()
@@ -553,5 +571,58 @@ extension AppModel {
         }
         wrote()
         return (added, r.skipped)
+    }
+}
+
+// MARK: Several at once (the songs ticked in the library)
+
+extension AppModel {
+    func toggleSelected(_ id: String) {
+        if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
+    }
+
+    /// Ticks every one shown, or none if they were all ticked already.
+    func selectAll(_ ids: [String]) {
+        if !ids.isEmpty && ids.allSatisfy({ selected.contains($0) }) { selected.removeAll() } else { selected = Set(ids) }
+    }
+
+    /// The ticked songs that still exist, in library order.
+    var selectedSongs: [Song] { songs.filter { selected.contains($0.id) } }
+
+    /// Puts the ticked songs in a list: those already in it stay where they were, the rest go at the end.
+    func addSongsToList(_ ids: [String], _ listId: String) {
+        guard let l = lists.first(where: { $0.id == listId }) else { return }
+        let add = ids.filter { id in songs.first { $0.id == id }.map { !($0.lists ?? []).contains(listId) } ?? false }
+        if add.isEmpty { return }
+        reorderList(listId, songs(of: l).map(\.id) + add)
+        for id in add { patch(id) { $0.lists = ($0.lists ?? []) + [listId] } }
+        say(t("bulk.added", ["count": add.count, "name": l.name]))
+    }
+
+    /// Takes the ticked songs out of a list (they stay in the library).
+    func removeSongsFromList(_ ids: [String], _ listId: String) {
+        let name = lists.first { $0.id == listId }?.name ?? ""
+        var n = 0
+        for id in ids {
+            guard let s = songs.first(where: { $0.id == id }), (s.lists ?? []).contains(listId) else { continue }
+            let next = (s.lists ?? []).filter { $0 != listId }
+            patch(id) { $0.lists = next.isEmpty ? nil : next }
+            n += 1
+        }
+        if n > 0 { say(t("bulk.removedFrom", ["count": n, "name": name])) }
+    }
+
+    /// Deletes the ticked songs from the library.
+    func deleteSongs(_ ids: [String]) {
+        var gone = Set<String>()
+        do {
+            let st = try need()
+            for id in ids { try st.removeMessage(Repo.songs, id: id); gone.insert(id) }
+        } catch { print("songbook: bulk delete failed:", error); say(errorText(error)) }
+        if gone.isEmpty { return }
+        wrote()
+        songs.removeAll { gone.contains($0.id) }
+        selected.subtract(gone)
+        say(t("bulk.deleted", ["count": gone.count]))
     }
 }

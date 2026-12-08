@@ -480,7 +480,17 @@ final class SongbookTests: XCTestCase {
         m.starOrder = ["many7", "many3"]
         XCTAssertEqual(m.visible.map(\.id), ["many7", "many3"], "in the «★» order")
         XCTAssertEqual(m.neighbours("many7").next?.id, "many3")
+        XCTAssertEqual(m.browsing("many3"), t("song.inList", ["name": "★ " + t("library.byStar"), "pos": 2, "total": 2]))
+        // A list ordered by hand (not alphabetical): previous / next and the place follow that order.
+        for id in ["many9", "many2", "many5"] { if let i = m.songs.firstIndex(where: { $0.id == id }) { m.songs[i].lists = ["misa"] } }
+        m.setLists([SongList(id: "misa", name: "Misa", order: ["many9", "many2", "many5"], created: 1, ts: 1)])
+        m.listFilter = "misa"
+        XCTAssertEqual(m.visible.map(\.id), ["many9", "many2", "many5"])
+        let nb = m.neighbours("many2")
+        XCTAssertEqual(nb.prev?.id, "many9"); XCTAssertEqual(nb.next?.id, "many5")
+        XCTAssertEqual(m.browsing("many2"), t("song.inList", ["name": "Misa", "pos": 2, "total": 3]))
         m.listFilter = nil
+        XCTAssertEqual(m.browsing("many2"), t("song.inList", ["name": t("song.allSongs"), "pos": m.neighbours("many2").pos, "total": 300]))
     }
 
     /// The order of «★» is a record of the lists thread that is not one of your lists; a field

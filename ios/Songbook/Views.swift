@@ -121,6 +121,9 @@ struct LibraryView: View {
     static let gold = Color(hex: 0xE0A800)
 
     @State private var confirmingList = false
+    @State private var confirmingBulk = false
+    @State private var naming = false
+    @State private var newListName = ""
     /// While a row is dragged by its handle: the ids in their new order (nil = from the model).
     @State private var order: [String]?
     @State private var dragId: String?
@@ -140,6 +143,60 @@ struct LibraryView: View {
             Button(t("lists.deleteConfirm"), role: .destructive) { if let l = m.currentList { m.deleteList(l.id) } }.accessibilityIdentifier("list-delete-confirm")
             Button(t("song.cancel"), role: .cancel) {}
         } message: { Text(t("lists.deleteBody")) }
+        .confirmationDialog(t("bulk.deleteTitle", ["count": m.selectedSongs.count]), isPresented: $confirmingBulk, titleVisibility: .visible) {
+            Button(t("bulk.deleteConfirm"), role: .destructive) { m.deleteSongs(m.selectedSongs.map(\.id)) }.accessibilityIdentifier("bulk-delete-confirm")
+            Button(t("song.cancel"), role: .cancel) {}
+        } message: { Text(t("bulk.deleteBody")) }
+        .alert(t("bulk.addToList"), isPresented: $naming) {
+            TextField(t("lists.newPlaceholder"), text: $newListName).accessibilityIdentifier("bulk-new-name")
+            Button(t("lists.add")) {
+                if let l = m.createList(newListName) { m.addSongsToList(m.selectedSongs.map(\.id), l.id) }
+                newListName = ""
+            }.accessibilityIdentifier("bulk-new-add")
+            Button(t("song.cancel"), role: .cancel) { newListName = "" }
+        }
+    }
+
+    /// «Tick all» (the ones shown) and, with some ticked, what can be done with all of them at once.
+    @ViewBuilder private func bulkBar(_ rows: [Song]) -> some View {
+        if !rows.isEmpty {
+            let ids = rows.map(\.id)
+            let ticked = m.selectedSongs
+            let all = ids.allSatisfy { m.selected.contains($0) }
+            let some = !all && ids.contains { m.selected.contains($0) }
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                Button { m.selectAll(ids) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: all ? "checkmark.square.fill" : some ? "minus.square.fill" : "square")
+                            .font(.system(size: 20)).foregroundColor(all || some ? Palette.accent : Palette.muted)
+                        Text(ticked.isEmpty ? t("bulk.selectAll") : t("bulk.selected", ["count": ticked.count]))
+                            .font(.subheadline).foregroundColor(Palette.muted)
+                    }.frame(minHeight: 36).padding(.horizontal, 8).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("select-all")
+                .accessibilityValue(all ? "1" : some ? "mixed" : "0")
+                if !ticked.isEmpty {
+                    Button(t("bulk.share")) { m.share = .sendSongs(ticked.map(\.id)) }.buttonStyle(Pill(small: true)).accessibilityIdentifier("bulk-share")
+                    Menu {
+                        ForEach(m.lists) { l in
+                            Button(l.name) { m.addSongsToList(ticked.map(\.id), l.id) }.accessibilityIdentifier("bulk-add-\(l.name)")
+                        }
+                        Button(t("lists.newPlaceholder") + "…") { naming = true }.accessibilityIdentifier("bulk-new")
+                    } label: { Text(t("bulk.addToList")) }
+                    .buttonStyle(Pill(small: true)).accessibilityIdentifier("bulk-add")
+                    let inLists = m.lists.filter { l in ticked.contains { ($0.lists ?? []).contains(l.id) } }
+                    Menu {
+                        if inLists.isEmpty { Text(t("bulk.noLists")) }
+                        ForEach(inLists) { l in
+                            Button(l.name) { m.removeSongsFromList(ticked.map(\.id), l.id) }.accessibilityIdentifier("bulk-remove-\(l.name)")
+                        }
+                    } label: { Text(t("bulk.removeFromList")) }
+                    .buttonStyle(Pill(small: true)).accessibilityIdentifier("bulk-remove")
+                    Button(t("bulk.delete")) { confirmingBulk = true }.buttonStyle(Pill(color: .red, small: true)).foregroundColor(.red).accessibilityIdentifier("bulk-delete")
+                    Button(t("bulk.clear")) { m.selected.removeAll() }.buttonStyle(Pill(small: true)).accessibilityIdentifier("bulk-clear")
+                }
+            }.accessibilityElement(children: .contain).accessibilityIdentifier("bulk")
+        }
     }
 
     /// «All», «★» and one chip per list; with a list chosen, «Delete this list».
@@ -194,6 +251,7 @@ struct LibraryView: View {
                     }
                 }
                 listChips
+                bulkBar(rows)
                 if ordered { Text(t("lists.orderHint")).font(.footnote).foregroundColor(Palette.muted) }
                 if m.songs.isEmpty {
                     Text(t("library.empty")).foregroundColor(Palette.muted).multilineTextAlignment(.center)
@@ -209,9 +267,9 @@ struct LibraryView: View {
                                 Text(s.title).font(.body.bold()).foregroundColor(Palette.text).lineLimit(1)
                                 Text(s.artist.isEmpty ? t("library.noArtist") : s.artist).font(.subheadline).foregroundColor(Palette.muted).lineLimit(1)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, ordered ? 54 : 14).padding(.trailing, 88).padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(dragId == s.id ? Palette.accent : Palette.line, lineWidth: dragId == s.id ? 2 : 1))
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, ordered ? 92 : 48).padding(.trailing, 88).padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(m.selected.contains(s.id) ? Palette.accentSoft : Palette.card))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(dragId == s.id || m.selected.contains(s.id) ? Palette.accent : Palette.line, lineWidth: dragId == s.id ? 2 : 1))
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityIdentifier("song-item")
                         HStack(spacing: 0) {
@@ -226,7 +284,10 @@ struct LibraryView: View {
                         .accessibilityIdentifier("song-star")
                         }
                     }
-                    if ordered { handle(s, rows) }
+                    HStack(spacing: 0) {
+                        tick(s)
+                        if ordered { handle(s, rows) }
+                    }
                     }
                     .background(GeometryReader { g in Color.clear.onAppear { rowStep = g.size.height + 8 } })
                 }
@@ -243,6 +304,19 @@ struct LibraryView: View {
     @ViewBuilder private var sortChips: some View {
         sortChip(t("library.byTitle"), on: m.sort == .title) { m.sort = .title }.accessibilityIdentifier("sort-title")
         sortChip(t("library.byArtist"), on: m.sort == .artist) { m.sort = .artist }.accessibilityIdentifier("sort-artist")
+    }
+
+    /// The row's box: ticks it to do something with several songs at once.
+    private func tick(_ s: Song) -> some View {
+        let on = m.selected.contains(s.id)
+        return Button { m.toggleSelected(s.id) } label: {
+            Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 20))
+                .foregroundColor(on ? Palette.accent : Palette.muted)
+                .frame(width: 40, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).padding(.leading, 4)
+        .accessibilityLabel(t("bulk.select", ["title": s.title])).accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("song-tick")
     }
 
     /// The handle of a row in a list: dragged straight away (no «Reorder» mode); with VoiceOver,
