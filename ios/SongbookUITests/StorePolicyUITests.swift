@@ -12,7 +12,7 @@ final class StorePolicyUITests: XCTestCase {
 
     func testNoMoneyOnScreen() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-resetView", "-demoSong"]
+        app.launchArguments = ["-demo", "-resetView"]
         app.launch()
         XCTAssertTrue(app.buttons["song-new"].waitForExistence(timeout: 15))
         let re = try! NSRegularExpression(pattern: Self.money)
