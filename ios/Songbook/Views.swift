@@ -542,7 +542,7 @@ struct SitePage: View {
     }
 
     private func bring() {
-        web.evaluateJavaScript("document.documentElement.outerHTML") { result, _ in
+        web.evaluateJavaScript(SiteFilter.originalHTML) { result, _ in
             let html = result as? String ?? ""
             let at = web.url?.absoluteString ?? hit.url
             guard !html.isEmpty, let song = Sources.parseAnyPage(html, at) else {
@@ -558,9 +558,37 @@ struct SitePage: View {
 private struct WebBox: UIViewRepresentable {
     let web: WKWebView
     let url: String
+    func makeCoordinator() -> Stay { Stay(host: URL(string: url)?.host) }
     func makeUIView(context: Context) -> WKWebView {
-        if let u = URL(string: url) { web.load(URLRequest(url: u)) }
+        web.navigationDelegate = context.coordinator
+        // Only the song, on a white list (SiteFilter): without the filter the page is not loaded.
+        if let u = URL(string: url), let host = u.host {
+            SiteFilter.install(into: web, host: host) { ok in if ok { web.load(URLRequest(url: u)) } }
+        }
         return web
     }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
+
+    /// The page stays the song's page: no following its links (a site's own offers, its sign-in or its
+    /// store) and no frames from other sites. An iOS app opens nothing that sells (CONVENCIONES §16.5).
+    final class Stay: NSObject, WKNavigationDelegate {
+        let host: String?
+        init(host: String?) { self.host = host }
+        /// Only the song's site (and its subdomains: ultimate-guitar.com → tabs.ultimate-guitar.com).
+        static func allowed(_ u: URL?, host: String?) -> Bool {
+            guard let u, let host else { return false }
+            if u.scheme == "about" { return true }
+            guard u.scheme == "https", let h = u.host else { return false }
+            let site = SiteFilter.site(of: host)
+            return h == site || h.hasSuffix("." + site)
+        }
+        private var loaded = false
+        func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            let main = a.targetFrame?.isMainFrame ?? true
+            // After the first page, a tap on a link is not followed; redirects and frames of the same site are.
+            if main && loaded && a.navigationType == .linkActivated { decisionHandler(.cancel); return }
+            decisionHandler(Self.allowed(a.request.url, host: host) ? .allow : .cancel)
+        }
+        func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) { loaded = true }
+    }
 }
