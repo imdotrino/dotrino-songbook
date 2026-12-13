@@ -1366,6 +1366,12 @@ class MainActivity : Activity() {
         renderScroller()
     }
 
+    /** The pause button: with Auto on, it listens again. */
+    private fun pauseScroll() {
+        stopScroll()
+        autoUsed = false; syncAuto()
+    }
+
     private fun stopScroll() {
         if (!scrolling) return
         scrolling = false
@@ -1399,7 +1405,7 @@ class MainActivity : Activity() {
             tag = "autoscroll"; contentDescription = if (scrolling) t("song.pause") else t("song.play")
             gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(col(R.color.n_accent)) }
-            isClickable = true; setOnClickListener { if (scrolling) stopScroll() else startScroll() }
+            isClickable = true; setOnClickListener { if (scrolling) pauseScroll() else startScroll() }
         }, LinearLayout.LayoutParams(px(50), px(50)).apply { marginStart = px(8) })
         bar.addView(label(t("song.speed", "n" to shown(s).speed), 13f, col(R.color.n_muted)).apply { tag = "speed"; gravity = Gravity.CENTER; minWidth = px(88) })
         bar.addView(round("+", t("song.faster")) { changeSpeed(1) }.apply { tag = "speed-up" })
@@ -1763,7 +1769,7 @@ class MainActivity : Activity() {
     private var auto: AutoStart? = null
     private var autoChords: List<String> = emptyList()
     private var autoNote: TextView? = null
-    /** Once per song opened: after starting (alone or by hand) it does not listen again until another song is opened. */
+    /** Already started (alone or by hand): it does not listen again until the pause button or another song; reaching the end does not count. */
     private var autoUsed = false
     private var autoSong: String? = null
 

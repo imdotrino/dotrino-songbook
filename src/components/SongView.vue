@@ -167,8 +167,10 @@ function stop () {
 }
 
 function toggle () {
-  if (playing.value) stop()
-  else play()
+  if (!playing.value) { play(); return }
+  stop()
+  // Con «Auto» encendido, la pausa vuelve a escuchar.
+  autoUsed.value = false
 }
 
 /** @param {number} d */
@@ -182,7 +184,7 @@ onBeforeUnmount(stop)
 
 // —— Arranque solo ——
 // Con «Auto» encendido, al abrir una canción se escucha hasta oír varios acordes suyos y entonces
-// arranca. Escucha una vez por canción abierta: si se pausa, no vuelve a arrancar sola.
+// arranca. Al pausar vuelve a escuchar; si se paró porque llegó al final, no.
 const autoUsed = ref(false)
 watch(() => song.value?.id, () => { autoUsed.value = false })
 watch(playing, (on) => { if (on) autoUsed.value = true })

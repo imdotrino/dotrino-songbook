@@ -106,8 +106,8 @@ struct SongScreen: View {
     @StateObject private var session = SongSession()
     @State private var playing = false
     @State private var confirming = false
-    /// Starting on its own: listens once per opened song; after a play (its own or by hand) it does
-    /// not start again until the song is opened again.
+    /// Starting on its own: listens when the song is opened and again after a pause; not after
+    /// reaching the end of the song.
     @StateObject private var auto = AutoStartEngine()
     @State private var autoUsed = false
 
@@ -220,7 +220,7 @@ struct SongScreen: View {
             .buttonStyle(.plain).accessibilityLabel(t("song.autoStart"))
             .accessibilityAddTraits(m.view.autoStart ? .isSelected : []).accessibilityIdentifier("auto-start")
             RoundButton(label: "−", help: t("song.slower"), id: "speed-down") { session.setSpeed(max(1, l.speed - 1), l.song) }
-            Button { playing ? stop() : play() } label: {
+            Button { playing ? pause() : play() } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 20)).foregroundColor(Palette.onAccent)
                     .frame(width: 48, height: 48).background(Circle().fill(Palette.accent))
             }.buttonStyle(.plain).accessibilityLabel(playing ? t("song.pause") : t("song.play")).accessibilityIdentifier("autoscroll")
@@ -237,6 +237,12 @@ struct SongScreen: View {
         playing = true
         // The screen does not turn off while you play.
         UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    /// The pause button: with Auto on, it listens again (`.onChange(of: playing)` opens the microphone).
+    private func pause() {
+        autoUsed = false
+        stop()
     }
 
     private func stop() {
