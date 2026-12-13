@@ -144,7 +144,7 @@ function step (now) {
     const el = document.scrollingElement || document.documentElement
     const before = el.scrollTop
     window.scrollBy(0, whole)
-    if (el.scrollTop === before && el.scrollTop + innerHeight >= el.scrollHeight - 2) { stop(); return }
+    if (el.scrollTop === before && el.scrollTop + innerHeight >= el.scrollHeight - 2) { atEnd.value = true; stop(); return }
   }
   raf = requestAnimationFrame(step)
 }
@@ -167,10 +167,8 @@ function stop () {
 }
 
 function toggle () {
-  if (!playing.value) { play(); return }
-  stop()
-  // Con «Auto» encendido, la pausa vuelve a escuchar.
-  autoUsed.value = false
+  if (playing.value) stop()
+  else play()
 }
 
 /** @param {number} d */
@@ -183,16 +181,20 @@ watch(() => state.currentId, () => stop())
 onBeforeUnmount(stop)
 
 // —— Arranque solo ——
-// Con «Auto» encendido, al abrir una canción se escucha hasta oír varios acordes suyos y entonces
-// arranca. Al pausar vuelve a escuchar; si se paró porque llegó al final, no.
-const autoUsed = ref(false)
-watch(() => song.value?.id, () => { autoUsed.value = false })
-watch(playing, (on) => { if (on) autoUsed.value = true })
-const autoActive = computed(() => !!song.value && state.look.autoStart && !playing.value && !autoUsed.value)
+// Con «Auto» encendido se escucha siempre que está en pausa, y al oír varios acordes de la canción
+// arranca. Si llegó al final no queda nada que desplazar: vuelve a escuchar al subir.
+const atEnd = ref(false)
+watch(() => song.value?.id, () => { atEnd.value = false })
+function leaveEnd () {
+  const el = document.scrollingElement || document.documentElement
+  if (atEnd.value && el.scrollTop + innerHeight < el.scrollHeight - 2) atEnd.value = false
+}
+addEventListener('scroll', leaveEnd, { passive: true })
+onBeforeUnmount(() => removeEventListener('scroll', leaveEnd))
+const autoActive = computed(() => !!song.value && state.look.autoStart && !playing.value && !atEnd.value)
 const { status: autoStatus, heard } = useAutoStart({ active: autoActive, chords, onStart: () => { if (!playing.value) play() } })
 function toggleAuto () {
   setView({ autoStart: !state.look.autoStart })
-  if (state.look.autoStart) autoUsed.value = false
 }
 
 // —— Diagrama al tocar un acorde de la letra (con sus variantes propias) ——

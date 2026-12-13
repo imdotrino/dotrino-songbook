@@ -944,6 +944,7 @@ class MainActivity : Activity() {
 
         val scroll = ScrollView(this).apply { addView(col) }
         songScroll = scroll
+        scroll.setOnScrollChangeListener { v, _, _, _, _ -> if (atEnd && v.canScrollVertically(1)) { atEnd = false; syncAuto() } }
         frame.addView(scroll, full())
         frame.addView(label("", 13f, col(R.color.n_muted)).apply {
             tag = "auto-status"; visibility = View.GONE
@@ -1351,7 +1352,7 @@ class MainActivity : Activity() {
                 carry -= whole
                 val before = sv.scrollY
                 sv.scrollBy(0, whole)
-                if (sv.scrollY == before && !sv.canScrollVertically(1)) { stopScroll(); return }
+                if (sv.scrollY == before && !sv.canScrollVertically(1)) { atEnd = true; stopScroll(); return }
             }
             Choreographer.getInstance().postFrameCallback(this)
         }
@@ -1359,7 +1360,7 @@ class MainActivity : Activity() {
 
     private fun startScroll() {
         scrolling = true; lastFrame = 0L; carry = 0f
-        autoUsed = true; syncAuto()
+        syncAuto()
         // The screen does not turn off while you play.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Choreographer.getInstance().postFrameCallback(frameCb)
@@ -1369,7 +1370,7 @@ class MainActivity : Activity() {
     /** The pause button: with Auto on, it listens again. */
     private fun pauseScroll() {
         stopScroll()
-        autoUsed = false; syncAuto()
+        syncAuto()
     }
 
     private fun stopScroll() {
@@ -1769,21 +1770,20 @@ class MainActivity : Activity() {
     private var auto: AutoStart? = null
     private var autoChords: List<String> = emptyList()
     private var autoNote: TextView? = null
-    /** Already started (alone or by hand): it does not listen again until the pause button or another song; reaching the end does not count. */
-    private var autoUsed = false
+    /** It scrolled to the end: nothing left to scroll, so it does not listen until the reader scrolls up or opens another song. */
+    private var atEnd = false
     private var autoSong: String? = null
 
     private fun toggleAuto() {
         setLook(look.copy(autoStart = !look.autoStart))
-        if (look.autoStart) autoUsed = false
         renderScroller(); syncAuto()
     }
 
-    /** Listens while: a song is open, Auto is on, it is not scrolling and it has not started yet. */
+    /** Listens while: a song is open, Auto is on, it is paused and not at the end. */
     private fun syncAuto() {
         val s = currentSong()?.takeIf { view == View_.SONG }
-        if (s?.id != autoSong) { autoSong = s?.id; autoUsed = false }
-        val active = s != null && look.autoStart && !scrolling && !autoUsed && !isFinishing
+        if (s?.id != autoSong) { autoSong = s?.id; atEnd = false }
+        val active = s != null && look.autoStart && !scrolling && !atEnd && !isFinishing
         if (!active) { stopAuto(); return }
         val parsed = SongText.parse(s!!.body)
         val chords = parsed.chords.map(SongText.transposer(parsed.chords, shown(s).transpose))
@@ -1791,7 +1791,7 @@ class MainActivity : Activity() {
         if (a == null) {
             autoChords = chords
             auto = AutoStart(this, chords, { st, heard -> paintAuto(st, heard) }) {
-                autoUsed = true; auto = null; paintAuto("off", null)
+                auto = null; paintAuto("off", null)
                 if (!scrolling && view == View_.SONG) startScroll()
             }.also { it.start() }
         } else {

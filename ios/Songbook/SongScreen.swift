@@ -106,10 +106,10 @@ struct SongScreen: View {
     @StateObject private var session = SongSession()
     @State private var playing = false
     @State private var confirming = false
-    /// Starting on its own: listens when the song is opened and again after a pause; not after
-    /// reaching the end of the song.
+    /// Starting on its own: with Auto on it listens whenever the song is paused. At the end there is
+    /// nothing left to scroll: it listens again when the reader scrolls up.
     @StateObject private var auto = AutoStartEngine()
-    @State private var autoUsed = false
+    @State private var atEnd = false
 
     var body: some View {
         if let song = m.current {
@@ -117,7 +117,7 @@ struct SongScreen: View {
             let parsed = SongText.parse(song.body)
             let tr = SongText.transposer(parsed.chords, l.semis)
             ZStack(alignment: .bottom) {
-                AutoScroll(playing: playing, pxPerSecond: 6 + Double(l.speed) * 7, onEnd: { stop() }) {
+                AutoScroll(playing: playing, pxPerSecond: 6 + Double(l.speed) * 7, onEnd: { atEnd = true; stop() }, onLeaveEnd: { atEnd = false }) {
                     SongBody(m: m, session: session, l: l, parsed: parsed, tr: tr, onDelete: { confirming = true })
                 }
                 VStack(spacing: 8) {
@@ -132,7 +132,8 @@ struct SongScreen: View {
             .onDisappear { stop(); auto.close() }
             .onAppear { syncAuto(parsed.chords.map(tr)) }
             .onChange(of: m.view.autoStart) { _ in syncAuto(parsed.chords.map(tr)) }
-            .onChange(of: playing) { on in if on { autoUsed = true }; syncAuto(parsed.chords.map(tr)) }
+            .onChange(of: playing) { _ in syncAuto(parsed.chords.map(tr)) }
+            .onChange(of: atEnd) { _ in syncAuto(parsed.chords.map(tr)) }
             .onChange(of: m.tuner) { _ in syncAuto(parsed.chords.map(tr)) }
             .onChange(of: l.semis) { _ in auto.setChords(parsed.chords.map(tr)) }
             .confirmationDialog(t("song.removeTitle", ["title": song.title]), isPresented: $confirming, titleVisibility: .visible) {
@@ -172,7 +173,7 @@ struct SongScreen: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("chord-pop")
     }
 
-    private var autoActive: Bool { m.view.autoStart && !playing && !autoUsed && !m.tuner }
+    private var autoActive: Bool { m.view.autoStart && !playing && !atEnd && !m.tuner }
 
     /// Opens or closes the microphone of the auto start as it becomes active or not.
     private func syncAuto(_ chords: [String]) {
@@ -208,7 +209,6 @@ struct SongScreen: View {
         HStack(spacing: 8) {
             Button {
                 // `.onChange(of: m.view.autoStart)` opens or closes the microphone.
-                if !m.view.autoStart { autoUsed = false }
                 m.setView { $0.autoStart.toggle() }
             } label: {
                 Text(t("song.auto")).font(.footnote.weight(.bold))
@@ -220,7 +220,7 @@ struct SongScreen: View {
             .buttonStyle(.plain).accessibilityLabel(t("song.autoStart"))
             .accessibilityAddTraits(m.view.autoStart ? .isSelected : []).accessibilityIdentifier("auto-start")
             RoundButton(label: "−", help: t("song.slower"), id: "speed-down") { session.setSpeed(max(1, l.speed - 1), l.song) }
-            Button { playing ? pause() : play() } label: {
+            Button { playing ? stop() : play() } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 20)).foregroundColor(Palette.onAccent)
                     .frame(width: 48, height: 48).background(Circle().fill(Palette.accent))
             }.buttonStyle(.plain).accessibilityLabel(playing ? t("song.pause") : t("song.play")).accessibilityIdentifier("autoscroll")
@@ -237,12 +237,6 @@ struct SongScreen: View {
         playing = true
         // The screen does not turn off while you play.
         UIApplication.shared.isIdleTimerDisabled = true
-    }
-
-    /// The pause button: with Auto on, it listens again (`.onChange(of: playing)` opens the microphone).
-    private func pause() {
-        autoUsed = false
-        stop()
     }
 
     private func stop() {
@@ -581,6 +575,8 @@ struct AutoScroll<Content: View>: UIViewRepresentable {
     let playing: Bool
     let pxPerSecond: Double
     let onEnd: () -> Void
+    /// After reaching the end, the reader scrolled back up.
+    let onLeaveEnd: () -> Void
     @ViewBuilder let content: () -> Content
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -603,6 +599,7 @@ struct AutoScroll<Content: View>: UIViewRepresentable {
         ])
         context.coordinator.host = host
         context.coordinator.scroll = sv
+        sv.delegate = context.coordinator
         return sv
     }
 
@@ -611,16 +608,19 @@ struct AutoScroll<Content: View>: UIViewRepresentable {
         c.host?.rootView = content()
         c.speed = pxPerSecond
         c.onEnd = onEnd
+        c.onLeaveEnd = onLeaveEnd
         c.set(playing)
     }
 
     static func dismantleUIView(_ sv: UIScrollView, coordinator: Coordinator) { coordinator.set(false) }
 
-    final class Coordinator: NSObject {
+    final class Coordinator: NSObject, UIScrollViewDelegate {
         var host: UIHostingController<Content>?
         weak var scroll: UIScrollView?
         var speed = 0.0
         var onEnd: () -> Void = {}
+        var onLeaveEnd: () -> Void = {}
+        private var ended = false
         private var link: CADisplayLink?
         private var last: CFTimeInterval = 0
         private var carry = 0.0
@@ -636,6 +636,17 @@ struct AutoScroll<Content: View>: UIViewRepresentable {
             }
         }
 
+        private func maxY(_ sv: UIScrollView) -> Double {
+            max(0, sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom)
+        }
+
+        func scrollViewDidScroll(_ sv: UIScrollView) {
+            guard ended, sv.contentOffset.y < maxY(sv) - 2 else { return }
+            ended = false
+            let leave = onLeaveEnd
+            DispatchQueue.main.async { leave() }
+        }
+
         @objc private func tick(_ l: CADisplayLink) {
             guard let sv = scroll else { return }
             let dt = last == 0 ? 0 : l.timestamp - last
@@ -644,11 +655,12 @@ struct AutoScroll<Content: View>: UIViewRepresentable {
             let whole = carry.rounded(.down)
             guard whole >= 1 else { return }
             carry -= whole
-            let maxY = max(0, sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom)
+            let maxY = self.maxY(sv)
             let y = min(sv.contentOffset.y + whole, maxY)
             sv.contentOffset = CGPoint(x: 0, y: y)
             if y >= maxY - 0.5 {
                 set(false)
+                ended = true
                 let end = onEnd
                 DispatchQueue.main.async { end() }
             }
