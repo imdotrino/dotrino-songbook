@@ -49,9 +49,17 @@ export function isChordLine (line) {
   return chords > 0
 }
 
-/** @param {string} line */
+// Con el nombre de la cuerda («e|--0--») o sin él («|--0--|»: solo rayas, trastes y adornos).
+const TAB_STRING = /^\s*[A-Ga-g][#b]?\s?[|:-]/
+const TAB_BARE = /^[\s|\-\dhpbrxstv~/\\().*^<>=:]+$/i
+
+/**
+ * ¿Es una cuerda de tablatura? Las rayas van seguidas: «C - G - Am - F - C» son acordes.
+ * @param {string} line
+ */
 function isTabLine (line) {
-  return /^\s*[A-Ga-g][#b]?\s?[|:-]/.test(line) && (line.match(/-/g) || []).length >= 4
+  if (!line.includes('--') || (line.match(/-/g) || []).length < 4) return false
+  return TAB_STRING.test(line) || (line.includes('|') && TAB_BARE.test(line))
 }
 
 const SECTION = /^\s*\[([^\]]{1,40})\]\s*(.*)$/
@@ -185,6 +193,46 @@ export function parseSong (body) {
     for (const s of l.segments) if (s.chord && !s.ann && !chords.includes(s.chord)) chords.push(s.chord)
   }
   return { lines, chords }
+}
+
+// «Parte 1 de 4»: el rótulo que Cifra Club pone sobre cada trozo de una tablatura.
+const TAB_PART = /^\s*(parte|part)\s+\d+(\s+(de|of)\s+\d+)?\s*$/i
+
+/**
+ * Las líneas que se quitan al ocultar las tablaturas (sus índices, en orden): las tablaturas, su
+ * rótulo de parte y el título y los huecos que se quedan sin nada. Los acordes y la letra no se
+ * quitan nunca. Son índices y no otra lista porque la variante de un acorde se guarda por su
+ * lugar en la canción (`línea.segmento`), que no puede cambiar. Vacío = no hay tablaturas.
+ * @param {Line[]} lines
+ * @returns {number[]}
+ */
+export function tabLines (lines) {
+  /** @type {Set<number>} */
+  const hidden = new Set()
+  let start = 0
+  for (let end = 1; end <= lines.length; end++) {
+    if (end < lines.length && lines[end].kind !== 'section') continue
+    let tabs = false
+    for (let i = start; i < end; i++) if (lines[i].kind === 'tab') tabs = true
+    if (tabs) {
+      let rest = false
+      for (let i = start; i < end; i++) {
+        const l = lines[i]
+        if (l.kind === 'tab' || (l.kind === 'lyric' && TAB_PART.test(l.text))) hidden.add(i)
+        else if (l.kind !== 'blank' && l.kind !== 'section') rest = true
+      }
+      if (!rest) for (let i = start; i < end; i++) hidden.add(i)
+    }
+    start = end
+  }
+  if (!hidden.size) return []
+  let gap = true
+  lines.forEach((l, i) => {
+    if (hidden.has(i)) return
+    if (l.kind === 'blank' && gap) hidden.add(i)
+    gap = l.kind === 'blank'
+  })
+  return [...hidden].sort((a, b) => a - b)
 }
 
 /**

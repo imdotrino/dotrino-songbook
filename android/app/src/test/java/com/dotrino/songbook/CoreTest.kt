@@ -94,6 +94,7 @@ class CoreTest {
             assertEquals(body, parsed["lines"]!!.jsonArray.map(::withAnn), p.lines.map(::lineJson))
             val chords = parsed["chords"]!!.jsonArray.map { s(it)!! }
             assertEquals(body, chords, p.chords)
+            assertEquals(body, c["tabLines"]!!.jsonArray.map { it.toString().toInt() }, SongText.tabLines(p.lines).toList())
             for ((k, list) in c["transposed"]!!.jsonObject) {
                 val tr = SongText.transposer(p.chords, k.toInt())
                 assertEquals("$body $k", list.jsonArray.map { s(it)!! }, p.chords.map(tr))

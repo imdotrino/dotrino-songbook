@@ -1,5 +1,5 @@
-// Cómo se ve una canción en ESTE aparato: los instrumentos, el tamaño de letra, los diagramas y
-// si el desplazamiento arranca solo al oír la canción y si la pantalla se queda siempre encendida.
+// Cómo se ve una canción en ESTE aparato: los instrumentos, el tamaño de letra, los diagramas, las
+// tablaturas, si el desplazamiento arranca solo al oír la canción y si la pantalla se queda siempre encendida.
 // Valen para todas las canciones y no viajan a los otros aparatos (un teléfono y una tableta piden
 // tamaños distintos, y en cada aparato se toca un instrumento), por eso van en `localStorage`
 // (preferencia de pantalla, CONVENCIONES §4) y no en el almacén.
@@ -7,8 +7,8 @@ import { INSTRUMENT_IDS } from './voicing.js'
 
 const KEY = 'songbook.view'
 
-/** @typedef {{ instruments: string[], fontScale: number, diagrams: boolean, autoStart: boolean, keepAwake: boolean }} ViewPrefs */
-export const DEFAULT_VIEW = /** @type {ViewPrefs} */ ({ instruments: ['guitar'], fontScale: 1, diagrams: true, autoStart: false, keepAwake: false })
+/** @typedef {{ instruments: string[], fontScale: number, diagrams: boolean, tabs: boolean, autoStart: boolean, keepAwake: boolean }} ViewPrefs */
+export const DEFAULT_VIEW = /** @type {ViewPrefs} */ ({ instruments: ['guitar'], fontScale: 1, diagrams: true, tabs: true, autoStart: false, keepAwake: false })
 
 /** Los instrumentos válidos, sin repetir y en orden; al menos uno. @param {unknown} v */
 function instrumentsOf (v) {
@@ -29,6 +29,7 @@ export function loadView () {
     instruments: instrumentsOf(v?.instruments),
     fontScale: Number.isFinite(v?.fontScale) ? Math.min(2, Math.max(0.7, v.fontScale)) : DEFAULT_VIEW.fontScale,
     diagrams: v?.diagrams !== false,
+    tabs: v?.tabs !== false,
     autoStart: v?.autoStart === true,
     keepAwake: v?.keepAwake === true,
   }
@@ -36,5 +37,5 @@ export function loadView () {
 
 /** @param {ViewPrefs} v */
 export function saveView (v) {
-  localStorage.setItem(KEY, JSON.stringify({ instruments: [...v.instruments], fontScale: v.fontScale, diagrams: v.diagrams, autoStart: v.autoStart, keepAwake: v.keepAwake }))
+  localStorage.setItem(KEY, JSON.stringify({ instruments: [...v.instruments], fontScale: v.fontScale, diagrams: v.diagrams, tabs: v.tabs, autoStart: v.autoStart, keepAwake: v.keepAwake }))
 }

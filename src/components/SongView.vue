@@ -2,7 +2,7 @@
 // Una canción: acordes sobre la letra, transponer, instrumento, diagramas y desplazamiento solo.
 import { computed, ref, onBeforeUnmount, watch } from 'vue'
 import { state, currentSong, patchSong, editSong, deleteSong, setView, visibleSongs, openSong, toggleStar, STARRED } from '../state.js'
-import { parseSong, transposer, displayKey } from '../lib/song.js'
+import { parseSong, tabLines, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
 import { t } from '../i18n.js'
@@ -13,6 +13,12 @@ import ListPicker from './ListPicker.vue'
 
 const song = computed(() => currentSong())
 const parsed = computed(() => parseSong(song.value?.body || ''))
+const tabs = computed(() => tabLines(parsed.value.lines))
+/** Lo que se pinta, con su índice en la canción (las variantes de un acorde se guardan con él). */
+const sheet = computed(() => {
+  const hidden = new Set(state.look.tabs ? [] : tabs.value)
+  return parsed.value.lines.map((line, i) => ({ line, i })).filter((l) => !hidden.has(l.i))
+})
 
 // —— Cambios sin guardar ——
 // Tono, velocidad y variantes se cambian aquí y se ven al momento, pero no se
@@ -291,6 +297,10 @@ const confirming = ref(false)
         <input type="checkbox" :checked="state.look.diagrams" data-testid="toggle-diagrams" @change="setView({ diagrams: !state.look.diagrams })" />
         {{ t('song.diagrams') }}
       </label>
+      <label class="group check" :title="tabs.length ? '' : t('song.tabsNo')">
+        <input type="checkbox" :checked="state.look.tabs" :disabled="!tabs.length" data-testid="toggle-tabs" @change="setView({ tabs: !state.look.tabs })" />
+        {{ t('song.tabs') }}
+      </label>
       <label class="group check" :title="canStayAwake ? t('song.keepAwakeHint') : t('song.keepAwakeNo')">
         <input type="checkbox" :checked="canStayAwake && state.look.keepAwake" :disabled="!canStayAwake" data-testid="toggle-awake" @change="setView({ keepAwake: !state.look.keepAwake })" />
         {{ t('song.keepAwake') }}
@@ -312,7 +322,7 @@ const confirming = ref(false)
     </template>
 
     <div class="sheet" data-testid="song-sheet">
-      <template v-for="(line, i) in parsed.lines" :key="i">
+      <template v-for="{ line, i } in sheet" :key="i">
         <h3 v-if="line.kind === 'section'" class="section">{{ line.label }}</h3>
         <div v-else-if="line.kind === 'blank'" class="blank"></div>
         <pre v-else-if="line.kind === 'tab'" class="tab">{{ line.text }}</pre>

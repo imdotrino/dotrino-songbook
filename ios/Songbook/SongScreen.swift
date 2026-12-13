@@ -284,6 +284,7 @@ struct SongBody: View {
 
     var body: some View {
         let chords = parsed.chords.map(tr)
+        let tabs = SongText.tabLines(parsed.lines)
         let key = SongText.displayKey(song.key, parsed.chords, l.semis)
         let nb = m.neighbours(song.id)
         VStack(alignment: .leading, spacing: 10) {
@@ -318,12 +319,12 @@ struct SongBody: View {
                 }
                 Button(t("song.remove")) { onDelete() }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-remove")
             }
-            controls(key)
+            controls(key, hasTabs: !tabs.isEmpty)
             if session.instOpen { instrumentMenu }
             if m.view.diagrams && !chords.isEmpty {
                 ForEach(l.instruments, id: \.self) { id in strip(id, chords) }
             }
-            Sheet(lines: parsed.lines, tr: tr, scale: scale,
+            Sheet(lines: parsed.lines, hidden: m.view.tabs ? [] : tabs, tr: tr, scale: scale,
                   isOwn: { c, at in l.instruments.contains { l.hasOwnShape($0, c, at) } },
                   onChord: { c, at in session.showChord(c, at) })
                 .accessibilityElement(children: .contain).accessibilityIdentifier("song-sheet")   // contain: the chords keep their own id
@@ -412,6 +413,10 @@ struct SongBody: View {
             Toggle(isOn: Binding(get: { m.view.diagrams }, set: { v in m.setView { $0.diagrams = v } })) {
                 Text(t("song.diagrams")).foregroundColor(Palette.text)
             }.toggleStyle(.switch).tint(Palette.accent).fixedSize().accessibilityIdentifier("toggle-diagrams")
+            Toggle(isOn: Binding(get: { m.view.tabs }, set: { v in m.setView { $0.tabs = v } })) {
+                Text(t("song.tabs")).foregroundColor(hasTabs ? Palette.text : Palette.muted)
+            }.toggleStyle(.switch).tint(Palette.accent).fixedSize().disabled(!hasTabs)
+                .accessibilityHint(hasTabs ? "" : t("song.tabsNo")).accessibilityIdentifier("toggle-tabs")
             Toggle(isOn: Binding(get: { m.view.keepAwake }, set: { v in m.setView { $0.keepAwake = v } })) {
                 Text(t("song.keepAwake")).foregroundColor(Palette.text)
             }.toggleStyle(.switch).tint(Palette.accent).fixedSize()
@@ -473,6 +478,8 @@ struct SongBody: View {
 /// own is underlined with dots.
 struct Sheet: View {
     let lines: [Line]
+    /// Not drawn (the tablature, when hidden); the others keep their index.
+    let hidden: Set<Int>
     let tr: (String) -> String
     let scale: CGFloat
     let isOwn: (String, String) -> Bool
@@ -483,7 +490,7 @@ struct Sheet: View {
         // the same width, so a chord falls on its syllable. Section titles keep the normal type.
         let size = 17 * scale
         VStack(alignment: .leading, spacing: 3 * scale) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
+            ForEach(Array(lines.enumerated()).filter { !hidden.contains($0.offset) }, id: \.offset) { i, line in
                 switch line {
                 case .section(let label):
                     Text(label).font(.system(size: size * 0.95, weight: .bold)).foregroundColor(Palette.accent).padding(.top, size * 0.6)

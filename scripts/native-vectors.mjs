@@ -5,7 +5,7 @@
 //   node scripts/native-vectors.mjs
 import { writeFileSync } from 'node:fs'
 import { parseChord, transposeChord, chordIntervals, formatChord } from '../src/lib/chords.js'
-import { parseSong, transposer, displayKey, isChordLine, fixChordNames } from '../src/lib/song.js'
+import { parseSong, tabLines, transposer, displayKey, isChordLine, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor, INSTRUMENT_IDS } from '../src/lib/voicing.js'
 import { parseText, splitName, parseGrips } from '../src/lib/importers.js'
 import { detectPitch, synth, noteOf, nearestString, createBandFilter, createChromatic, createStabilizer } from '../src/lib/tuner.js'
@@ -70,6 +70,8 @@ const SONGS = [
   'e|-----0-----|\nB|---1---1---|\nG|-0-------0-|\nSolo letra sin acordes\n   Am  (x2)  |  G\n',
   'Do    Sol   Lam\nUna canción en latino\r\nFa    Do\u0085con NEL\tytab',
   '  Bb    F/A    Gm7\n   palabras   desplazadas\nC  D  E\n[Bridge]\nN.C.\nx3',
+  '[Intro] Em  G\n\n[Tab - Intro]\n\nParte 1 de 2\n   Em\nE|--0--3--|\nB|--0--3--|\n\nParte 2 de 2\nE|--0--3--|\n\n[Tab - Solo]\nE|--5h7--|\nB|--5-7--|\n\n[Verso]\nC       G\nHola mundo',
+  'Letra uno\n\n|---0---2-|\n|-1---3---|\n\nLetra dos\nC - G - Am - F - C\nE|--0--|\nParte 3',
   '',
 ]
 
@@ -146,7 +148,7 @@ export function build () {
     for (const s of [-5, -1, 1, 2, 6]) tr[s] = p.chords.map(transposer(p.chords, s))
     const keys = {}
     for (const s of [0, 1, 3, -2]) keys[s] = displayKey(undefined, p.chords, s)
-    return { body, parsed: p, transposed: tr, keys }
+    return { body, parsed: p, tabLines: tabLines(p.lines), transposed: tr, keys }
   })
   const texts = TEXTS.map(({ text, name }) => ({ text, name, draft: JSON.parse(JSON.stringify(parseText(text, name))) }))
   const names = NAMES.map((n) => ({ name: n, split: splitName(n) }))

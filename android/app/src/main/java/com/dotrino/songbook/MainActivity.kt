@@ -97,6 +97,8 @@ class MainActivity : Activity() {
     private var stripsHost: LinearLayout? = null
     private class ChordLabel(val view: TextView, val chord: String, val at: String)
     private val chordLabels = mutableListOf<ChordLabel>()
+    /** What goes away with the tablature hidden. */
+    private var tabViews: List<View> = emptyList()
     /** What the song view was built from: if a sync brings the same text, only the parts are updated. */
     private var builtFrom: List<Any?>? = null
     private var byIdFor: List<Song>? = null
@@ -861,6 +863,7 @@ class MainActivity : Activity() {
         val sv = shown(s)
         val parsed = SongText.parse(s.body)
         songParsed = parsed
+        val tabs = SongText.tabLines(parsed.lines)
         builtFrom = builtKey(s)
         val semis = sv.transpose
         val tr = SongText.transposer(parsed.chords, semis)
@@ -930,8 +933,13 @@ class MainActivity : Activity() {
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), 0, px(2))
                 addView(toggleChip("toggle-diagrams", t("song.diagrams"), { look.diagrams }) { setLook(look.copy(diagrams = !look.diagrams)); updateSong() })
-                addView(toggleChip("toggle-awake", t("song.keepAwake"), { look.keepAwake }) { setLook(look.copy(keepAwake = !look.keepAwake)) }.apply { tooltipText = t("song.keepAwakeHint") },
-                    LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+                addView(toggleChip("toggle-tabs", t("song.tabs"), { look.tabs }) { setLook(look.copy(tabs = !look.tabs)); paintTabs() }.apply {
+                    enable(this, tabs.isNotEmpty()); if (tabs.isEmpty()) tooltipText = t("song.tabsNo")
+                }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
+            })
+            addView(LinearLayout(this@MainActivity).apply {
+                gravity = Gravity.CENTER_VERTICAL; setPadding(px(6), px(2), 0, px(2))
+                addView(toggleChip("toggle-awake", t("song.keepAwake"), { look.keepAwake }) { setLook(look.copy(keepAwake = !look.keepAwake)) }.apply { tooltipText = t("song.keepAwakeHint") })
             })
         }, top = 10)
 
@@ -940,7 +948,9 @@ class MainActivity : Activity() {
 
         val sheet = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "song-sheet" }
         chordLabels.clear()
-        parsed.lines.forEachIndexed { i, line -> sheet.add(lineView(s, i, line, tr, scale)) }
+        val lineViews = parsed.lines.mapIndexed { i, line -> lineView(s, i, line, tr, scale).also { sheet.add(it) } }
+        tabViews = tabs.map { lineViews[it] }
+        paintTabs()
         s.source?.let { src ->
             sheet.add(label(t("song.source") + ": " + src, 12f, col(R.color.n_muted)).apply {
                 isClickable = true; setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(src))) }
@@ -972,6 +982,9 @@ class MainActivity : Activity() {
         popChord?.let { (chord, at) -> addPopup(frame, s, chord, at) }
         return frame
     }
+
+    /** Shows or hides the tablature in place (the scroll position and the chords stay). */
+    private fun paintTabs() { for (v in tabViews) v.visibility = if (look.tabs) View.VISIBLE else View.GONE }
 
     private fun builtKey(s: Song): List<Any?> = listOf(s.id, s.title, s.artist, s.body, s.key, s.source, s.instrument, s.grips, look.fontScale, neighbours(s).let { (p, n) -> listOf(p?.id, p?.title, n?.id, n?.title) }, browsingLine(s))
 

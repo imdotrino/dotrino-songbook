@@ -44,7 +44,7 @@ data class Song(
  * How songs look on THIS device (the PWA's src/lib/view.js): the instruments shown (the same in
  * every song), font size and diagrams. Not synced: each device plays its own instrument.
  */
-data class Look(val instruments: List<String> = listOf("guitar"), val fontScale: Double = 1.0, val diagrams: Boolean = true, val autoStart: Boolean = false, val keepAwake: Boolean = false)
+data class Look(val instruments: List<String> = listOf("guitar"), val fontScale: Double = 1.0, val diagrams: Boolean = true, val tabs: Boolean = true, val autoStart: Boolean = false, val keepAwake: Boolean = false)
 
 /** A list of songs (the PWA's `songbook.lists`): its songs say they are in it, the list keeps their order. */
 data class SongList(val id: String, val name: String, val order: List<String> = emptyList(), val created: Long, val ts: Long, val raw: JsonObject? = null)
@@ -191,6 +191,7 @@ object SongbookApp {
             instruments = SongData.instrumentsOf(sp.getString("instruments", "")!!.split(",")) ?: Look().instruments,
             fontScale = sp.getFloat("fontScale", 1f).toDouble().coerceIn(0.7, 2.0),
             diagrams = sp.getBoolean("diagrams", true),
+            tabs = sp.getBoolean("tabs", true),
             autoStart = sp.getBoolean("autoStart", false),
             keepAwake = sp.getBoolean("keepAwake", false),
         )
@@ -199,7 +200,7 @@ object SongbookApp {
     fun saveLook(context: Context, l: Look) {
         context.getSharedPreferences("songbook.view", Context.MODE_PRIVATE).edit()
             .putString("instruments", l.instruments.joinToString(","))
-            .putFloat("fontScale", l.fontScale.toFloat()).putBoolean("diagrams", l.diagrams).putBoolean("autoStart", l.autoStart).putBoolean("keepAwake", l.keepAwake).apply()
+            .putFloat("fontScale", l.fontScale.toFloat()).putBoolean("diagrams", l.diagrams).putBoolean("tabs", l.tabs).putBoolean("autoStart", l.autoStart).putBoolean("keepAwake", l.keepAwake).apply()
     }
 
     fun save(s: Song): Song { need().appendMessage(SongData.SONGS, SongData.toEntry(s)); syncSoon(1_500); return s }

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseChord, transposeChord, chordNotes } from '../src/lib/chords.js'
-import { parseSong, isChordLine, transposer, fixChordNames } from '../src/lib/song.js'
+import { parseSong, tabLines, isChordLine, transposer, fixChordNames } from '../src/lib/song.js'
 import { voicingsFor } from '../src/lib/voicing.js'
 import { parseText, parseGrips, splitName, readZip } from '../src/lib/importers.js'
 import { spectrum, chroma, createChordListener } from '../src/lib/listen.js'
@@ -57,6 +57,22 @@ test('ChordPro inline and tablature', () => {
   const { lines } = parseSong('[C]Hola [G]mundo\nE|---3---|\nB|---1---|')
   assert.equal(lines[0].kind, 'pair')
   assert.equal(lines[1].kind, 'tab')
+})
+
+test('tablature: what hiding it takes away, without renumbering', () => {
+  const shown = (/** @type {string} */ body) => {
+    const { lines } = parseSong(body)
+    const hidden = tabLines(lines)
+    return lines.filter((_, i) => !hidden.includes(i)).map((l) => l.kind)
+  }
+  // El título que se queda vacío se va; los acordes y la letra, nunca.
+  assert.deepEqual(shown('[Intro] Em\n\n[Tab - Solo]\nParte 1 de 2\nE|--5h7--|\nB|--5-7--|\n\n[Verso]\nC\nHola'), ['section', 'chords', 'blank', 'section', 'pair'])
+  assert.deepEqual(shown('Uno\n\nE|--0--|\n\nDos'), ['lyric', 'blank', 'lyric'])
+  // Sin nombre de cuerda también es tablatura; una fila de acordes con guiones, no.
+  assert.equal(parseSong('|---0---2-|\n|-1---3---|').lines[0].kind, 'tab')
+  assert.equal(parseSong('C - G - Am - F - C').lines[0].kind, 'chords')
+  assert.deepEqual(tabLines(parseSong('C  G\nHola\n\n[Coro]').lines), [])
+  assert.deepEqual(tabLines([]), [])
 })
 
 test('voicings: common shapes', () => {

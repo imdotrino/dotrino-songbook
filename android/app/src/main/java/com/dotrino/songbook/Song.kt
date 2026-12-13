@@ -21,6 +21,8 @@ object SongText {
     private val ANNOTATION = Regex("^(\\(.*\\)|[x×]\\d+|\\d+[x×]|[|\\-/.:*%~>]+|N\\.?C\\.?|riff|\\d+)$", RegexOption.IGNORE_CASE)
     private val TOKEN = Regex("\\([^)]*\\)|\\||[^$WS|]+")
     private val TAB = Regex("^[$WS]*[A-Ga-g][#b]?[$WS]?[|:-]")
+    private val TAB_BARE = Regex("^[$WS|\\-\\dhpbrxstv~/\\\\().*^<>=:]+$", RegexOption.IGNORE_CASE)
+    private val TAB_PART = Regex("^[$WS]*(parte|part)[$WS]+\\d+([$WS]+(de|of)[$WS]+\\d+)?[$WS]*$", RegexOption.IGNORE_CASE)
     private val SECTION = Regex("^[$WS]*\\[([^\\]]{1,40})\\][$WS]*(.*)$")
     private val DIRECTIVE = Regex("^[$WS]*\\{([^}:]*)(?::[$WS]*([^}]*))?\\}[$WS]*$")
     private val INLINE_CHORD = Regex("\\[([^\\]]{1,16})\\]")
@@ -87,7 +89,40 @@ object SongText {
         return chords > 0
     }
 
-    private fun isTabLine(line: String) = TAB.containsMatchIn(line) && line.count { it == '-' } >= 4
+    /** With the string's name («e|--0--») or without it («|--0--|»). The dashes go together: «C - G - Am - F - C» are chords. */
+    private fun isTabLine(line: String) = "--" in line && line.count { it == '-' } >= 4 &&
+        (TAB.containsMatchIn(line) || ('|' in line && TAB_BARE.matches(line)))
+
+    /**
+     * The lines that go away when the tablature is hidden (their indexes): the tablature, its «part»
+     * label, and the headings and gaps left empty. Never chords or lyrics. Indexes, because a chord's
+     * variant is saved by its place in the song. Empty = the song has no tablature.
+     */
+    fun tabLines(lines: List<Line>): Set<Int> {
+        val hidden = sortedSetOf<Int>()
+        var start = 0
+        for (end in 1..lines.size) {
+            if (end < lines.size && lines[end] !is Line.Section) continue
+            val range = start until end
+            start = end
+            if (range.none { lines[it] is Line.Tab }) continue
+            var rest = false
+            for (i in range) {
+                val l = lines[i]
+                if (l is Line.Tab || (l is Line.Lyric && TAB_PART.matches(l.text))) hidden.add(i)
+                else if (l !is Line.Blank && l !is Line.Section) rest = true
+            }
+            if (!rest) hidden.addAll(range)
+        }
+        if (hidden.isEmpty()) return hidden
+        var gap = true
+        lines.forEachIndexed { i, l ->
+            if (i in hidden) return@forEachIndexed
+            if (l is Line.Blank && gap) hidden.add(i)
+            gap = l is Line.Blank
+        }
+        return hidden
+    }
 
     private fun isInlineChordPro(line: String): Boolean {
         val all = INLINE_CHORD.findAll(line).toList()

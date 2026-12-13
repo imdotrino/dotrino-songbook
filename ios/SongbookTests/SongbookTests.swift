@@ -75,6 +75,7 @@ final class SongbookTests: XCTestCase {
             let want = s["parsed"] as! [String: Any]
             XCTAssertEqual(p.lines, (want["lines"] as! [[String: Any]]).map(line), body)
             XCTAssertEqual(p.chords, want["chords"] as? [String], body)
+            XCTAssertEqual(SongText.tabLines(p.lines).sorted(), s["tabLines"] as? [Int], body)
             for (k, v) in s["transposed"] as! [String: [String]] {
                 XCTAssertEqual(p.chords.map(SongText.transposer(p.chords, Int(k)!)), v, "\(body) tr \(k)")
             }
@@ -196,7 +197,7 @@ final class SongbookTests: XCTestCase {
         // The instruments shown are this device's, with the view prefs (the PWA's localStorage).
         let d = UserDefaults(suiteName: "songbook-tests-\(UUID().uuidString)")!
         XCTAssertEqual(ViewPrefs.load(d).instruments, ["guitar"])
-        var v = ViewPrefs(); v.instruments = ["ukulele", "cuatro"]; v.fontScale = 1.2; v.keepAwake = true
+        var v = ViewPrefs(); v.instruments = ["ukulele", "cuatro"]; v.fontScale = 1.2; v.keepAwake = true; v.tabs = false
         v.save(d)
         XCTAssertEqual(ViewPrefs.load(d), v)
         d.set("{\"instruments\":[\"x\"],\"fontScale\":1,\"diagrams\":false}", forKey: ViewPrefs.key)

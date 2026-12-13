@@ -42,8 +42,44 @@ enum SongText {
     }
 
     static let tabHead = Re("^\\s*[A-Ga-g][#b]?\\s?[|:-]")
+    static let tabBare = Re("^[\\s|\\-0-9hpbrxstv~/\\\\().*^<>=:]+$", [.caseInsensitive])
+    /// With the string's name («e|--0--») or without it («|--0--|»). The dashes go together:
+    /// «C - G - Am - F - C» are chords.
     static func isTabLine(_ line: String) -> Bool {
-        tabHead.test(line) && line.filter { $0 == "-" }.count >= 4
+        guard line.contains("--"), line.filter({ $0 == "-" }).count >= 4 else { return false }
+        return tabHead.test(line) || (line.contains("|") && tabBare.test(line))
+    }
+
+    static let tabPart = Re("^\\s*(parte|part)\\s+[0-9]+(\\s+(de|of)\\s+[0-9]+)?\\s*$", [.caseInsensitive])
+    /// The lines that go away when the tablature is hidden (their indexes): the tablature, its «part»
+    /// label, and the headings and gaps left empty. Never chords or lyrics. Indexes, because a chord's
+    /// variant is saved by its place in the song. Empty = the song has no tablature.
+    static func tabLines(_ lines: [Line]) -> Set<Int> {
+        var hidden = Set<Int>()
+        var start = 0
+        for end in stride(from: 1, through: lines.count, by: 1) {
+            if end < lines.count { guard case .section = lines[end] else { continue } }
+            let range = start..<end
+            start = end
+            guard range.contains(where: { if case .tab = lines[$0] { return true } else { return false } }) else { continue }
+            var rest = false
+            for i in range {
+                switch lines[i] {
+                case .tab: hidden.insert(i)
+                case .lyric(let text) where tabPart.test(text): hidden.insert(i)
+                case .blank, .section: break
+                default: rest = true
+                }
+            }
+            if !rest { hidden.formUnion(range) }
+        }
+        if hidden.isEmpty { return hidden }
+        var gap = true
+        for (i, l) in lines.enumerated() where !hidden.contains(i) {
+            if l == .blank && gap { hidden.insert(i) }
+            gap = l == .blank
+        }
+        return hidden
     }
 
     static let section = Re("^\\s*\\[([^\\]]{1,40})\\]\\s*(.*)$")
