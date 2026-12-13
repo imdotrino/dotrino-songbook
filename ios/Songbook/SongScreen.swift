@@ -376,7 +376,7 @@ struct SongBody: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("chord-strip-\(id)")
     }
 
-    private func controls(_ key: String) -> some View {
+    private func controls(_ key: String, hasTabs: Bool) -> some View {
         FlowLayout(spacing: 14, lineSpacing: 10) {
             HStack(spacing: 6) {
                 RoundButton(label: "−", help: t("song.down"), id: "transpose-down") { transpose(-1) }
