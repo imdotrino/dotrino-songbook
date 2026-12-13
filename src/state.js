@@ -1,6 +1,7 @@
 // Estado de la app y las acciones que lo cambian.
 import { reactive, toRaw } from 'vue'
 import { loadView, saveView } from './lib/view.js'
+import { stayAwake } from './lib/awake.js'
 import { listSongs, onSongsChanged, saveSong, saveMany, removeSong, makeSong, listLists, saveList, removeList } from './lib/repo.js'
 import { mergeShare } from './lib/share.js'
 import { readFiles, parseText } from './lib/importers.js'
@@ -260,7 +261,9 @@ export async function acceptShare (incoming) {
 export function setView (patch) {
   state.look = { ...state.look, ...patch }
   saveView(state.look)
+  stayAwake('setting', state.look.keepAwake)
 }
+stayAwake('setting', state.look.keepAwake)
 
 /** Texto pegado o compartido → editor. @param {string} text @param {string} [title] */
 export function reviewText (text, title = '') {

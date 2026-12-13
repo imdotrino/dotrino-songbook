@@ -6,6 +6,7 @@ import { parseSong, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
 import { t } from '../i18n.js'
+import { stayAwake, canStayAwake } from '../lib/awake.js'
 import ChordDiagram from './ChordDiagram.vue'
 import { useAutoStart } from './autoStart.js'
 import ListPicker from './ListPicker.vue'
@@ -127,8 +128,6 @@ const speed = computed(() => changes.value.speed ?? song.value?.speed ?? 3)
 let raf = null
 let last = 0
 let carry = 0
-/** @type {WakeLockSentinel | null} */
-let wake = null
 
 /** px por segundo según la velocidad 1-10. */
 const pxPerSecond = computed(() => 6 + speed.value * 7)
@@ -149,21 +148,20 @@ function step (now) {
   raf = requestAnimationFrame(step)
 }
 
-async function play () {
+function play () {
   playing.value = true
   last = 0
   carry = 0
   raf = requestAnimationFrame(step)
   // La pantalla no se apaga mientras tocas.
-  try { wake = await navigator.wakeLock?.request('screen') ?? null } catch { wake = null }
+  stayAwake('scroll', true)
 }
 
 function stop () {
   playing.value = false
   if (raf !== null) cancelAnimationFrame(raf)
   raf = null
-  wake?.release().catch(() => {})
-  wake = null
+  stayAwake('scroll', false)
 }
 
 function toggle () {
@@ -292,6 +290,10 @@ const confirming = ref(false)
       <label class="group check">
         <input type="checkbox" :checked="state.look.diagrams" data-testid="toggle-diagrams" @change="setView({ diagrams: !state.look.diagrams })" />
         {{ t('song.diagrams') }}
+      </label>
+      <label class="group check" :title="canStayAwake ? t('song.keepAwakeHint') : t('song.keepAwakeNo')">
+        <input type="checkbox" :checked="canStayAwake && state.look.keepAwake" :disabled="!canStayAwake" data-testid="toggle-awake" @change="setView({ keepAwake: !state.look.keepAwake })" />
+        {{ t('song.keepAwake') }}
       </label>
     </div>
 

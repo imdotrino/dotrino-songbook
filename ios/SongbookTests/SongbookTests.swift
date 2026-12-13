@@ -196,7 +196,7 @@ final class SongbookTests: XCTestCase {
         // The instruments shown are this device's, with the view prefs (the PWA's localStorage).
         let d = UserDefaults(suiteName: "songbook-tests-\(UUID().uuidString)")!
         XCTAssertEqual(ViewPrefs.load(d).instruments, ["guitar"])
-        var v = ViewPrefs(); v.instruments = ["ukulele", "cuatro"]; v.fontScale = 1.2
+        var v = ViewPrefs(); v.instruments = ["ukulele", "cuatro"]; v.fontScale = 1.2; v.keepAwake = true
         v.save(d)
         XCTAssertEqual(ViewPrefs.load(d), v)
         d.set("{\"instruments\":[\"x\"],\"fontScale\":1,\"diagrams\":false}", forKey: ViewPrefs.key)

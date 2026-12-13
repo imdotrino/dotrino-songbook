@@ -226,7 +226,7 @@ class MainActivity : Activity() {
             try {
                 SongbookApp.boot(this@MainActivity)
                 withContext(Dispatchers.IO) { songs = SongbookApp.list(); setLists(SongbookApp.lists()) }
-                look = SongbookApp.look(this@MainActivity)
+                look = SongbookApp.look(this@MainActivity); applyAwake()
                 booted = true
                 SongbookApp.onChange = { runOnUiThread { refresh() } }
                 setContentView(shell())
@@ -607,6 +607,21 @@ class MainActivity : Activity() {
         }
     }
 
+    /** A pill that turns something on and off, painted again in place. */
+    private fun toggleChip(tag: String, text: String, isOn: () -> Boolean, toggle: () -> Unit): TextView {
+        lateinit var v: TextView
+        fun paint() {
+            val on = isOn()
+            v.text = (if (on) "✓ " else "") + text
+            v.isSelected = on
+            v.setTextColor(col(if (on) R.color.n_accent else R.color.n_muted))
+            v.background = rounded(col(if (on) R.color.n_accent_soft else R.color.n_card), px(16), px(1), col(if (on) R.color.n_accent else R.color.n_line))
+        }
+        v = chip(text, isOn()) { toggle(); paint() }.apply { this.tag = tag }
+        paint()
+        return v
+    }
+
     private fun chip(text: String, on: Boolean, run: () -> Unit) = label(text, 13f, col(if (on) R.color.n_accent else R.color.n_muted)).apply {
         background = rounded(col(if (on) R.color.n_accent_soft else R.color.n_card), px(16), px(1), col(if (on) R.color.n_accent else R.color.n_line))
         setPadding(px(12), px(5), px(12), px(5)); isClickable = true; isSelected = on; setOnClickListener { run() }
@@ -833,7 +848,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun setLook(l: Look) { look = l; SongbookApp.saveLook(this, l) }
+    private fun setLook(l: Look) { look = l; SongbookApp.saveLook(this, l); applyAwake() }
+
+    /** The screen does not turn off while a song scrolls, or ever if «keep screen on» is set. */
+    private fun applyAwake() {
+        if (scrolling || look.keepAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 
     private fun songView(): View? {
         val s = currentSong() ?: return null
@@ -908,15 +929,9 @@ class MainActivity : Activity() {
             })
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2), 0, px(2))
-                lateinit var diag: TextView
-                diag = chip((if (look.diagrams) "✓ " else "") + t("song.diagrams"), look.diagrams) {
-                    setLook(look.copy(diagrams = !look.diagrams))
-                    diag.text = (if (look.diagrams) "✓ " else "") + t("song.diagrams")
-                    diag.setTextColor(col(if (look.diagrams) R.color.n_accent else R.color.n_muted))
-                    diag.background = rounded(col(if (look.diagrams) R.color.n_accent_soft else R.color.n_card), px(16), px(1), col(if (look.diagrams) R.color.n_accent else R.color.n_line))
-                    updateSong()
-                }.apply { tag = "toggle-diagrams" }
-                addView(diag)
+                addView(toggleChip("toggle-diagrams", t("song.diagrams"), { look.diagrams }) { setLook(look.copy(diagrams = !look.diagrams)); updateSong() })
+                addView(toggleChip("toggle-awake", t("song.keepAwake"), { look.keepAwake }) { setLook(look.copy(keepAwake = !look.keepAwake)) }.apply { tooltipText = t("song.keepAwakeHint") },
+                    LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(6) })
             })
         }, top = 10)
 
@@ -1361,8 +1376,7 @@ class MainActivity : Activity() {
     private fun startScroll() {
         scrolling = true; lastFrame = 0L; carry = 0f
         syncAuto()
-        // The screen does not turn off while you play.
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyAwake()
         Choreographer.getInstance().postFrameCallback(frameCb)
         renderScroller()
     }
@@ -1377,7 +1391,7 @@ class MainActivity : Activity() {
         if (!scrolling) return
         scrolling = false
         Choreographer.getInstance().removeFrameCallback(frameCb)
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyAwake()
         renderScroller()
     }
 

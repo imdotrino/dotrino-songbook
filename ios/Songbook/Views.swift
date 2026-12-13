@@ -19,6 +19,7 @@ struct RootView: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Palette.bg.ignoresSafeArea())
+        .onAppear { m.applyAwake() }
         .task { await m.boot() }
         .onChange(of: scene) { phase in if phase == .active { m.syncSoon(0) } }
         .sheet(isPresented: $m.tuner) { TunerSheet(instrument: m.view.instruments.first ?? "guitar") }

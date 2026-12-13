@@ -235,13 +235,12 @@ struct SongScreen: View {
 
     private func play() {
         playing = true
-        // The screen does not turn off while you play.
-        UIApplication.shared.isIdleTimerDisabled = true
+        m.scrolling = true
     }
 
     private func stop() {
         playing = false
-        UIApplication.shared.isIdleTimerDisabled = false
+        m.scrolling = false
     }
 }
 
@@ -413,6 +412,10 @@ struct SongBody: View {
             Toggle(isOn: Binding(get: { m.view.diagrams }, set: { v in m.setView { $0.diagrams = v } })) {
                 Text(t("song.diagrams")).foregroundColor(Palette.text)
             }.toggleStyle(.switch).tint(Palette.accent).fixedSize().accessibilityIdentifier("toggle-diagrams")
+            Toggle(isOn: Binding(get: { m.view.keepAwake }, set: { v in m.setView { $0.keepAwake = v } })) {
+                Text(t("song.keepAwake")).foregroundColor(Palette.text)
+            }.toggleStyle(.switch).tint(Palette.accent).fixedSize()
+                .accessibilityHint(t("song.keepAwakeHint")).accessibilityIdentifier("toggle-awake")
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))

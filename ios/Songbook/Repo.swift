@@ -50,6 +50,8 @@ struct ViewPrefs: Equatable {
     var diagrams = true
     /// Start the auto scroll on its own when the song's first chords are heard.
     var autoStart = false
+    /// The screen stays on while the app is open, not only while a song scrolls.
+    var keepAwake = false
 
     static let key = "songbook.view"
 
@@ -66,13 +68,14 @@ struct ViewPrefs: Equatable {
         if let f = Repo.num(v["fontScale"]), f.isFinite { out.fontScale = min(2, max(0.7, f)) }
         out.diagrams = v["diagrams"]?.bool != false
         out.autoStart = v["autoStart"]?.bool == true
+        out.keepAwake = v["keepAwake"]?.bool == true
         return out
     }
 
     func save(_ d: UserDefaults = .standard) {
         let f = (fontScale * 10).rounded() / 10
         let scale: JSON = f == f.rounded() ? .int(Int64(f)) : .double(f)
-        d.set(JSON.object(["instruments": .array(instruments.map { .string($0) }), "fontScale": scale, "diagrams": .bool(diagrams), "autoStart": .bool(autoStart)]).text, forKey: Self.key)
+        d.set(JSON.object(["instruments": .array(instruments.map { .string($0) }), "fontScale": scale, "diagrams": .bool(diagrams), "autoStart": .bool(autoStart), "keepAwake": .bool(keepAwake)]).text, forKey: Self.key)
     }
 }
 

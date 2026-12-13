@@ -2,6 +2,7 @@ import DotrinoNative
 import DotrinoNativeBluetooth
 import DotrinoNativeUI
 import Foundation
+import UIKit
 
 /// The songbook and what the screens show, on the main thread: the same state and actions as
 /// the PWA's src/state.js. The store is THIS account's (`songbook-<pid>`); when the phone is
@@ -47,6 +48,8 @@ final class AppModel: ObservableObject {
     private var sortedAll: [Sort: [Song]] = [:]
     /// Instruments, font size and diagrams of THIS device (not synced).
     @Published var view = AppModel.firstView()
+    /// A song is scrolling by itself.
+    var scrolling = false { didSet { applyAwake() } }
     @Published var screen: Screen = .library
     /// The tuner, open over whatever screen.
     @Published var tuner = false
@@ -301,7 +304,11 @@ final class AppModel: ObservableObject {
     func setView(_ f: (inout ViewPrefs) -> Void) {
         f(&view)
         view.save()
+        applyAwake()
     }
+
+    /// The screen does not turn off while a song scrolls, or ever if «keep screen on» is set.
+    func applyAwake() { UIApplication.shared.isIdleTimerDisabled = scrolling || view.keepAwake }
 }
 
 
