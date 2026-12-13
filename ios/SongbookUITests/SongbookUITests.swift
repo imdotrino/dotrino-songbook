@@ -46,6 +46,11 @@ final class SongbookUITests: XCTestCase {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
     }
 
+    /// Moves the song up a bit, so what the bottom bar covers comes out.
+    private func moveUp(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.45)))
+    }
+
     /// Several instruments, a global variant from the strip, one for a single chord of the sheet,
     /// Save, and the star in the library.
     func testInstrumentsVariantsSaveStar() {
@@ -71,7 +76,11 @@ final class SongbookUITests: XCTestCase {
         let variants = app.descendants(matching: .any)["chord-variants"]
         XCTAssertTrue(variants.waitForExistence(timeout: 3), "no variants under the strip")
         shot(app, "2-strip-variants")
-        variants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 1).tap()
+        let second = variants.descendants(matching: .any).matching(identifier: "chord-diagram").element(boundBy: 1)
+        // The bottom bar may cover it: a tap there would press the bar. The song moves up first.
+        for _ in 0..<4 where second.frame.maxY > app.buttons["auto-start"].frame.minY - 8 { moveUp(app) }
+        XCTAssertLessThan(second.frame.maxY, app.buttons["auto-start"].frame.minY, "the variants stay under the bar")
+        second.tap()
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: variants)
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 2), .completed, "picking a variant leaves the list open")
         guitarStrip.descendants(matching: .any)["chord-diagram"].firstMatch.tap()   // open again
@@ -87,7 +96,7 @@ final class SongbookUITests: XCTestCase {
             free = (1..<chords.count).map { chords.element(boundBy: $0) }.first { $0.frame.minY > 120 && $0.frame.maxY < barTop }
             if free != nil { break }
             // Moves the song up a bit, so its chords come out from under the bar.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.45)))
+            moveUp(app)
         }
         XCTAssertNotNil(free, "no chord above the bar")
         free?.tap()
