@@ -26,7 +26,7 @@ import java.util.UUID
 /** A song, the same shape the PWA keeps (src/lib/repo.js). */
 data class Song(
     val id: String, val title: String, val artist: String, val body: String,
-    val key: String? = null, val transpose: Int = 0, val speed: Int = 3,
+    val key: String? = null, val transpose: Int = 0,
     /** The instrument of the imported grips (`grips` only fit that one). */
     val instrument: String? = null,
     val grips: List<Grip>? = null,
@@ -44,7 +44,13 @@ data class Song(
  * How songs look on THIS device (the PWA's src/lib/view.js): the instruments shown (the same in
  * every song), font size and diagrams. Not synced: each device plays its own instrument.
  */
-data class Look(val instruments: List<String> = listOf("guitar"), val fontScale: Double = 1.0, val diagrams: Boolean = true, val tabs: Boolean = true, val autoStart: Boolean = false, val keepAwake: Boolean = false)
+data class Look(val instruments: List<String> = listOf("guitar"), val fontScale: Double = 1.0, val diagrams: Boolean = true, val tabs: Boolean = true, val scrollSpeed: Int = 3, val autoStart: Boolean = false, val keepAwake: Boolean = false)
+
+/** The scroll speed goes from 1 to this (the PWA's `SCROLL_MAX`). */
+const val SCROLL_MAX = 10
+
+/** Pixels (dp) per second of each speed, as `scrollPxPerSecond` in the PWA: 1 = 2, 10 = 70, each step ×1.48. */
+fun scrollPxPerSecond(n: Int): Double = 2 * Math.pow(35.0, (n - 1).toDouble() / (SCROLL_MAX - 1))
 
 /** A list of songs (the PWA's `songbook.lists`): its songs say they are in it, the list keeps their order. */
 data class SongList(val id: String, val name: String, val order: List<String> = emptyList(), val created: Long, val ts: Long, val raw: JsonObject? = null)
@@ -79,7 +85,6 @@ object SongData {
     fun fromEntry(e: JsonObject): Song {
         val id = (e["id"] as? JsonPrimitive)?.content ?: throw IllegalStateException("song without id")
         val tr = num(e, "transpose")
-        val sp = num(e, "speed")
         val ts = num(e, "ts")?.toLong() ?: 0L
         val grips = (e["grips"] as? JsonArray)?.mapNotNull { g ->
             val o = g as? JsonObject ?: return@mapNotNull null
@@ -91,7 +96,6 @@ object SongData {
             id = id, title = str(e, "title") ?: "", artist = str(e, "artist") ?: "", body = SongText.fixChordNames(str(e, "body") ?: ""),
             key = str(e, "key")?.takeIf { it.isNotEmpty() },
             transpose = tr?.takeIf { it == Math.floor(it) }?.toInt() ?: 0,
-            speed = sp?.let { it.coerceIn(1.0, 10.0).toInt() } ?: 3,
             instrument = str(e, "instrument")?.takeIf { it in Voicings.IDS },
             grips = grips,
             shapes = (e["shapes"] as? JsonObject)?.mapNotNull { (k, v) ->
@@ -114,8 +118,8 @@ object SongData {
     /** The frets of a variant as text, to store it (`shapeKey` in the PWA). */
     fun shapeKey(frets: List<Int?>) = frets.joinToString(",") { it?.toString() ?: "x" }
 
-    // `instruments` stays here although songs no longer have it (they are of the device now, in
-    // [Look]): listed as known, an old song's list is dropped when it is written back, as the PWA does.
+    // `instruments` and `speed` stay here although songs no longer have them (they are of the device
+    // now, in [Look]): listed as known, an old song's value is dropped when it is written back, as the PWA does.
     private val KNOWN = setOf("id", "title", "artist", "body", "key", "transpose", "speed", "instruments", "instrument", "grips", "shapes", "star", "lists", "source", "created", "ts")
 
     fun toEntry(s: Song): JsonObject = buildJsonObject {
@@ -123,7 +127,7 @@ object SongData {
         s.raw?.forEach { (k, v) -> if (k !in KNOWN) put(k, v) }
         put("id", s.id); put("title", s.title); put("artist", s.artist); put("body", s.body)
         s.key?.let { put("key", it) }
-        put("transpose", s.transpose); put("speed", s.speed)
+        put("transpose", s.transpose)
         s.instrument?.let { put("instrument", it) }
         s.shapes?.let { m -> put("shapes", buildJsonObject { m.forEach { (k, v) -> put(k, v) } }) }
         if (s.star) put("star", true)
@@ -142,7 +146,7 @@ object SongData {
         val now = System.currentTimeMillis()
         return Song(
             id = prev?.id ?: UUID.randomUUID().toString(), title = d.title, artist = d.artist, body = SongText.fixChordNames(d.body),
-            key = d.key?.takeIf { it.isNotEmpty() }, transpose = d.transpose ?: prev?.transpose ?: 0, speed = (d.speed ?: prev?.speed ?: 3).coerceIn(1, 10),
+            key = d.key?.takeIf { it.isNotEmpty() }, transpose = d.transpose ?: prev?.transpose ?: 0,
             instrument = (d.instrument ?: prev?.instrument)?.takeIf { it in Voicings.IDS }, grips = d.grips ?: prev?.grips,
             shapes = prev?.shapes, star = prev?.star ?: false, lists = prev?.lists,
             source = d.source ?: prev?.source, created = prev?.created ?: now, ts = now, raw = prev?.raw,
@@ -192,6 +196,7 @@ object SongbookApp {
             fontScale = sp.getFloat("fontScale", 1f).toDouble().coerceIn(0.7, 2.0),
             diagrams = sp.getBoolean("diagrams", true),
             tabs = sp.getBoolean("tabs", true),
+            scrollSpeed = sp.getInt("scrollSpeed", 3).coerceIn(1, SCROLL_MAX),
             autoStart = sp.getBoolean("autoStart", false),
             keepAwake = sp.getBoolean("keepAwake", false),
         )
@@ -200,7 +205,7 @@ object SongbookApp {
     fun saveLook(context: Context, l: Look) {
         context.getSharedPreferences("songbook.view", Context.MODE_PRIVATE).edit()
             .putString("instruments", l.instruments.joinToString(","))
-            .putFloat("fontScale", l.fontScale.toFloat()).putBoolean("diagrams", l.diagrams).putBoolean("tabs", l.tabs).putBoolean("autoStart", l.autoStart).putBoolean("keepAwake", l.keepAwake).apply()
+            .putFloat("fontScale", l.fontScale.toFloat()).putBoolean("diagrams", l.diagrams).putBoolean("tabs", l.tabs).putInt("scrollSpeed", l.scrollSpeed).putBoolean("autoStart", l.autoStart).putBoolean("keepAwake", l.keepAwake).apply()
     }
 
     fun save(s: Song): Song { need().appendMessage(SongData.SONGS, SongData.toEntry(s)); syncSoon(1_500); return s }

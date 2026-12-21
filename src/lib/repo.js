@@ -1,6 +1,6 @@
 // Qué guarda Songbook en el almacén del usuario (@dotrino/store, obligatorio §4).
 //
-//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, shapes?, star?, lists?, source?, created, ts }
+//   songbook.songs   { id, title, artist, body, key?, transpose, instrument?, grips?, shapes?, star?, lists?, source?, created, ts }
 //   songbook.lists   { id, name, order?, created, ts }   tus listas; cada canción dice en cuáles está
 //                    (`lists`) y la lista guarda en qué orden van (`order`, ids de canción)
 //
@@ -29,7 +29,6 @@ export const LISTS = 'songbook.lists'
  * @property {string} body
  * @property {string} [key]
  * @property {number} transpose
- * @property {number} speed        1-10
  * @property {string} [instrument]  el de las digitaciones propias (`grips`)
  * @property {Grip[]} [grips]
  * @property {Record<string,string>} [shapes]  la variante elegida de cada acorde: `instrumento|acorde` → trastes (`x,3,2,0,1,0`)
@@ -66,7 +65,6 @@ function toSong (e) {
     body: typeof e.body === 'string' ? fixChordNames(e.body) : '',
     key: typeof e.key === 'string' && e.key ? e.key : undefined,
     transpose: Number.isInteger(e.transpose) ? e.transpose : 0,
-    speed: Number.isFinite(e.speed) ? Math.min(10, Math.max(1, e.speed)) : 3,
     instrument: INSTRUMENT_IDS.includes(e.instrument) ? e.instrument : undefined,
     grips: Array.isArray(e.grips) ? e.grips : undefined,
     shapes: cleanShapes(e.shapes),
@@ -101,7 +99,7 @@ export async function listSongs () {
  */
 export function makeSong (draft) {
   const now = Date.now()
-  return toSong({ transpose: 0, speed: 3, ...draft, id: draft.id || crypto.randomUUID(), created: draft.created || now, ts: now })
+  return toSong({ transpose: 0, ...draft, id: draft.id || crypto.randomUUID(), created: draft.created || now, ts: now })
 }
 
 /**

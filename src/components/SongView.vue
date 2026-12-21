@@ -5,6 +5,7 @@ import { state, currentSong, patchSong, editSong, deleteSong, setView, visibleSo
 import { parseSong, tabLines, transposer, displayKey } from '../lib/song.js'
 import { INSTRUMENT_IDS, optionsFor } from '../lib/voicing.js'
 import { shapeKey } from '../lib/repo.js'
+import { scrollPxPerSecond, SCROLL_MAX } from '../lib/view.js'
 import { t } from '../i18n.js'
 import { stayAwake, canStayAwake } from '../lib/awake.js'
 import ChordDiagram from './ChordDiagram.vue'
@@ -21,10 +22,10 @@ const sheet = computed(() => {
 })
 
 // —— Cambios sin guardar ——
-// Tono, velocidad y variantes se cambian aquí y se ven al momento, pero no se
+// Tono y variantes se cambian aquí y se ven al momento, pero no se
 // guardan en la canción hasta tocar «Guardar» (junto a «Eliminar»). Volver a dejar algo como
 // estaba lo quita de los cambios.
-/** @typedef {{ transpose?: number, speed?: number, shapes?: Record<string,string> }} SongChanges */
+/** @typedef {{ transpose?: number, shapes?: Record<string,string> }} SongChanges */
 const changes = ref(/** @type {SongChanges} */ ({}))
 const unsaved = computed(() => Object.keys(changes.value).length > 0)
 /** @param {keyof SongChanges} k @param {any} v */
@@ -129,14 +130,14 @@ function font (d) {
 
 // —— Desplazamiento solo ——
 const playing = ref(false)
-const speed = computed(() => changes.value.speed ?? song.value?.speed ?? 3)
+// La velocidad es del aparato, igual para todas las canciones (como el tamaño de letra).
+const speed = computed(() => state.look.scrollSpeed)
 /** @type {number | null} */
 let raf = null
 let last = 0
 let carry = 0
 
-/** px por segundo según la velocidad 1-10. */
-const pxPerSecond = computed(() => 6 + speed.value * 7)
+const pxPerSecond = computed(() => scrollPxPerSecond(speed.value))
 
 /** @param {number} now */
 function step (now) {
@@ -177,8 +178,7 @@ function toggle () {
 
 /** @param {number} d */
 function changeSpeed (d) {
-  if (!song.value) return
-  change('speed', Math.min(10, Math.max(1, speed.value + d)))
+  setView({ scrollSpeed: Math.min(SCROLL_MAX, Math.max(1, speed.value + d)) })
 }
 
 watch(() => state.currentId, () => stop())
@@ -376,13 +376,13 @@ const confirming = ref(false)
     <div class="scroller" :class="{ on: playing }">
       <button class="auto" :class="{ on: state.look.autoStart }" :aria-pressed="state.look.autoStart" :title="t('song.autoStart')"
         data-testid="auto-start" @click="toggleAuto">{{ t('song.auto') }}</button>
-      <button class="icon-btn" :aria-label="t('song.slower')" :title="t('song.slower')" data-testid="speed-down" @click="changeSpeed(-1)">−</button>
+      <button class="icon-btn" :aria-label="t('song.slower')" :title="t('song.slower')" data-testid="speed-down" :disabled="speed <= 1" @click="changeSpeed(-1)">−</button>
       <button class="play" :aria-label="playing ? t('song.pause') : t('song.play')" :title="playing ? t('song.pause') : t('song.play')" data-testid="autoscroll" @click="toggle">
         <svg v-if="!playing" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
         <svg v-else viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor" /></svg>
       </button>
       <span class="speed small" data-testid="speed">{{ t('song.speed', { n: speed }) }}</span>
-      <button class="icon-btn" :aria-label="t('song.faster')" :title="t('song.faster')" data-testid="speed-up" @click="changeSpeed(1)">+</button>
+      <button class="icon-btn" :aria-label="t('song.faster')" :title="t('song.faster')" data-testid="speed-up" :disabled="speed >= SCROLL_MAX" @click="changeSpeed(1)">+</button>
     </div>
 
     <div v-if="confirming" class="modal-back" @click.self="confirming = false">

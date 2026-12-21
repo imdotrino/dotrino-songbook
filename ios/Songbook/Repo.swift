@@ -4,7 +4,7 @@ import Foundation
 // What Songbook keeps in the user's store: the SAME shapes as the PWA's src/lib/repo.js, so the
 // vault backup carries them between the PWA and this app.
 //
-//   songbook.songs   { id, title, artist, body, key?, transpose, speed, instrument?, grips?, shapes?, star?, lists?, source?, created, ts }
+//   songbook.songs   { id, title, artist, body, key?, transpose, instrument?, grips?, shapes?, star?, lists?, source?, created, ts }
 //   songbook.lists   { id, name, order, created, ts }   your lists; each song says which it is in (`lists`)
 //                    and the list keeps their order (`order`, song ids)
 //
@@ -21,7 +21,6 @@ struct Song: Identifiable, Equatable {
     var body: String
     var key: String?
     var transpose: Int
-    var speed: Int
     /// The instrument of the own fingerings (`grips`).
     var instrument: String?
     var grips: [Grip]?
@@ -50,6 +49,8 @@ struct ViewPrefs: Equatable {
     var diagrams = true
     /// The tablature that some songs bring.
     var tabs = true
+    /// The auto scroll speed, 1…`scrollMax`: the same for every song.
+    var scrollSpeed = 3
     /// Start the auto scroll on its own when the song's first chords are heard.
     var autoStart = false
     /// The screen stays on while the app is open, not only while a song scrolls.
@@ -70,6 +71,7 @@ struct ViewPrefs: Equatable {
         if let f = Repo.num(v["fontScale"]), f.isFinite { out.fontScale = min(2, max(0.7, f)) }
         out.diagrams = v["diagrams"]?.bool != false
         out.tabs = v["tabs"]?.bool != false
+        if let n = Repo.num(v["scrollSpeed"]), n == n.rounded() { out.scrollSpeed = min(scrollMax, max(1, Int(n))) }
         out.autoStart = v["autoStart"]?.bool == true
         out.keepAwake = v["keepAwake"]?.bool == true
         return out
@@ -78,9 +80,15 @@ struct ViewPrefs: Equatable {
     func save(_ d: UserDefaults = .standard) {
         let f = (fontScale * 10).rounded() / 10
         let scale: JSON = f == f.rounded() ? .int(Int64(f)) : .double(f)
-        d.set(JSON.object(["instruments": .array(instruments.map { .string($0) }), "fontScale": scale, "diagrams": .bool(diagrams), "tabs": .bool(tabs), "autoStart": .bool(autoStart), "keepAwake": .bool(keepAwake)]).text, forKey: Self.key)
+        d.set(JSON.object(["instruments": .array(instruments.map { .string($0) }), "fontScale": scale, "diagrams": .bool(diagrams), "tabs": .bool(tabs), "scrollSpeed": .int(Int64(scrollSpeed)), "autoStart": .bool(autoStart), "keepAwake": .bool(keepAwake)]).text, forKey: Self.key)
     }
 }
+
+/// The scroll speed goes from 1 to this (the PWA's `SCROLL_MAX`).
+let scrollMax = 10
+
+/// Points per second of each speed, as `scrollPxPerSecond` in the PWA: 1 = 2, 10 = 70, each step ×1.48.
+func scrollPxPerSecond(_ n: Int) -> Double { 2 * pow(35, Double(n - 1) / Double(scrollMax - 1)) }
 
 /// One of your lists: a name and the order of its songs (ids; the ones not in it go last).
 struct SongList: Identifiable, Equatable {
@@ -127,7 +135,6 @@ enum Repo {
 
     static func song(_ e: JSON) -> Song? {
         guard let raw = e.object, let id = e["id"]?.string ?? e["id"].flatMap(num).map({ String(Int64($0)) }) else { return nil }
-        let speed = num(e["speed"]).map { Int(min(10, max(1, $0)).rounded()) } ?? 3
         let transpose: Int = { if case .int(let n)? = e["transpose"] { return Int(n) }; return 0 }()
         let inst = e["instrument"]?.string.flatMap { Voicings.ids.contains($0) ? $0 : nil }
         let grips: [Grip]? = e["grips"]?.array.map { arr in
@@ -142,7 +149,7 @@ enum Repo {
         let created = Int64(num(e["created"]) ?? Double(ts))
         return Song(id: id, title: e["title"]?.string ?? "", artist: e["artist"]?.string ?? "",
                     body: e["body"]?.string.map(SongText.fixChordNames) ?? "",
-                    key: e["key"]?.string.flatMap { $0.isEmpty ? nil : $0 }, transpose: transpose, speed: speed,
+                    key: e["key"]?.string.flatMap { $0.isEmpty ? nil : $0 }, transpose: transpose,
                     instrument: inst, grips: grips,
                     shapes: cleanShapes(e["shapes"]), star: e["star"]?.bool == true, lists: cleanIds(e["lists"]),
                     source: e["source"]?.string, created: created == 0 ? ts : created, ts: ts, raw: raw)
@@ -170,12 +177,13 @@ enum Repo {
     static func entry(_ s: Song) -> JSON {
         var o = s.raw
         o["id"] = .string(s.id); o["title"] = .string(s.title); o["artist"] = .string(s.artist); o["body"] = .string(s.body)
-        o["transpose"] = .int(Int64(s.transpose)); o["speed"] = .int(Int64(s.speed)); o["created"] = .int(s.created); o["ts"] = .int(s.ts)
+        o["transpose"] = .int(Int64(s.transpose)); o["created"] = .int(s.created); o["ts"] = .int(s.ts)
         // An empty optional field is REMOVED (not written as null): `JSON` takes `nil` as a literal.
         func put(_ k: String, _ v: JSON?) { if let v { o[k] = v } else { o.removeValue(forKey: k) } }
         put("key", s.key.map { JSON.string($0) })
         // The instruments are no longer per song (they are this device's, `ViewPrefs`).
         o.removeValue(forKey: "instruments")
+        o.removeValue(forKey: "speed")   // of the device now (`ViewPrefs.scrollSpeed`)
         put("instrument", s.instrument.map { JSON.string($0) })
         put("source", s.source.map { JSON.string($0) })
         put("shapes", s.shapes.map { JSON.object($0.mapValues { JSON.string($0) }) })
@@ -192,7 +200,7 @@ enum Repo {
     static func make(_ d: SongDraft, id: String? = nil, created: Int64? = nil) -> Song {
         let now = now()
         return Song(id: id ?? UUID().uuidString.lowercased(), title: d.title, artist: d.artist, body: SongText.fixChordNames(d.body),
-                    key: d.key.flatMap { $0.isEmpty ? nil : $0 }, transpose: d.transpose ?? 0, speed: min(10, max(1, d.speed ?? 3)),
+                    key: d.key.flatMap { $0.isEmpty ? nil : $0 }, transpose: d.transpose ?? 0,
                     instrument: d.instrument.flatMap { Voicings.ids.contains($0) ? $0 : nil }, grips: d.grips, source: d.source,
                     created: created ?? now, ts: now)
     }

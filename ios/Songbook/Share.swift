@@ -16,7 +16,7 @@ enum Share {
     static let maxSongs = 20000
     static let maxLists = 1000
     /// The song fields that travel. The star and the lists are each person's own: no.
-    static let songFields = ["id", "title", "artist", "body", "key", "transpose", "speed", "instrument", "grips", "shapes", "source", "created", "ts"]
+    static let songFields = ["id", "title", "artist", "body", "key", "transpose", "instrument", "grips", "shapes", "source", "created", "ts"]
 
     /// What the merge gives: what to add and what to change (only appending) in the library.
     struct Merge: Equatable {

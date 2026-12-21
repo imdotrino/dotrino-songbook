@@ -13,7 +13,6 @@ data class SongDraft(
     var body: String = "",
     var key: String? = null,
     var transpose: Int? = null,
-    var speed: Int? = null,
     var instrument: String? = null,
     var grips: List<Grip>? = null,
     var source: String? = null,
@@ -59,7 +58,6 @@ object Importers {
                 "key", "k" -> if (Chords.isChord(value)) draft.key = value
                 "x_sccrd_n" -> scName = value
                 "x_sccrd_tr" -> jsParseInt(value)?.let { n -> if (n != 0) draft.transpose = ((n % 12) + 12 + 5) % 12 - 5 }
-                "x_sccrd_ss" -> jsParseFloat(value)?.let { s -> if (s.isFinite() && s > 0) draft.speed = scSpeed(s) }
                 "x_sccrd_t" -> SC_TUNINGS[value.split("§").getOrNull(2)]?.let { draft.instrument = it }
                 "x_sccrd_g" -> draft.grips = parseGrips(value)
                 "x_sccrd_href", "source" -> if (Regex("^https?://").containsMatchIn(value)) draft.source = value
@@ -72,9 +70,6 @@ object Importers {
         if (draft.title.isEmpty()) draft.title = firstWords(draft.body)
         return draft
     }
-
-    /** smartChord keeps the speed between 0 and 1; here it goes from 1 to 10 (`Math.round`, half up). */
-    private fun scSpeed(s: Double): Int = Math.round(s * 30).toInt().coerceIn(1, 10)
 
     fun parseGrips(value: String): List<Grip> {
         val out = mutableListOf<Grip>()

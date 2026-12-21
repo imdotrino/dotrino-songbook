@@ -19,7 +19,6 @@ import { parseChord } from './chords.js'
  * @property {string} body
  * @property {string} [key]
  * @property {number} [transpose]
- * @property {number} [speed]
  * @property {string} [instrument]
  * @property {Grip[]} [grips]
  * @property {string} [source]
@@ -73,11 +72,10 @@ export function parseText (text, fileName = '') {
       case 'key': case 'k': if (parseChord(d.value)) draft.key = d.value; break
       case 'x_sccrd_n': scName = d.value; break
       case 'x_sccrd_tr': { const n = parseInt(d.value, 10); if (Number.isFinite(n) && n) draft.transpose = ((n % 12) + 12 + 5) % 12 - 5; break }
-      case 'x_sccrd_ss': { const s = parseFloat(d.value); if (Number.isFinite(s) && s > 0) draft.speed = scSpeed(s); break }
       case 'x_sccrd_t': { const tuning = d.value.split('§')[2]; const inst = SC_TUNINGS[/** @type {keyof typeof SC_TUNINGS} */ (tuning)]; if (inst) draft.instrument = inst; break }
       case 'x_sccrd_g': draft.grips = parseGrips(d.value); break
       case 'x_sccrd_href': case 'source': if (/^https?:\/\//.test(d.value)) draft.source = d.value; break
-      default: break   // el resto (zoom, colores, anuncios pegados de una web) no se guarda
+      default: break   // el resto (velocidad, zoom, colores, anuncios pegados de una web) no se guarda
     }
   }
   const fromName = splitName(scName || fileName)
@@ -86,11 +84,6 @@ export function parseText (text, fileName = '') {
   draft.body = trimBlank(body).join('\n')
   if (!draft.title) draft.title = firstWords(draft.body)
   return draft
-}
-
-/** smartChord guarda la velocidad entre 0 y 1; aquí va de 1 a 10. @param {number} s */
-function scSpeed (s) {
-  return Math.max(1, Math.min(10, Math.round(s * 30)))
 }
 
 /**

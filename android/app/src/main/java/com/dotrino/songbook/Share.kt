@@ -22,7 +22,7 @@ object Share {
     private const val MAX_LISTS = 1000
 
     /** The fields of a song that travel. The star and the lists are each person's own: no. */
-    private val SONG_FIELDS = listOf("id", "title", "artist", "body", "key", "transpose", "speed", "instrument", "grips", "shapes", "source", "created", "ts")
+    private val SONG_FIELDS = listOf("id", "title", "artist", "body", "key", "transpose", "instrument", "grips", "shapes", "source", "created", "ts")
 
     data class ShareList(val id: String, val name: String, val order: List<String>)
     /** [songs]: each song as it travels (only [SONG_FIELDS]). */

@@ -24,7 +24,7 @@ final class AppModel: ObservableObject {
         var key = ""
         var body = ""
         var source: String?
-        /// What an import brings and is not edited (speed, fingerings…).
+        /// What an import brings and is not edited (fingerings…).
         var extra: SongDraft?
     }
 
@@ -106,7 +106,7 @@ final class AppModel: ObservableObject {
                 }
                 if !many, try s.listThread(Repo.songs).isEmpty {
                     var d = SongDraft()
-                    d.title = "Canción de prueba"; d.artist = "Grupo de ejemplo"; d.speed = 4
+                    d.title = "Canción de prueba"; d.artist = "Grupo de ejemplo"
                     d.body = "[Intro]\nC  G  Am  F\n\n[Verso]\nC              G\nEsta es una letra de prueba\nAm                 F\npara ver los acordes encima\nC          G/B        Am\nde cada sílaba que se canta\n\n{c: Coro}\nLa [F]vida va [G]sonando en [C]Do\nY [Am]vuelve a [Dm7]empezar [G7]otra vez"
                     try s.appendMessage(Repo.songs, Repo.entry(Repo.make(d, id: "demo")))
                 }
@@ -203,7 +203,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Changes fields of a song and saves them (transpose, speed, instrument…).
+    /// Changes fields of a song and saves them (transpose, instrument…).
     func patch(_ id: String, _ f: (inout Song) -> Void) {
         guard var s = songs.first(where: { $0.id == id }) else { return }
         f(&s)
@@ -288,7 +288,6 @@ final class AppModel: ObservableObject {
         if c.isEmpty { return }
         patch(id) { s in
             if let v = c.transpose { s.transpose = v }
-            if let v = c.speed { s.speed = v }
             if let v = c.shapes { s.shapes = v }
         }
     }
@@ -521,10 +520,9 @@ extension AppModel {
 /// set back to the saved one is removed (see `SongSession`).
 struct SongChanges: Equatable {
     var transpose: Int?
-    var speed: Int?
     var shapes: [String: String]?
 
-    var isEmpty: Bool { transpose == nil && speed == nil && shapes == nil }
+    var isEmpty: Bool { transpose == nil && shapes == nil }
 }
 
 // MARK: «Compartir cerca» (docs/compartir.md)

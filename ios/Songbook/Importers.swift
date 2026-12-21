@@ -18,7 +18,6 @@ struct SongDraft: Equatable {
     var body = ""
     var key: String?
     var transpose: Int?
-    var speed: Int?
     var instrument: String?
     var grips: [Grip]?
     var source: String?
@@ -56,8 +55,6 @@ enum Importers {
             case "x_sccrd_n": scName = value
             case "x_sccrd_tr":
                 if let n = jsParseInt(value), n != 0 { draft.transpose = ((n % 12) + 12 + 5) % 12 - 5 }
-            case "x_sccrd_ss":
-                if let s = jsParseFloat(value), s.isFinite, s > 0 { draft.speed = max(1, min(10, Int((s * 30).rounded(.toNearestOrAwayFromZero)))) }
             case "x_sccrd_t":
                 let parts = value.jsSplit("§")
                 if parts.count > 2, let inst = scTunings[parts[2]] { draft.instrument = inst }

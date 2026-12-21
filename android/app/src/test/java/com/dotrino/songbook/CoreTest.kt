@@ -113,7 +113,6 @@ class CoreTest {
             assertEquals(label, s(w["body"]), d.body)
             assertEquals(label, s(w["key"]), d.key)
             assertEquals(label, s(w["transpose"])?.toInt(), d.transpose)
-            assertEquals(label, s(w["speed"])?.toInt(), d.speed)
             assertEquals(label, s(w["instrument"]), d.instrument)
             assertEquals(label, s(w["source"]), d.source)
             assertEquals(label, w["grips"]?.jsonArray?.map(::grip), d.grips)
@@ -190,6 +189,7 @@ canción &amp; letra</pre></div>"""
         assertEquals(e["future"], out["future"])
         assertEquals(e["shapes"], out["shapes"])
         assertNull(out["instruments"])   // of the device now (Look), not of the song
+        assertNull(out["speed"])         // also of the device now
         assertEquals(true, out["star"]!!.jsonPrimitive.booleanOrNull)
         assertEquals(2, out["transpose"]!!.jsonPrimitive.int)
         assertNull(SongData.toEntry(song.copy(star = false))["star"])

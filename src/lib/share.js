@@ -14,7 +14,7 @@ const MAX_SONGS = 20000
 const MAX_LISTS = 1000
 
 /** Los campos de una canción que viajan. La estrella y las listas son de cada uno: no. */
-const SONG_FIELDS = /** @type {const} */ (['id', 'title', 'artist', 'body', 'key', 'transpose', 'speed', 'instrument', 'grips', 'shapes', 'source', 'created', 'ts'])
+const SONG_FIELDS = /** @type {const} */ (['id', 'title', 'artist', 'body', 'key', 'transpose', 'instrument', 'grips', 'shapes', 'source', 'created', 'ts'])
 
 /**
  * @typedef {object} ShareSong
@@ -24,7 +24,6 @@ const SONG_FIELDS = /** @type {const} */ (['id', 'title', 'artist', 'body', 'key
  * @property {string} body
  * @property {string} [key]
  * @property {number} [transpose]
- * @property {number} [speed]
  * @property {string} [instrument]
  * @property {unknown[]} [grips]
  * @property {Record<string,string>} [shapes]

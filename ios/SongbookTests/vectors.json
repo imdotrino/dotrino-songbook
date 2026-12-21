@@ -13695,7 +13695,6 @@
     "artist": "Artista",
     "body": "Am      C\nletra uno\n{c: Coro}",
     "transpose": 2,
-    "speed": 3,
     "instrument": "ukulele",
     "grips": [
      {
@@ -13759,8 +13758,7 @@
     "title": "Tema",
     "artist": "Grupo",
     "body": "G\nletra",
-    "transpose": 5,
-    "speed": 10
+    "transpose": 5
    }
   }
  ],

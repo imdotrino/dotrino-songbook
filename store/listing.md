@@ -58,7 +58,7 @@ PARA TRAER TUS CANCIONES
 
 • Pega una canción de cualquier página de acordes: la app separa los acordes de la letra.
 • Busca a la vez en Cifra Club, Ultimate Guitar y LaCuerda, y revisa la canción antes de guardarla. La descarga la hace tu teléfono, sin pasar por Dotrino.
-• Importa copias de seguridad de smartChord (.zip o .sccrd), archivos ChordPro y de texto. Llegan con el tono, la velocidad, el instrumento y tus posiciones de acordes.
+• Importa copias de seguridad de smartChord (.zip o .sccrd), archivos ChordPro y de texto. Llegan con el tono, el instrumento y tus posiciones de acordes.
 • Comparte texto desde otra app hacia el Cancionero.
 
 CÓMO CUIDA LO TUYO
@@ -90,7 +90,7 @@ PARA TRAER TUS CANCIONES
 
 • Pega una canción de cualquier página de acordes: la app separa los acordes de la letra.
 • Busca a la vez en Cifra Club, Ultimate Guitar y LaCuerda, y revisa la canción antes de guardarla. La descarga la hace tu iPhone, sin pasar por Dotrino.
-• Importa copias de seguridad de smartChord (.zip o .sccrd), archivos ChordPro y de texto. Llegan con el tono, la velocidad, el instrumento y tus posiciones de acordes.
+• Importa copias de seguridad de smartChord (.zip o .sccrd), archivos ChordPro y de texto. Llegan con el tono, el instrumento y tus posiciones de acordes.
 
 CÓMO CUIDA LO TUYO
 
@@ -135,7 +135,7 @@ TO BRING YOUR SONGS
 
 • Paste a song from any chord page: the app tells the chords from the lyrics.
 • Search Cifra Club, Ultimate Guitar and LaCuerda at once, and check the song before saving it. Your phone downloads it, without going through Dotrino.
-• Import smartChord backups (.zip or .sccrd), ChordPro and text files. They come with the key, the speed, the instrument and your chord shapes.
+• Import smartChord backups (.zip or .sccrd), ChordPro and text files. They come with the key, the instrument and your chord shapes.
 • Share text from another app into Songbook.
 
 HOW IT KEEPS WHAT'S YOURS
@@ -167,7 +167,7 @@ TO BRING YOUR SONGS
 
 • Paste a song from any chord page: the app tells the chords from the lyrics.
 • Search Cifra Club, Ultimate Guitar and LaCuerda at once, and check the song before saving it. Your iPhone downloads it, without going through Dotrino.
-• Import smartChord backups (.zip or .sccrd), ChordPro and text files. They come with the key, the speed, the instrument and your chord shapes.
+• Import smartChord backups (.zip or .sccrd), ChordPro and text files. They come with the key, the instrument and your chord shapes.
 
 HOW IT KEEPS WHAT'S YOURS
 

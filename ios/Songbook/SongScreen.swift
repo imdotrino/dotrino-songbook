@@ -24,7 +24,6 @@ struct SongLogic {
     let instruments: [String]
 
     var semis: Int { changes.transpose ?? song.transpose }
-    var speed: Int { changes.speed ?? song.speed }
     var shapes: [String: String]? { changes.shapes ?? song.shapes }
 
     /// The own fingerings are only valid for the instrument they were saved with.
@@ -57,7 +56,6 @@ final class SongSession: ObservableObject {
 
     // A value set back to the saved one is no longer a change.
     func setTranspose(_ n: Int, _ song: Song) { changes.transpose = n == song.transpose ? nil : n }
-    func setSpeed(_ n: Int, _ song: Song) { changes.speed = n == song.speed ? nil : n }
     func setShapes(_ v: [String: String], _ song: Song) { changes.shapes = v == song.shapes ? nil : v }
 
     func isOpen(_ id: String, _ chord: String, _ at: String? = nil) -> Bool {
@@ -117,7 +115,7 @@ struct SongScreen: View {
             let parsed = SongText.parse(song.body)
             let tr = SongText.transposer(parsed.chords, l.semis)
             ZStack(alignment: .bottom) {
-                AutoScroll(playing: playing, pxPerSecond: 6 + Double(l.speed) * 7, onEnd: { atEnd = true; stop() }, onLeaveEnd: { atEnd = false }) {
+                AutoScroll(playing: playing, pxPerSecond: scrollPxPerSecond(m.view.scrollSpeed), onEnd: { atEnd = true; stop() }, onLeaveEnd: { atEnd = false }) {
                     SongBody(m: m, session: session, l: l, parsed: parsed, tr: tr, onDelete: { confirming = true })
                 }
                 VStack(spacing: 8) {
@@ -219,13 +217,15 @@ struct SongScreen: View {
             }
             .buttonStyle(.plain).accessibilityLabel(t("song.autoStart"))
             .accessibilityAddTraits(m.view.autoStart ? .isSelected : []).accessibilityIdentifier("auto-start")
-            RoundButton(label: "−", help: t("song.slower"), id: "speed-down") { session.setSpeed(max(1, l.speed - 1), l.song) }
+            RoundButton(label: "−", help: t("song.slower"), id: "speed-down") { m.setView { $0.scrollSpeed = max(1, $0.scrollSpeed - 1) } }
+                .disabled(m.view.scrollSpeed <= 1).opacity(m.view.scrollSpeed <= 1 ? 0.4 : 1)
             Button { playing ? stop() : play() } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 20)).foregroundColor(Palette.onAccent)
                     .frame(width: 48, height: 48).background(Circle().fill(Palette.accent))
             }.buttonStyle(.plain).accessibilityLabel(playing ? t("song.pause") : t("song.play")).accessibilityIdentifier("autoscroll")
-            Text(t("song.speed", ["n": l.speed])).font(.footnote).foregroundColor(Palette.muted).frame(minWidth: 84).accessibilityIdentifier("speed")
-            RoundButton(label: "+", help: t("song.faster"), id: "speed-up") { session.setSpeed(min(10, l.speed + 1), l.song) }
+            Text(t("song.speed", ["n": m.view.scrollSpeed])).font(.footnote).foregroundColor(Palette.muted).frame(minWidth: 84).accessibilityIdentifier("speed")
+            RoundButton(label: "+", help: t("song.faster"), id: "speed-up") { m.setView { $0.scrollSpeed = min(scrollMax, $0.scrollSpeed + 1) } }
+                .disabled(m.view.scrollSpeed >= scrollMax).opacity(m.view.scrollSpeed >= scrollMax ? 0.4 : 1)
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(Capsule().fill(Palette.card).shadow(color: .black.opacity(0.12), radius: 8, y: 2))
@@ -312,7 +312,7 @@ struct SongBody: View {
             HStack(spacing: 8) {
                 Spacer()
                 Button(t("song.edit")) { m.edit(song) }.buttonStyle(Pill(small: true)).accessibilityIdentifier("song-edit")
-                // Only while there are changes: transpose, speed and variants are
+                // Only while there are changes: transpose and variants are
                 // written to the song here, not when they are touched.
                 if !session.changes.isEmpty {
                     Button(t("song.save")) { save() }.buttonStyle(Pill(filled: true, small: true)).accessibilityIdentifier("song-save")

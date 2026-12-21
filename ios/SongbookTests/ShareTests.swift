@@ -49,7 +49,7 @@ final class ShareTests: XCTestCase {
             SongList(id: "L", name: "Misa", order: ["a", "zz"], created: 1, ts: 1),
             SongList(id: Share.starred, name: "★", order: ["a"], created: 1, ts: 1),
         ])
-        XCTAssertEqual(msg["songs"], .array([["id": "a", "title": "Uno", "artist": "G", "body": "x", "speed": 4]]))
+        XCTAssertEqual(msg["songs"], .array([["id": "a", "title": "Uno", "artist": "G", "body": "x"]]))   // the speed is of the device: it does not travel
         XCTAssertEqual(msg["lists"], .array([["id": "L", "name": "Misa", "order": ["a"]]]))
         XCTAssertNotNil(Share.read(msg))
     }

@@ -147,7 +147,7 @@ export function editSong (song) {
 export function reviewDraft (d) {
   startEdit({
     title: d.title, artist: d.artist, key: d.key || '', body: d.body, source: d.source,
-    extra: { transpose: d.transpose, speed: d.speed, instrument: d.instrument, grips: d.grips },
+    extra: { transpose: d.transpose, instrument: d.instrument, grips: d.grips },
   })
 }
 

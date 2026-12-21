@@ -95,7 +95,6 @@ final class SongbookTests: XCTestCase {
             XCTAssertEqual(d.body, w["body"] as? String, label)
             XCTAssertEqual(d.key, w["key"] as? String, label)
             XCTAssertEqual(d.transpose, int(w["transpose"]), label)
-            XCTAssertEqual(d.speed, int(w["speed"]), label)
             XCTAssertEqual(d.instrument, w["instrument"] as? String, label)
             XCTAssertEqual(d.source, w["source"] as? String, label)
             XCTAssertEqual(d.grips, (w["grips"] as? [[String: Any]]).map(grips), label)

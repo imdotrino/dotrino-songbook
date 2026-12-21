@@ -34,7 +34,7 @@ pantalla.
   "v": 1,
   "nick": "Ana",
   "songs": [
-    { "id": "…", "title": "…", "artist": "…", "body": "…", "key": "G", "transpose": 0, "speed": 3,
+    { "id": "…", "title": "…", "artist": "…", "body": "…", "key": "G", "transpose": 0,
       "instrument": "guitar", "grips": [], "shapes": {}, "source": "…", "created": 0, "ts": 0 }
   ],
   "lists": [ { "id": "…", "name": "Misa", "order": ["<id de canción>", "…"] } ]

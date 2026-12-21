@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : Activity() {
     private enum class View_ { LIBRARY, SONG, EDIT, WEB, PAGE }
 
-    /** What the editor holds. [extra] = what an import brings and is not edited (speed, grips…). */
+    /** What the editor holds. [extra] = what an import brings and is not edited (grips…). */
     private class Draft(val id: String?, var title: String, var artist: String, var key: String, var body: String, val source: String?, val extra: SongDraft? = null)
 
     private class Group(val source: Source, var busy: Boolean = true, var hits: List<Hit> = emptyList(), var error: String? = null)
@@ -87,7 +87,7 @@ class MainActivity : Activity() {
     private var songScroll: ScrollView? = null
     private var scrollerBar: LinearLayout? = null
     private var popup: View? = null
-    // The parts of the open song that change without rebuilding it (transpose, variants, speed, instruments).
+    // The parts of the open song that change without rebuilding it (transpose, variants, instruments).
     private var songFrame: FrameLayout? = null
     private var songParsed: Parsed? = null
     private var keyLabel: TextView? = null
@@ -770,13 +770,13 @@ class MainActivity : Activity() {
     }
 
     // —— Cambios sin guardar ——
-    // Tono, velocidad y variantes se cambian aquí y se ven al momento, pero se guardan en la canción
+    // Tono y variantes se cambian aquí y se ven al momento, pero se guardan en la canción
     // solo con «Guardar» (junto a «Eliminar»), igual que la PWA. Volver a dejar algo como estaba lo
-    // quita de los cambios. Instrumentos, tamaño de letra y diagramas son de este aparato ([look]) y
+    // quita de los cambios. Instrumentos, tamaño de letra, diagramas y velocidad son de este aparato ([look]) y
     // valen al momento para todas las canciones.
     private data class Changes(
-        val transpose: Int? = null, val speed: Int? = null, val shapes: Map<String, String>? = null,
-    ) { val empty get() = transpose == null && speed == null && shapes == null }
+        val transpose: Int? = null, val shapes: Map<String, String>? = null,
+    ) { val empty get() = transpose == null && shapes == null }
 
     /** A chord whose variants are open: in the strip of `id` (`at` null) or one occurrence in the lyrics. */
     private data class Slot(val id: String, val chord: String, val at: String?)
@@ -789,7 +789,6 @@ class MainActivity : Activity() {
     /** The song as it is shown: saved values with the unsaved changes on top. */
     private fun shown(s: Song) = s.copy(
         transpose = changes.transpose ?: s.transpose,
-        speed = changes.speed ?: s.speed,
         shapes = changes.shapes ?: s.shapes,
     )
 
@@ -799,7 +798,6 @@ class MainActivity : Activity() {
     private fun change(s: Song, c: Changes) {
         changes = Changes(
             transpose = c.transpose?.takeIf { it != s.transpose },
-            speed = c.speed?.takeIf { it != s.speed },
             shapes = c.shapes?.takeIf { it != (s.shapes ?: emptyMap<String, String>()) },
         )
     }
@@ -808,7 +806,7 @@ class MainActivity : Activity() {
         val c = changes
         if (c.empty) return
         patch(s) { it.copy(
-            transpose = c.transpose ?: it.transpose, speed = c.speed ?: it.speed, shapes = c.shapes ?: it.shapes,
+            transpose = c.transpose ?: it.transpose, shapes = c.shapes ?: it.shapes,
         ) }
         changes = Changes()
         updateSong()
@@ -1089,7 +1087,7 @@ class MainActivity : Activity() {
         v.paintFlags = if (under) v.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else v.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
     }
 
-    /** What transposing, a variant, the speed or the instruments change: the key, «Save», the pills, the chords. */
+    /** What transposing, a variant or the instruments change: the key, «Save», the pills, the chords. */
     private fun paintSongParts(s: Song, tr: (String) -> String) {
         val parsed = songParsed ?: return
         val semis = shown(s).transpose
@@ -1371,10 +1369,9 @@ class MainActivity : Activity() {
         override fun doFrame(now: Long) {
             if (!scrolling) return
             val sv = songScroll ?: run { stopScroll(); return }
-            val speed = currentSong()?.let { shown(it).speed } ?: 3
             val dt = if (lastFrame == 0L) 0f else (now - lastFrame) / 1e9f
             lastFrame = now
-            carry += (6 + speed * 7) * resources.displayMetrics.density * dt
+            carry += scrollPxPerSecond(look.scrollSpeed).toFloat() * resources.displayMetrics.density * dt
             val whole = carry.toInt()
             if (whole >= 1) {
                 carry -= whole
@@ -1428,21 +1425,19 @@ class MainActivity : Activity() {
             minHeight = px(40); setPadding(px(12), 0, px(12), 0)
             isClickable = true; setOnClickListener { toggleAuto() }
         }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = px(8) })
-        bar.addView(round("−", t("song.slower")) { changeSpeed(-1) }.apply { tag = "speed-down" })
+        bar.addView(round("−", t("song.slower")) { changeSpeed(-1) }.apply { tag = "speed-down"; enable(this, look.scrollSpeed > 1) })
         bar.addView(label(if (scrolling) "❚❚" else "▶", 18f, col(R.color.n_on_accent), bold = true).apply {
             tag = "autoscroll"; contentDescription = if (scrolling) t("song.pause") else t("song.play")
             gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(col(R.color.n_accent)) }
             isClickable = true; setOnClickListener { if (scrolling) pauseScroll() else startScroll() }
         }, LinearLayout.LayoutParams(px(50), px(50)).apply { marginStart = px(8) })
-        bar.addView(label(t("song.speed", "n" to shown(s).speed), 13f, col(R.color.n_muted)).apply { tag = "speed"; gravity = Gravity.CENTER; minWidth = px(88) })
-        bar.addView(round("+", t("song.faster")) { changeSpeed(1) }.apply { tag = "speed-up" })
+        bar.addView(label(t("song.speed", "n" to look.scrollSpeed), 13f, col(R.color.n_muted)).apply { tag = "speed"; gravity = Gravity.CENTER; minWidth = px(88) })
+        bar.addView(round("+", t("song.faster")) { changeSpeed(1) }.apply { tag = "speed-up"; enable(this, look.scrollSpeed < SCROLL_MAX) })
     }
 
     private fun changeSpeed(d: Int) {
-        val s = currentSong() ?: return
-        change(s, changes.copy(speed = (shown(s).speed + d).coerceIn(1, 10)))
-        savePill?.visibility = if (changes.empty) View.GONE else View.VISIBLE
+        setLook(look.copy(scrollSpeed = (look.scrollSpeed + d).coerceIn(1, SCROLL_MAX)))
         renderScroller()
     }
 
@@ -1500,7 +1495,7 @@ class MainActivity : Activity() {
         val x = d.extra
         val song = SongData.make(SongDraft(
             title = d.title.trim(), artist = d.artist.trim(), body = d.body, key = d.key.trim().ifEmpty { null },
-            transpose = x?.transpose, speed = x?.speed, instrument = x?.instrument, grips = x?.grips, source = d.source,
+            transpose = x?.transpose, instrument = x?.instrument, grips = x?.grips, source = d.source,
         ), prev).let { if (prev != null && d.key.isBlank()) it.copy(key = null) else it }
         scope.launch {
             try {
