@@ -12,9 +12,12 @@ import XCTest
 /// It runs the debug build with `-demo` (a store of its own, no profile of the phone), writes one
 /// of the invented songs of `store/demo-songs.md` and deletes it at the end. The web search only
 /// lists results: nothing is imported.
+///
+/// Without TEST_RUNNER_REVIEW_STEP both tests skip themselves, so an ordinary test run (and Xcode
+/// Cloud) never takes the recording.
 final class ReviewRecordingUITests: XCTestCase {
     private let app = XCUIApplication()
-    private var step: String { ProcessInfo.processInfo.environment["REVIEW_STEP"] ?? "take" }
+    private var step: String { ProcessInfo.processInfo.environment["REVIEW_STEP"] ?? "" }
 
     private let title = "Morning Light", artist = "The Lanterns", key = "G"
     private let body = """
