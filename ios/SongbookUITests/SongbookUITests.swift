@@ -35,11 +35,20 @@ final class SongbookUITests: XCTestCase {
         // The sample is short: big letters make it longer than the screen.
         for _ in 0..<8 { again.buttons["font-up"].tap() }
         let title = again.staticTexts["Canción de prueba"].firstMatch
+        // The speed is of the device (every song): to the top, where + is disabled.
+        let up = again.buttons["speed-up"]
+        for _ in 0..<10 where up.isEnabled { up.tap() }
+        XCTAssertFalse(up.isEnabled, "+ stays enabled at the top speed")
         let y0 = title.frame.minY
         again.buttons["autoscroll"].tap()
         sleep(4)
         XCTAssertLessThan(title.frame.minY, y0 - 20, "auto scroll did not move the song")
         again.buttons["autoscroll"].tap()
+        // Back to the default (3) for the next run: down to 1, where − is disabled, and up twice.
+        let down = again.buttons["speed-down"]
+        for _ in 0..<10 where down.isEnabled { down.tap() }
+        XCTAssertFalse(down.isEnabled, "− stays enabled at the lowest speed")
+        up.tap(); up.tap()
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
