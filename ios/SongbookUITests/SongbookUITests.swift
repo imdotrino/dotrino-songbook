@@ -236,9 +236,9 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(filter.waitForExistence(timeout: 10))
         // The demo store keeps what other tests saved: count from what there is.
         // The rows are lazy: a long library renders only some of them, so it is not counted.
-        let first = app.buttons["song-item"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
-        let firstLabel = first.label
+        let firstRow = app.buttons["song-item"].firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5))
+        let firstLabel = firstRow.label
         filter.tap(); filter.typeText("zzzz")
         XCTAssertFalse(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 2), "zzzz matches a song")
         let clear = app.buttons["library-filter-clear"]
@@ -271,7 +271,7 @@ final class SongbookUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         confirm.tap()
         XCTAssertFalse(app.buttons["list-filter-Ensayo"].waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, total)
+        XCTAssertEqual(app.buttons["song-item"].firstMatch.label, firstLabel, "the whole library is back")
 
         // «Previous / next» follow the library as filtered: only the two demo songs.
         filter.tap(); filter.typeText("canción")
