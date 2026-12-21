@@ -235,13 +235,18 @@ final class SongbookUITests: XCTestCase {
         let filter = app.textFields["library-filter"]
         XCTAssertTrue(filter.waitForExistence(timeout: 10))
         // The demo store keeps what other tests saved: count from what there is.
-        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 5))
-        let total = app.buttons.matching(identifier: "song-item").count
+        // The rows are lazy: a long library renders only some of them, so it is not counted.
+        let first = app.buttons["song-item"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let firstLabel = first.label
         filter.tap(); filter.typeText("zzzz")
+        XCTAssertFalse(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 2), "zzzz matches a song")
         let clear = app.buttons["library-filter-clear"]
         XCTAssertTrue(clear.waitForExistence(timeout: 3), "no clear button")
         clear.tap()
-        XCTAssertEqual(app.buttons.matching(identifier: "song-item").count, total)
+        XCTAssertTrue(app.buttons["song-item"].firstMatch.waitForExistence(timeout: 3), "the songs do not come back")
+        XCTAssertEqual(app.buttons["song-item"].firstMatch.label, firstLabel)
+        XCTAssertFalse(clear.exists, "the clear button stays with an empty search")
 
         app.buttons["song-lists"].firstMatch.tap()
         let name = app.textFields["list-new-name"]
