@@ -26,7 +26,7 @@
     "@dotrino/identity": "0.144.1",
     "@dotrino/install": "0.3.5",
     "@dotrino/nav": "0.3.4",
-    "@dotrino/proxy-client": "0.56.0",
+    "@dotrino/proxy-client": "0.82.0",
     "@dotrino/qr": "0.3.3",
     "@dotrino/reputation": "0.12.6",
     "@dotrino/store": "0.14.3",
