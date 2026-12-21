@@ -117,6 +117,21 @@ test('los sitios se reconocen también por sus subdominios', async () => {
   assert.equal(sourceForUrl('https://notultimate-guitar.com/x'), null)
 })
 
+test('LaCuerda: el nombre de archivo sale de fns/lOpen de la página, no del título', async () => {
+  const { lcSongSlugs } = await import('../src/lib/sources.js')
+  // Resultados reales de «busca.php?exp=…» (2026-12-21): lOpen lee fns[n] o fns[NMAX-n] según la página.
+  const direct = "<script>var fns=['crema_de_estrellas','telaranias','picnic_en_el_4o_b'];\nvar NMAX=2;</script>" +
+    "<script>function lOpen(n,v) { fn=''+hds[NMAX-n]+'/'+fns[n]; if (v==0) aOpen('/'+fn); else sOpen(fn,v); }</script>"
+  const slugs = lcSongSlugs(direct)
+  assert.equal(slugs?.(1), 'telaranias')
+  assert.equal(slugs?.(2), 'picnic_en_el_4o_b')
+  const reversed = "<script>var fns=['corazon_clandestino','amor_clandestino','clandestino'];\nvar NMAX=2;</script>" +
+    "<script>function lOpen(n,v) { fn=''+hds[NMAX-n]+'/'+fns[NMAX-n]; if (v==0) aOpen('/'+fn); else sOpen(fn,v); }</script>"
+  assert.equal(lcSongSlugs(reversed)?.(0), 'clandestino')
+  assert.equal(lcSongSlugs(reversed)?.(2), 'corazon_clandestino')
+  assert.equal(lcSongSlugs('<table id=s_main></table>'), null)
+})
+
 test('fixes Latin chords written in capitals, leaves lyrics alone', () => {
   assert.equal(fixChordNames('   LA                    MI\nA cantar una niña'), '   La                    Mi\nA cantar una niña')
   assert.equal(fixChordNames(' LA       RE       LA       MI'), ' La       Re       La       Mi')

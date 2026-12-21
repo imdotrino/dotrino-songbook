@@ -28,7 +28,8 @@ struct Source {
     /// The site and its subdomains (Ultimate Guitar sends to es., de., …).
     let domains: [String]
     let searchUrl: (String) -> String
-    let parseSearch: (String) -> [Hit]
+    /// Throws when a site's page no longer has what the links are built from.
+    let parseSearch: (String) throws -> [Hit]
     let parseSong: (String, String) -> Fetched?
 }
 
@@ -210,31 +211,68 @@ enum Sources {
         return nil
     }
 
-    /// Song name → how LaCuerda writes it in the URL («Hotel California» → hotel_california).
-    static func lcSlug(_ s: String) -> String {
-        let folded = s.decomposedStringWithCanonicalMapping.unicodeScalars.filter { !(0x300...0x36F).contains($0.value) }
-        var out = Re("[^a-z0-9]+").replace(String(String.UnicodeScalarView(folded)).lowercased(), "_")
-        out = Re("^_+|_+$").replace(out, "")
-        return out
+    /// How LaCuerda writes each song of a results page in its URL (`lcSongSlugs` in the PWA). The link
+    /// is not in the HTML: a script of the page builds it from `fns` (the file names) and `lOpen`, which
+    /// reads `fns[n]` or `fns[NMAX-n]` depending on the page. It cannot come from the title: «Telarañas»
+    /// is `telaranias`. Nil if the page does not bring those data.
+    static func lcSongSlugs(_ html: String) -> ((Int) -> String?)? {
+        guard let list = Re("var fns=\\[([^\\]]*)\\]").exec(html)?[1],
+              let max = Re("var NMAX=(\\d+)").exec(html)?[1].flatMap({ Int($0) }),
+              let open = Re("function lOpen\\(n,v\\)\\s*\\{[^}]*fns\\[(NMAX-)?n\\]").exec(html) else { return nil }
+        let ns = list as NSString
+        let fns = Re("'([^']*)'").matches(list).map { ns.substring(with: $0.range(at: 1)) }
+        let at = { (i: Int) -> String? in fns.indices.contains(i) ? fns[i] : nil }
+        return open[1] != nil ? { n in at(max - n) } : { n in at(n) }
+    }
+
+    private static let liRow = Re("<li\\b([^>]*)>(.*?)</li\\s*>", [.caseInsensitive, .dotMatchesLineSeparators])
+    private static func rowNumber(_ attrs: String) -> Int? {
+        Re("\\bid\\s*=\\s*[\"']?r(\\d+)", [.caseInsensitive]).exec(attrs)?[1].flatMap { Int($0) }
     }
 
     static let laCuerda = Source(
         id: "lacuerda", name: "LaCuerda", domains: ["lacuerda.net"],
         searchUrl: { "https://acordes.lacuerda.net/busca.php?exp=\(enc($0))" },
         parseSearch: { html in
-            guard let main = Html.after(html, attr: Html.id("s_main")) else { return [] }
             var out: [Hit] = []
-            for row in Html.elements(main, "tr") {
-                let ns = row as NSString
-                guard let m = Re("<a\\b[^>]*href\\s*=\\s*[\"'](/[^\"']*)[\"'][^>]*>(.*?)</a>", [.caseInsensitive, .dotMatchesLineSeparators]).firstMatch(row) else { continue }
-                let href = ns.substring(with: m.range(at: 1))
-                let artist = Html.text(ns.substring(with: m.range(at: 2))).jsTrim
-                for li in Html.elements(row, "li") {
-                    let title = Html.text(li).jsTrim
-                    if title.isEmpty { continue }
-                    out.append(Hit(source: "lacuerda", title: title, artist: artist, url: "https://acordes.lacuerda.net\(href)\(lcSlug(title)).shtml"))
+            if let main = Html.after(html, attr: Html.id("s_main")), !Html.elements(main, "tr").isEmpty {
+                guard let slugOf = lcSongSlugs(html) else {
+                    throw FetchError(description: "LaCuerda: results without fns/lOpen", code: "lacuerda-format")
                 }
+                for row in Html.elements(main, "tr") {
+                    let ns = row as NSString
+                    guard let m = Re("<a\\b[^>]*href\\s*=\\s*[\"'](/[^\"']*)[\"'][^>]*>(.*?)</a>", [.caseInsensitive, .dotMatchesLineSeparators]).firstMatch(row) else { continue }
+                    let href = ns.substring(with: m.range(at: 1))
+                    let artist = Html.text(ns.substring(with: m.range(at: 2))).jsTrim
+                    for li in liRow.matches(row) {
+                        guard let n = rowNumber(ns.substring(with: li.range(at: 1))) else { continue }
+                        let title = Html.text(ns.substring(with: li.range(at: 2))).jsTrim
+                        guard !title.isEmpty, let slug = slugOf(n) else { continue }
+                        out.append(Hit(source: "lacuerda", title: title, artist: artist, url: "https://acordes.lacuerda.net\(href)\(slug).shtml"))
+                    }
+                }
+                return out
             }
+            // Searching an artist redirects to their page: there the links are in the HTML, relative
+            // to the page (its <link rel="canonical">).
+            let base = Html.attribute(html, tagAttr: "\\brel\\s*=\\s*[\"']?canonical", "href") ?? ""
+            guard Re("^https://acordes\\.lacuerda\\.net/[^/]+/$").test(base) else { return out }
+            let h1 = Html.after(html, attr: Html.cls("a_tit")).flatMap { Html.elements($0, "h1").first }.map { Html.text($0) } ?? ""
+            let artist = Re("acordes de (.+?)\\s*\\(", [.caseInsensitive]).exec(h1)?[1]?.jsTrim ?? ""
+            let list = Html.after(html, attr: Html.id("b_main")) ?? ""
+            let ns = list as NSString
+            var byId: [Int: Hit] = [:]
+            for li in liRow.matches(list) {
+                guard let n = rowNumber(ns.substring(with: li.range(at: 1))) else { continue }
+                let inner = ns.substring(with: li.range(at: 2))
+                guard let href = Html.attribute(inner, tagAttr: "\\bhref\\s*=", "href"), Re("^[a-z0-9_]+$").test(href) else { continue }
+                let title = Html.text(Re("<em\\b[^>]*>.*?</em>", [.caseInsensitive, .dotMatchesLineSeparators]).replace(inner, "")).jsTrim
+                if !title.isEmpty { byId[n] = Hit(source: "lacuerda", title: title, artist: artist, url: "\(base)\(href).shtml") }
+            }
+            // The most played first (`popOrder`, the list behind the page's «Popularidad» button).
+            let pop = (Re("popOrder\\s*=\\s*\\[([\\d,\\s]*)\\]").exec(html)?[1] ?? "").split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+            for n in pop { if let h = byId.removeValue(forKey: n) { out.append(h) } }
+            out.append(contentsOf: byId.keys.sorted().compactMap { byId[$0] })
             return out
         },
         parseSong: { html, url in

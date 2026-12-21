@@ -174,12 +174,22 @@ function ccRecording (d) {
 }
 
 /**
- * Nombre de canción → cómo lo escribe LaCuerda en la URL («Hotel California» → hotel_california).
- * @param {string} s
+ * Cómo escribe LaCuerda cada canción de una página de resultados en su URL. El enlace no está en
+ * el HTML: lo arma un script de la página con `fns` (los nombres de archivo) y `lOpen`, que lee
+ * `fns[n]` o `fns[NMAX-n]` según la página (cambia entre búsquedas). El nombre no se puede sacar
+ * del título: «Telarañas» es `telaranias` y «Algún día va a caer», `algundiavacaer`.
+ * Devuelve el nombre de archivo de la fila `r<n>`, o null si la página no trae esos datos.
+ * @param {string} html
+ * @returns {((n: number) => string | undefined) | null}
  */
-function lcSlug (s) {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+export function lcSongSlugs (html) {
+  const list = /var fns=\[([^\]]*)\]/.exec(html)
+  const max = /var NMAX=(\d+)/.exec(html)
+  const open = /function lOpen\(n,v\)\s*\{[^}]*fns\[(NMAX-)?n\]/.exec(html)
+  if (!list || !max || !open) return null
+  const fns = [...list[1].matchAll(/'([^']*)'/g)].map((m) => m[1])
+  const nmax = Number(max[1])
+  return open[1] ? (n) => fns[nmax - n] : (n) => fns[n]
 }
 
 /** @type {Source} */
@@ -192,17 +202,45 @@ const laCuerda = {
     const d = doc(html)
     /** @type {Hit[]} */
     const out = []
-    for (const row of d.querySelectorAll('#s_main tr')) {
-      const a = row.querySelector('td a[href^="/"]')
-      const href = a?.getAttribute('href')
-      if (!a || !href) continue
-      const artist = a.textContent?.trim() || ''
-      for (const li of row.querySelectorAll('li')) {
-        const title = li.textContent?.trim() || ''
-        if (!title) continue
-        out.push({ source: 'lacuerda', title, artist, url: `https://acordes.lacuerda.net${href}${lcSlug(title)}.shtml` })
+    const rows = d.querySelectorAll('#s_main tr')
+    if (rows.length) {
+      const slugOf = lcSongSlugs(html)
+      if (!slugOf) throw Object.assign(new Error('LaCuerda: results without fns/lOpen'), { code: 'lacuerda-format' })
+      for (const row of rows) {
+        const a = row.querySelector('td a[href^="/"]')
+        const href = a?.getAttribute('href')
+        if (!a || !href) continue
+        const artist = a.textContent?.trim() || ''
+        for (const li of row.querySelectorAll('li[id^="r"]')) {
+          const title = li.textContent?.trim() || ''
+          const slug = slugOf(Number(li.id.slice(1)))
+          if (!title || !slug) continue
+          out.push({ source: 'lacuerda', title, artist, url: `https://acordes.lacuerda.net${href}${slug}.shtml` })
+        }
       }
+      return out
     }
+    // Si lo buscado es un artista, LaCuerda redirige a su página: ahí los enlaces sí están en el
+    // HTML (relativos a la página, que dice cuál es en su <link rel="canonical">).
+    const base = d.querySelector('link[rel="canonical"]')?.getAttribute('href') || ''
+    if (!/^https:\/\/acordes\.lacuerda\.net\/[^/]+\/$/.test(base)) return out
+    const h1 = d.querySelector('.a_tit h1')?.textContent || ''
+    const artist = /acordes de (.+?)\s*\(/i.exec(h1)?.[1]?.trim() || ''
+    /** @type {Hit[]} */
+    const byId = []
+    for (const li of d.querySelectorAll('#b_main li[id^="r"]')) {
+      const a = li.querySelector('a[href]')
+      const href = a?.getAttribute('href') || ''
+      if (!a || !/^[a-z0-9_]+$/.test(href)) continue
+      const label = /** @type {Element} */ (a.cloneNode(true))
+      for (const em of label.querySelectorAll('em')) em.remove()
+      const title = label.textContent?.trim() || ''
+      if (title) byId[Number(li.id.slice(1))] = { source: 'lacuerda', title, artist, url: `${base}${href}.shtml` }
+    }
+    // Las más tocadas primero (`popOrder`, la lista que usa el botón «Popularidad» de la página).
+    const pop = /popOrder\s*=\s*\[([\d,\s]*)\]/.exec(html)?.[1].split(',').map(Number) || []
+    for (const n of pop) if (byId[n]) { out.push(byId[n]); delete byId[n] }
+    for (const h of byId) if (h) out.push(h)
     return out
   },
   parseSong (html, url) {

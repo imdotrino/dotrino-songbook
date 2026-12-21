@@ -247,7 +247,7 @@ final class SongbookTests: XCTestCase {
         XCTAssertEqual(Voicings.shapeKey([nil, 3, 2, 0, 1, 0]), "x,3,2,0,1,0")
     }
 
-    func testParseAnyPage() {
+    func testParseAnyPage() throws {
         let html = "<html><head><meta property=\"og:title\" content=\"Grupo - Tema | Sitio\"></head><body><pre>  <b>C</b>    <b>G</b>\nhola  mundo\n<b>Am</b>  F\nadios</pre></body></html>"
         let r = Sources.parseAnyPage(html, "https://example.com/x")
         XCTAssertEqual(r?.title, "Tema")
@@ -257,9 +257,8 @@ final class SongbookTests: XCTestCase {
         let u = Sources.parseAnyPage(ug, "https://tabs.ultimate-guitar.com/tab/x")
         XCTAssertEqual(u?.title, "S")
         XCTAssertEqual(u?.body, "C\nla")
-        let cc = Sources.cifraClub.parseSearch("suggest_callback({\"response\":{\"docs\":[{\"t\":\"2\",\"d\":\"grupo\",\"u\":\"tema\",\"m\":\"Tema\",\"a\":\"Grupo\"},{\"t\":\"1\",\"d\":\"x\"}]}})")
+        let cc = try Sources.cifraClub.parseSearch("suggest_callback({\"response\":{\"docs\":[{\"t\":\"2\",\"d\":\"grupo\",\"u\":\"tema\",\"m\":\"Tema\",\"a\":\"Grupo\"},{\"t\":\"1\",\"d\":\"x\"}]}})")
         XCTAssertEqual(cc, [Hit(source: "cifraclub", title: "Tema", artist: "Grupo", url: "https://www.cifraclub.com/grupo/tema/")])
-        XCTAssertEqual(Sources.lcSlug("Canción de Él"), "cancion_de_el")
     }
 
     /// Cifra Club's 2026 page, as the in-app browser sees it: JSON-LD, the key in a button, zero-width spaces.
@@ -273,12 +272,20 @@ final class SongbookTests: XCTestCase {
     }
 
     /// What the real sites do: Ultimate Guitar sends to es.ultimate-guitar.com, LaCuerda writes ids without quotes.
-    func testRealSiteShapes() {
+    func testRealSiteShapes() throws {
         XCTAssertEqual(Sources.source(forUrl: "https://es.ultimate-guitar.com/tab/a/b-chords-1")?.id, "ug")
         XCTAssertNil(Sources.source(forUrl: "https://ultimate-guitar.com.evil.example/x"))
         XCTAssertNil(Sources.source(forUrl: "https://notultimate-guitar.com/x"))
-        let lc = "<table id=s_main onclick='chOpen(event)'><tr><td>\n<a href=\"/bon_jovi/\">Bon Jovi</A></TD><td><ul class=b_main><li id='r002' lcd='R-1'><a href=\"javascript:\">Hotel California</a></li></ul></td></tr></table>"
-        XCTAssertEqual(Sources.laCuerda.parseSearch(lc), [Hit(source: "lacuerda", title: "Hotel California", artist: "Bon Jovi", url: "https://acordes.lacuerda.net/bon_jovi/hotel_california.shtml")])
+        let lc = "<table id=s_main onclick='chOpen(event)'><tr><td>\n<a href=\"/bon_jovi/\">Bon Jovi</A></TD><td><ul class=b_main><li id='r002' lcd='R-1'><a href=\"javascript:\">Hotel California</a></li></ul></td></tr></table>" + "<script>var fns=['hotel_california','otra'];var NMAX=2;</script><script>function lOpen(n,v) { fn=''+hds[NMAX-n]+'/'+fns[NMAX-n]; }</script>"
+        XCTAssertEqual(try Sources.laCuerda.parseSearch(lc), [Hit(source: "lacuerda", title: "Hotel California", artist: "Bon Jovi", url: "https://acordes.lacuerda.net/bon_jovi/hotel_california.shtml")])
+        // Searching an artist lands on their page: links in #b_main, relative to the canonical, by popOrder.
+        let artistPage = "<link rel='canonical' href='https://acordes.lacuerda.net/manu_chao/'><div class=a_tit><h1>Canciones y acordes de Manu Chao (chords)</h1></div>" +
+            "<ul id=b_main><li id='r001' lcd='R-1'><a href=\"clandestino\">Clandestino <em>acordes</em></A></li><li id='r002'><a href=\"bongo_bong\">Bongo Bong</a></li></ul><script>popOrder = [2,1];</script>"
+        let hits = try Sources.laCuerda.parseSearch(artistPage)
+        XCTAssertEqual(hits.map(\.title), ["Bongo Bong", "Clandestino"])
+        XCTAssertEqual(hits.first?.artist, "Manu Chao")
+        XCTAssertEqual(hits.last?.url, "https://acordes.lacuerda.net/manu_chao/clandestino.shtml")
+        XCTAssertNil(Sources.lcSongSlugs("<table id=s_main></table>"))
         let song = "<div id=tH1><h1><a class=r href='x'>Tema</a></h1><h2><a href=./>Grupo</a></h2></div><pre id='tCode'></pre><div id=t_body><PRE>intro\n<A>G</A>     <A>D</A>\nletra aqui</PRE></div>"
         let r = Sources.laCuerda.parseSong(song, "u")
         XCTAssertEqual(r?.title, "Tema")

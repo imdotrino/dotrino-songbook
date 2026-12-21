@@ -151,10 +151,11 @@ class CoreTest {
 <b>Am</b>      <b>G</b>
 canción &amp; letra</pre></div>"""
         assertEquals(Fetched("Tema", "Grupo", "[Intro] Am  G\n\nAm      G\ncanción & letra", "Am", "u"), Sources.cifraClub.parseSong(ccSong, "u"))
-        val lc = """<div id="s_main"><table><tr><td><a href="/grupo/">Grupo</a></td><td><ul><li>Hotel Califórnia</li><li><a href="#">Otra</a></li></ul></td></tr></table></div>"""
+        val lc = """<div id="s_main"><table><tr><td><a href="/grupo/">Grupo</a></td><td><ul><li id='r0'>Hotel Califórnia</li><li id='r1'><a href="#">Otra</a></li></ul></td></tr></table></div>""" +
+            """<script>var fns=['hotel_california','otra_cancion'];var NMAX=1;</script><script>function lOpen(n,v) { fn=''+hds[NMAX-n]+'/'+fns[n]; }</script>"""
         assertEquals(listOf(
             Hit("lacuerda", "Hotel Califórnia", "Grupo", "https://acordes.lacuerda.net/grupo/hotel_california.shtml"),
-            Hit("lacuerda", "Otra", "Grupo", "https://acordes.lacuerda.net/grupo/otra.shtml"),
+            Hit("lacuerda", "Otra", "Grupo", "https://acordes.lacuerda.net/grupo/otra_cancion.shtml"),
         ), Sources.laCuerda.parseSearch(lc))
         val any = """<html><head><title>Grupo - Tema | Sitio</title></head><body><script>var C = 1</script><div><p>C   G</p><p>la letra</p><p>Am  F</p><p>otra</p></div></body></html>"""
         assertEquals(Fetched("Tema", "Grupo", "C   G\nla letra\nAm  F\notra", null, "https://example.com/x"), Sources.parseAnyPage(any, "https://example.com/x"))
@@ -371,5 +372,26 @@ canción &amp; letra</pre></div>"""
             assertEquals(s(c["print"]), Share.print(s(so["title"])!!, s(so["artist"]), s(so["body"])!!))
         }
         for (c in v["listKeys"]!!.jsonArray.map { it.jsonObject }) assertEquals(s(c["name"]), s(c["key"]), Share.listKey(s(c["name"])!!))
+    }
+
+    /** LaCuerda: the file name comes from the page's fns/lOpen, not from the title (real script, 2026-12-21). */
+    @Test fun laCuerdaSlugs() {
+        val direct = "<script>var fns=['crema_de_estrellas','telaranias','picnic_en_el_4o_b'];\nvar NMAX=2;</script>" +
+            "<script>function lOpen(n,v) { fn=''+hds[NMAX-n]+'/'+fns[n]; if (v==0) aOpen('/'+fn); else sOpen(fn,v); }</script>"
+        assertEquals("telaranias", Sources.lcSongSlugs(direct)!!(1))
+        assertEquals("picnic_en_el_4o_b", Sources.lcSongSlugs(direct)!!(2))
+        val reversed = "<script>var fns=['corazon_clandestino','amor_clandestino','clandestino'];\nvar NMAX=2;</script>" +
+            "<script>function lOpen(n,v) { fn=''+hds[NMAX-n]+'/'+fns[NMAX-n]; if (v==0) aOpen('/'+fn); else sOpen(fn,v); }</script>"
+        assertEquals("clandestino", Sources.lcSongSlugs(reversed)!!(0))
+        assertEquals("corazon_clandestino", Sources.lcSongSlugs(reversed)!!(2))
+        assertNull(Sources.lcSongSlugs("<table id=s_main></table>"))
+        val results = "<table id=s_main><tr><td><a href=\"/soda_stereo/\">Soda Stereo</a><ul><li id='r001'>Telarañas</li></ul></td></tr></table>" + direct
+        assertEquals("https://acordes.lacuerda.net/soda_stereo/telaranias.shtml", Sources.laCuerda.parseSearch(results).single().url)
+        val artistPage = "<link rel='canonical' href='https://acordes.lacuerda.net/manu_chao/'><div class=a_tit><h1>Canciones y acordes de Manu Chao (chords)</h1></div>" +
+            "<ul id=b_main><li id='r001' lcd='R-1'><a href=\"clandestino\">Clandestino <em>acordes</em></A></li><li id='r002'><a href=\"bongo_bong\">Bongo Bong</a></li></ul><script>popOrder = [2,1];</script>"
+        val hits = Sources.laCuerda.parseSearch(artistPage)
+        assertEquals(listOf("Bongo Bong", "Clandestino"), hits.map { it.title })
+        assertEquals("Manu Chao", hits[0].artist)
+        assertEquals("https://acordes.lacuerda.net/manu_chao/clandestino.shtml", hits[1].url)
     }
 }

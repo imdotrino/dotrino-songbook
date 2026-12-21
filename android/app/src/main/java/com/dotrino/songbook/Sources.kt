@@ -190,31 +190,76 @@ object Sources {
         return null
     }
 
-    /** Song name → how LaCuerda writes it in the URL («Hotel California» → hotel_california). */
-    fun lcSlug(s: String): String =
-        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("[\\u0300-\\u036f]"), "").lowercase()
-            .replace(Regex("[^a-z0-9]+"), "_").replace(Regex("^_+|_+$"), "")
+    /**
+     * How LaCuerda writes each song of a results page in its URL (`lcSongSlugs` in the PWA). The link
+     * is not in the HTML: a script of the page builds it from `fns` (the file names) and `lOpen`, which
+     * reads `fns[n]` or `fns[NMAX-n]` depending on the page. It cannot come from the title: «Telarañas»
+     * is `telaranias`. Null if the page does not bring those data.
+     */
+    fun lcSongSlugs(html: String): ((Int) -> String?)? {
+        val list = Regex("var fns=\\[([^\\]]*)\\]").find(html) ?: return null
+        val max = Regex("var NMAX=(\\d+)").find(html) ?: return null
+        val open = Regex("function lOpen\\(n,v\\)\\s*\\{[^}]*fns\\[(NMAX-)?n\\]").find(html) ?: return null
+        val fns = Regex("'([^']*)'").findAll(list.groupValues[1]).map { it.groupValues[1] }.toList()
+        val nmax = max.groupValues[1].toInt()
+        return if (open.groupValues[1].isNotEmpty()) { n -> fns.getOrNull(nmax - n) } else { n -> fns.getOrNull(n) }
+    }
+
+    /** Thrown when LaCuerda's results page no longer has what the link is built from. */
+    class FormatChanged(message: String) : Exception(message)
+
+    private val DOTALL_I = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    private val LI_ROW = Regex("<li\\b([^>]*)>(.*?)</li>", DOTALL_I)
+    private fun rowNumber(attrs: String) = Regex("\\bid=[\"']?r(\\d+)", RegexOption.IGNORE_CASE).find(attrs)?.groupValues?.get(1)?.toInt()
 
     val laCuerda = Source(
         "lacuerda", "LaCuerda", listOf("lacuerda.net"),
         { q -> "https://acordes.lacuerda.net/busca.php?exp=${enc(q)}" },
         { html ->
-            val main = Html.inner(html, Html.openTag("[a-z]+", Html.id("s_main")))?.first ?: ""
             val out = mutableListOf<Hit>()
-            var p = 0
-            while (true) {
-                val row = Html.inner(main, Html.openTag("tr"), p) ?: break
-                p = row.second
-                // The first link to an artist page («/artista/») in the row.
-                val a = Regex("<a\\b[^>]*\\bhref=\"(/[^\"]*)\"[^>]*>(.*?)</a>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).find(row.first) ?: continue
-                val href = Html.decode(a.groupValues[1])
-                val artist = Chords.jsTrim(Html.text(a.groupValues[2]))
-                for (li in Regex("<li\\b[^>]*>(.*?)</li>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).findAll(row.first)) {
-                    val title = Chords.jsTrim(Html.text(li.groupValues[1]))
-                    if (title.isEmpty()) continue
-                    out.add(Hit("lacuerda", title, artist, "https://acordes.lacuerda.net$href${lcSlug(title)}.shtml"))
+            val main = Html.inner(html, Html.openTag("[a-z]+", Html.id("s_main")))?.first
+            if (main != null && Html.openTag("tr").containsMatchIn(main)) {
+                val slugOf = lcSongSlugs(html) ?: throw FormatChanged("LaCuerda: results without fns/lOpen")
+                var p = 0
+                while (true) {
+                    val row = Html.inner(main, Html.openTag("tr"), p) ?: break
+                    p = row.second
+                    // The first link to an artist page («/artista/») in the row.
+                    val a = Regex("<a\\b[^>]*\\bhref=\"(/[^\"]*)\"[^>]*>(.*?)</a>", DOTALL_I).find(row.first) ?: continue
+                    val href = Html.decode(a.groupValues[1])
+                    val artist = Chords.jsTrim(Html.text(a.groupValues[2]))
+                    for (li in LI_ROW.findAll(row.first)) {
+                        val n = rowNumber(li.groupValues[1]) ?: continue
+                        val title = Chords.jsTrim(Html.text(li.groupValues[2]))
+                        val slug = slugOf(n)
+                        if (title.isEmpty() || slug == null) continue
+                        out.add(Hit("lacuerda", title, artist, "https://acordes.lacuerda.net$href$slug.shtml"))
+                    }
                 }
+                return@Source out
             }
+            // Searching an artist redirects to their page: there the links are in the HTML, relative
+            // to the page (its <link rel="canonical">).
+            val canon = Regex("<link\\b[^>]*\\brel=[\"']?canonical[^>]*>", RegexOption.IGNORE_CASE).find(html)?.value
+            val base = canon?.let { Html.attr(it, "href") } ?: ""
+            if (!Regex("^https://acordes\\.lacuerda\\.net/[^/]+/$").matches(base)) return@Source out
+            val h1 = Html.inner(html, Html.openTag("[a-z]+", Html.cls("a_tit")))?.let { Html.firstText(it.first, Html.openTag("h1")) } ?: ""
+            val artist = Regex("acordes de (.+?)\\s*\\(", RegexOption.IGNORE_CASE).find(h1)?.groupValues?.get(1)?.let { Chords.jsTrim(it) } ?: ""
+            val list = Html.inner(html, Html.openTag("[a-z]+", Html.id("b_main")))?.first ?: ""
+            val byId = sortedMapOf<Int, Hit>()
+            for (li in LI_ROW.findAll(list)) {
+                val n = rowNumber(li.groupValues[1]) ?: continue
+                val a = Regex("<a\\b([^>]*)>(.*?)</a>", DOTALL_I).find(li.groupValues[2]) ?: continue
+                val href = Html.attr("<a${a.groupValues[1]}>", "href") ?: continue
+                if (!Regex("^[a-z0-9_]+$").matches(href)) continue
+                val title = Chords.jsTrim(Html.text(Regex("<em\\b[^>]*>.*?</em>", DOTALL_I).replace(a.groupValues[2], "")))
+                if (title.isNotEmpty()) byId[n] = Hit("lacuerda", title, artist, "$base$href.shtml")
+            }
+            // The most played first (`popOrder`, the list behind the page's «Popularidad» button).
+            val pop = Regex("popOrder\\s*=\\s*\\[([\\d,\\s]*)\\]").find(html)?.groupValues?.get(1)
+                ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+            for (n in pop) byId.remove(n)?.let { out.add(it) }
+            out.addAll(byId.values)
             out
         },
         { html, url ->

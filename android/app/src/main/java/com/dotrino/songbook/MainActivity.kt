@@ -1544,7 +1544,7 @@ class MainActivity : Activity() {
                 g.hits = hits
             } catch (e: Exception) {
                 android.util.Log.w("songbook", "search ${g.source.id}", e)
-                g.error = t("web.failed", "code" to ((e as? Sources.HttpError)?.status?.toString() ?: if (e is java.io.IOException) "network" else "?"))
+                g.error = t("web.failed", "code" to ((e as? Sources.HttpError)?.status?.toString() ?: if (e is Sources.FormatChanged) "lacuerda-format" else if (e is java.io.IOException) "network" else "?"))
             } finally {
                 g.busy = false
                 if (groups === gs && view == View_.WEB) renderGroups()

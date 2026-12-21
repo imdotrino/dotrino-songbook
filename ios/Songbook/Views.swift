@@ -478,7 +478,7 @@ struct WebSearchView: View {
                 tg.addTask {
                     do {
                         let page = try await Sources.fetch(s.searchUrl(q))
-                        return (i, Array(s.parseSearch(page.text).prefix(15)), "")
+                        return (i, Array(try s.parseSearch(page.text).prefix(15)), "")
                     } catch {
                         print("songbook: search \(s.id):", error)
                         let code = (error as? Sources.FetchError).map { $0.status.map(String.init) ?? $0.code } ?? "?"
